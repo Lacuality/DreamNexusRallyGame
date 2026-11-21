@@ -52,6 +52,8 @@ export const BIOME_SEQUENCE: BiomeType[] = [
  */
 export interface CircuitShape {
   loop: [number, number, number][];
+  /** Natural humps in the road (lap fraction, length m, height m): take them fast and you fly. */
+  crests?: [number, number, number][];
 }
 
 export type TrackDef =
@@ -67,6 +69,7 @@ export interface LoopData {
   hs: Float32Array; // heading (radians, 0 = +z, + = turning left/+x)
   ks: Float32Array; // signed curvature (1/m), + = bends left
   ps: Float32Array; // pitch (radians)
+  vc: Float32Array; // vertical curvature (1/m): negative over a crest
   minX: number;
   maxX: number;
   minZ: number;
@@ -117,6 +120,28 @@ export function loopData(shape: CircuitShape): LoopData {
     zs[i] = p[1] + (q[1] - p[1]) * t;
     ys[i] = p[2] + (q[2] - p[2]) * t;
   }
+  // humps: a smooth rise and fall laid on top of the shape's own height
+  for (const [at, len, hgt] of shape.crests ?? []) {
+    const a = Math.round(at * N);
+    for (let o = 0; o < len; o++) {
+      const t = o / len;
+      ys[(a + o) % N] += hgt * 0.5 * (1 - Math.cos(t * Math.PI * 2));
+    }
+  }
+  // smooth the height profile (the spline is sampled piecewise-linearly)
+  {
+    const tmp = Float32Array.from(ys);
+    for (let i = 0; i < N; i++) {
+      let sum = 0;
+      for (let o = -5; o <= 5; o++) sum += tmp[(i + o + N) % N];
+      ys[i] = sum / 11;
+    }
+  }
+  const vc = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const a = ys[(i - 4 + N) % N], b = ys[i], c = ys[(i + 4) % N];
+    vc[i] = (a - 2 * b + c) / 16;
+  }
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, minY = Infinity;
   for (let i = 0; i < N; i++) {
     const j = (i + 1) % N, k = (i - 1 + N) % N;
@@ -141,7 +166,7 @@ export function loopData(shape: CircuitShape): LoopData {
     for (let o = -4; o <= 4; o++) sum += rawK[(i + o + N) % N];
     ks[i] = sum / 9;
   }
-  const data: LoopData = { length, xs, ys, zs, hs, ks, ps, minX, maxX, minZ, maxZ, minY };
+  const data: LoopData = { length, xs, ys, zs, hs, ks, ps, vc, minX, maxX, minZ, maxZ, minY };
   loopCache.set(shape, data);
   return data;
 }
@@ -271,6 +296,15 @@ export function bendAhead(z: number, from: number, to: number) {
 export function cornerSpeed(c: number) {
   // matches the car's grip in RaceSystem (between normal and drifting)
   return Math.sqrt(58 / Math.max(1e-5, Math.abs(c)));
+}
+
+/** How sharply the road bends over (negative) or dips (positive), per metre. Circuits only. */
+export function roadVerticalCurve(z: number) {
+  if (!loop) return 0;
+  const L = loop.length;
+  let s = Math.floor(z % L);
+  if (s < 0) s += L;
+  return loop.vc[s];
 }
 
 export function roadPitch(z: number) {

@@ -7,7 +7,7 @@ import { run, multiplierFor, MAX_HEARTS, NITRO_DURATION, INVULNERABLE_TIME, spee
 import { taunt } from "@/lib/game/taunts";
 import { driverById } from "@/lib/game/garage";
 import { input, steerInput } from "@/lib/input";
-import { toWorld, headingAt, frameAt, roadCurvature, roadHalf, lanes, hash, biomeAt, lapLength, isCircuit, roadY } from "@/lib/track";
+import { toWorld, headingAt, frameAt, roadCurvature, roadHalf, lanes, hash, biomeAt, lapLength, isCircuit, roadY, roadVerticalCurve, roadPitch } from "@/lib/track";
 
 const tmpV = { x: 0, y: 0, z: 0 };
 import { ModelPool, worldTime, crowdHype, OBSTACLE_SIZE, type ObstacleKind, type PickupKind, makeArch, makeFinishLine } from "@/lib/game/models";
@@ -16,6 +16,7 @@ import { car, session, classSpeed, sessionCircuit } from "@/lib/game/session";
 import { circuitById } from "@/lib/game/circuits";
 import { chapterById } from "@/lib/game/story";
 import { race, playerPosition } from "@/lib/game/race";
+import { currentTerrain } from "@/lib/game/terrain";
 import { room, myId } from "@/lib/game/net";
 import { useProfile } from "@/lib/stores/useProfile";
 import { useBiome, BIOME_CONFIGS } from "@/lib/stores/useBiome";
@@ -89,6 +90,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
   const rowCount = useRef(0);
   const hudTimer = useRef(0);
   const gravelMsg = useRef(-99);
+  const crestMsg = useRef(-9);
   const nextLight = useRef(1400);
   const nextCam = useRef(1200);
   const prevSpeed = useRef(0);
@@ -616,6 +618,26 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     run.offroad = Math.abs(run.lat) > roadHalf() + 0.2;
 
     /* --- jump physics --- */
+    // the land: uphill costs speed, downhill gives it back; a crest taken fast throws you into the air
+    if (circ) {
+      const vcurve = roadVerticalCurve(run.z);
+      if (!run.airborne && run.bullet <= 0) {
+        run.speed -= Math.sin(roadPitch(run.z)) * 9.8 * 0.45 * dt;
+        if (run.speed * run.speed * vcurve < -27 && run.speed > 22) {
+          run.airborne = true;
+          run.vy = 0.6;
+          run.y = 0.02;
+          run.jumps++;
+          audioManager.playJump();
+          if (run.time - crestMsg.current > 3) {
+            crestMsg.current = run.time;
+            rally.getState().popup("⛰️ ¡A VOLAR!", COLORS.cyan);
+          }
+        }
+      }
+      // in the air the road keeps curving away under you
+      if (run.airborne) run.vy -= run.speed * run.speed * vcurve * dt;
+    }
     if (run.airborne) {
       run.vy -= 24 * dt;
       run.y += run.vy * dt;
@@ -1190,9 +1212,9 @@ function circuitLayout() {
       i++;
       continue; // set pieces bring their own content
     }
-    const jumpSpot = (frac > 0.3 && frac < 0.36) || (frac > 0.62 && frac < 0.68);
+    void frac;
     const clear = off < 230; // the grid and the first sprint stay clean
-    items.push({ off, kind: jumpSpot ? "ramp" : r < 0.26 ? "boost" : r < 0.32 ? "nitro" : r < 0.6 ? (clear ? "jars" : hazard) : "jars", lat });
+    items.push({ off, kind: r < 0.26 ? "boost" : r < 0.32 ? "nitro" : r < 0.6 ? (clear ? "jars" : hazard) : "jars", lat });
     i++;
   }
   for (const sp of circuitDef()?.setPieces ?? []) {
@@ -1227,6 +1249,8 @@ export function Scenery() {
     const o = pool.acquire(kind);
     // water sits just above the infield ground, whatever height the bridge deck is at
     toWorld(z, lat, kind === "water" ? 0.3 - roadY(z) : kind === "mound" ? -2 : Math.abs(lat) > 12 ? 0.2 : -0.1, o.position);
+    const land = currentTerrain();
+    if (land && Math.abs(lat) > 12) o.position.y = land.height(o.position.x, o.position.z) - 0.1;
     o.rotation.set(0, rotY, 0);
     o.scale.setScalar(scale);
     group.current?.add(o);
@@ -1272,13 +1296,8 @@ export function Scenery() {
       if (piece) {
         if (piece.kind === "tunnel") {
           place(circuitDef()?.night ? "tunnelNeon" : "tunnelSeg", z, 0, 1, heading);
-          if (!circuitDef()?.night) for (const side of [-1, 1]) place("mound", z, side * (roadHalf() + 22), 1, 0);
         } else if (piece.kind === "bridge") {
           place("bridgeRail", z, 0, 1, heading);
-          for (const side of [-1, 1]) {
-            place("water", z, side * (roadHalf() + 18), 1, heading);
-            place("water", z, side * (roadHalf() + 52), 1.4, heading);
-          }
         }
         nextZ.current += 12;
         continue;
@@ -1329,12 +1348,10 @@ export function Scenery() {
           else if (r2 < 0.2) place(`barrio${Math.floor(r3 * 5)}`, z + 4, side * (roadHalf() + 14 + r3 * 6), 1, away);
           if (i % 11 === 5 && side < 0) place("gato", z, side * (roadHalf() + 4), 1, away + Math.PI);
           if (i % 9 === 1 && side > 0) place("salsaSign", z, side * (roadHalf() + 3.6), 1, heading + 0.3);
-          if (i % 40 === 20 && side < 0) place("cristoRey", z + 60, side * 75, 1, 0);
         } else if (biome === "cartagena") {
           // sea on the left, walls + colonial balconies on the right
           const away = heading + (side > 0 ? 0 : Math.PI);
           if (side < 0) {
-            if (i % 2 === 0) place("sea", z, -(roadHalf() + 4), 1, away);
             if (r1 < 0.6) place("coconutPalm", z + 3, -(roadHalf() + 3 + r2 * 3), 0.9 + r3 * 0.3, r2 * 6);
           } else {
             if (r1 < 0.45) place("cityWall", z, roadHalf() + 4, 1, heading);

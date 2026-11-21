@@ -1,4 +1,6 @@
 import { Canvas } from "@react-three/fiber";
+import { frameAt } from "@/lib/track";
+import { Terrain } from "./Terrain";
 import { Suspense, useEffect, useRef } from "react";
 import * as THREE from "three";
 import { World } from "./World";
@@ -20,7 +22,7 @@ import { useSettings } from "@/lib/stores/useSettings";
 import { GameHUD } from "../ui/GameHUD";
 import { PauseMenu } from "../ui/PauseMenu";
 import { MobileControls } from "../ui/MobileControls";
-import { installKeyboard, isTouchDevice } from "@/lib/input";
+import { input, installKeyboard, isTouchDevice } from "@/lib/input";
 import { run } from "@/lib/game/run";
 import { race } from "@/lib/game/race";
 import { placeOnTrack } from "@/lib/game/physics";
@@ -89,6 +91,7 @@ export function GameScene({ isFullscreen = false, onToggleFullscreen }: GameScen
         <Suspense fallback={null}>
           <group key={runId}>
             <World />
+            {isCircuit() && <Terrain />}
             <Scenery />
             <Car />
             <Rivals />
@@ -142,4 +145,6 @@ if (typeof window !== "undefined") {
   (window as any).__rally = run;
   (window as any).__race = race;
   (window as any).__place = placeOnTrack;
+  (window as any).__frame = (z: number) => ({ ...frameAt(z) });
+  (window as any).__input = input;
 }

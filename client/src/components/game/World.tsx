@@ -455,17 +455,7 @@ function RoadAndTerrain() {
 
   return (
     <group>
-      {circuit && loop && (
-        <mesh
-          material={groundMat}
-          rotation={[-Math.PI / 2, 0, 0]}
-          position={[(loop.minX + loop.maxX) / 2, groundY - 0.02, (loop.minZ + loop.maxZ) / 2]}
-          receiveShadow
-        >
-          <planeGeometry args={[3000, 3000, 1, 1]} />
-        </mesh>
-      )}
-      <mesh geometry={terrainGeo} material={mats.terrain} receiveShadow frustumCulled={false} />
+      {!circuit && <mesh geometry={terrainGeo} material={mats.terrain} receiveShadow frustumCulled={false} />}
       <mesh geometry={roadGeo} material={mats.road} receiveShadow frustumCulled={false} />
       {circuit && (
         <>
@@ -526,6 +516,7 @@ function Mountains() {
 
   useFrame(() => {
     if (!group.current) return;
+    group.current.visible = !loop; // circuits have real mountains (Terrain.tsx)
     if (loop) group.current.position.set((loop.minX + loop.maxX) / 2, loop.minY - 8, (loop.minZ + loop.maxZ) / 2);
     else group.current.position.set(roadX(run.z) * 0.85, roadY(run.z) - 8, run.z);
     const b = blendedBiome();

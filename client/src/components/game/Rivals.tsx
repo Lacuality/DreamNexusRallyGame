@@ -8,7 +8,7 @@ import { RIVALS } from "@/lib/game/circuits";
 import { carById, type CarId, type DriverId, type PaintId } from "@/lib/game/garage";
 import { buildVehicle, type CarRig } from "@/lib/game/vehicles";
 import { room, myId } from "@/lib/game/net";
-import { toWorld, headingAt, roadCurvature, roadHalf, bendAhead, cornerSpeed, roadPitch, isCircuit } from "@/lib/track";
+import { toWorld, headingAt, roadCurvature, roadHalf, bendAhead, cornerSpeed, roadPitch, isCircuit, roadVerticalCurve } from "@/lib/track";
 import { useRally } from "@/lib/stores/useRally";
 import { audioManager } from "@/lib/audio";
 import { animateRig, type RigPose } from "@/lib/game/rigAnim";
@@ -332,6 +332,23 @@ export function Rivals() {
     const target = base * corner * band * ((r.star ?? 0) > 0 ? 1.28 : r.nitro > 0 ? 1.18 : 1) * hurt;
     r.speed += (target - r.speed) * Math.min(1, dt * (target < r.speed ? 2.2 : 0.9 * c.accel));
     r.z += r.speed * dt;
+    // hills slow them too, and crests throw them in the air like you
+    if (isCircuit()) {
+      const vcurve = roadVerticalCurve(r.z);
+      r.speed -= Math.sin(roadPitch(r.z)) * 9.8 * 0.45 * dt;
+      if (r.y <= 0 && r.speed * r.speed * vcurve < -27 && r.speed > 22) {
+        r.y = 0.02;
+        r.vy = 0.6;
+      }
+      if (r.y > 0) {
+        r.vy = (r.vy ?? 0) - (24 + r.speed * r.speed * vcurve) * dt;
+        r.y += r.vy * dt;
+        if (r.y <= 0) {
+          r.y = 0;
+          r.vy = 0;
+        }
+      }
+    }
 
     // racing line: hug the inside of bends, dodge whoever is ahead
     const edge = roadHalf() - 2.2;

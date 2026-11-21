@@ -11,6 +11,7 @@ export interface Racer {
   z: number; // total distance driven (all laps)
   lat: number;
   y: number;
+  vy?: number; // vertical speed while flying off a crest
   speed: number; // m/s
   skill: number;
   seed: number;
