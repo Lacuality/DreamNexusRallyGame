@@ -51,11 +51,43 @@ export function taunt(name: string, kind: keyof Lines): string | null {
 
 /** Tips shown under the start lights. */
 export const TIPS = [
-  "DRIFT: brake + steer through the corner, let go for a turbo",
+  "DRIFT: steer into a corner and hold it, the turbo fires on the way out",
   "REBUFO: sit right behind a rival to charge a slingshot boost",
   "PIRUETA: hit NITRO in the air for a trick and a landing boost",
   "JARS: each 🍯 makes you faster (max 10). A hit scatters three",
   "ROCKET START: hold accelerate just as the light goes green",
   "Last places get the best items: ⚡ Apagón, 🌟 Panela, 🚌 Chiva Express",
   "Look behind with B (or ATRÁS) before you drop a banana",
+];
+
+/** What each racer says on the podium. */
+const CEREMONY: Record<string, string> = {
+  Juancho: "¡La carrera se cobra en efectivo!",
+  "La Mona": "¡Divina, rápida y en el podio!",
+  "El Flaco": "¡Flaco pero veloz, mijo!",
+  "Doña Rosa": "¡Y todavía alcanzo a hacer el almuerzo!",
+  Pibe: "¡Todo bien, todo bien, todo muy bien!",
+  Nexi: "Bip bop. Victoria según lo calculado.",
+  Carmen: "¡Esto se celebra bailando!",
+};
+const PLACE_LINES: string[][] = [
+  ["¡Cómanse mi polvo!", "¡El que sabe, sabe!", "¡Vayan acostumbrándose!"],
+  ["¡Casi, casi! La revancha es mía.", "¡Me dejé ganar por educado!"],
+  ["¡Podio es podio, parce!", "¡Bronce, pero con estilo!"],
+];
+const LOST_LINES = ["¡Es que me dolía la rodilla!", "¡Yo venía disfrutando el paisaje!", "¡Ese carro tenía algo raro!", "¡La próxima sí es!"];
+
+export function ceremonyLine(name: string, place: number, isPlayer: boolean) {
+  if (!isPlayer && CEREMONY[name] && place <= 3) return CEREMONY[name];
+  return pick(PLACE_LINES[place - 1] ?? LOST_LINES);
+}
+
+/** One-tap teases for friends online. Order matters: only the index is sent. Add new ones at the end. */
+export const TEASES = [
+  { emoji: "😂", text: "¡Muy lento, parce!" },
+  { emoji: "🥱", text: "¿Ya llegaron?" },
+  { emoji: "😎", text: "¡Aprenda, mijo!" },
+  { emoji: "😭", text: "¡Eso fue trampa!" },
+  { emoji: "🔥", text: "¡Revancha ya!" },
+  { emoji: "👏", text: "¡Bien corrida!" },
 ];

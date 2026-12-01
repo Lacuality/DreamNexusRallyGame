@@ -25,6 +25,8 @@ export type NetMessage =
   // Rally Loco: "I got hit by you" (so the thrower gets the credit)
   | { t: "hit"; id: string; by: string }
   | { t: "finish"; id: string; time: number }
+  // after the race: tease number k (see TEASES)
+  | { t: "tease"; id: string; k: number }
   | { t: "leave"; id: string };
 
 type Listener = (m: NetMessage) => void;

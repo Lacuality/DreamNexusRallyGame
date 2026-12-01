@@ -1,12 +1,12 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Zap, ChevronsDown, Eye } from "lucide-react";
-import { input, isTouchDevice } from "@/lib/input";
+import { input, isTouchDevice, touch } from "@/lib/input";
 import { useRally } from "@/lib/stores/useRally";
 import { audioManager } from "@/lib/audio";
 import { UI } from "./gameUi";
 import { ITEMS } from "../game/Battle";
 
-type Key = "touchLeft" | "touchRight" | "touchBrake" | "touchNitro" | "touchItem" | "touchLook";
+type Key = "touchBrake" | "touchNitro" | "touchItem" | "touchLook";
 
 /** Big thumb buttons. Pointer events so several fingers work at once. */
 function TouchButton({
@@ -45,6 +45,7 @@ function TouchButton({
         e.preventDefault();
         (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
         audioManager.unlock();
+        touch.active = true;
         set(true);
         if (navigator.vibrate) navigator.vibrate(8);
       }}
@@ -77,6 +78,51 @@ function TouchButton({
   );
 }
 
+/** Steering pad: put a thumb down and slide. How far from the middle = how hard you turn. */
+function SteerPad({ big }: { big: number }) {
+  const knob = useRef<HTMLDivElement>(null);
+  const width = big * 2.2;
+  const reach = width / 2 - big * 0.4; // full lock a little before the edge
+  const set = (steer: number) => {
+    touch.steer = steer;
+    if (knob.current) knob.current.style.transform = `translateX(${-steer * reach}px)`;
+  };
+  useEffect(() => () => {
+    touch.steer = 0;
+  }, []);
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / reach));
+    set(Math.abs(x) < 0.12 ? 0 : -x);
+  };
+  return (
+    <div
+      role="group"
+      aria-label="Steer"
+      onPointerDown={(e) => {
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        audioManager.unlock();
+        touch.active = true;
+        move(e);
+      }}
+      onPointerMove={(e) => {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) move(e);
+      }}
+      onLostPointerCapture={() => set(0)}
+      onContextMenu={(e) => e.preventDefault()}
+      // the padding makes the touch area much bigger than the pad you see
+      style={{ padding: `${big * 0.45}px 14px max(18px, env(safe-area-inset-bottom)) 14px`, touchAction: "none", userSelect: "none", WebkitUserSelect: "none", pointerEvents: "auto" }}
+    >
+      <div style={{ position: "relative", width, height: big * 0.95, borderRadius: big, background: "rgba(36, 160, 206, 0.4)", border: `4px solid ${UI.cyanBright}`, color: UI.white, display: "flex", alignItems: "center", justifyContent: "space-between", boxSizing: "border-box" }}>
+        <ChevronLeft size={big * 0.5} strokeWidth={3.5} />
+        <ChevronRight size={big * 0.5} strokeWidth={3.5} />
+        <div ref={knob} style={{ position: "absolute", left: "50%", top: "50%", width: big * 0.7, height: big * 0.7, margin: -big * 0.35, borderRadius: "50%", background: "rgba(255,255,255,0.85)" }} />
+      </div>
+    </div>
+  );
+}
+
 export function MobileControls() {
   const nitro = useRally((s) => s.hud.nitro);
   const battle = useRally((s) => s.hud.battle);
@@ -90,6 +136,14 @@ export function MobileControls() {
     const onTouch = () => setShow(true);
     window.addEventListener("touchstart", onTouch, { once: true });
     return () => window.removeEventListener("touchstart", onTouch);
+  }, []);
+
+  // playing by touch from the green light, before the first tap
+  useEffect(() => {
+    touch.active = window.matchMedia("(pointer: coarse)").matches;
+    return () => {
+      touch.active = false;
+    };
   }, []);
 
   // iOS ignores CSS alone for long presses; cancel the native gesture here
@@ -125,7 +179,7 @@ export function MobileControls() {
       data-touch-controls
     >
       {/* look behind you */}
-      <div style={{ position: "absolute", left: "max(14px, env(safe-area-inset-left))", bottom: `calc(max(18px, env(safe-area-inset-bottom)) + ${big + 16}px)` }}>
+      <div style={{ position: "absolute", left: "max(14px, env(safe-area-inset-left))", bottom: `calc(max(18px, env(safe-area-inset-bottom)) + ${big * 1.5}px)` }}>
         <TouchButton k="touchLook" size={big * 0.62} label="Look behind" color="rgba(14,27,36,0.55)" border="rgba(255,255,255,0.6)">
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
             <Eye size={big * 0.26} strokeWidth={3} />
@@ -135,21 +189,8 @@ export function MobileControls() {
       </div>
 
       {/* steering: left thumb */}
-      <div
-        style={{
-          position: "absolute",
-          left: "max(14px, env(safe-area-inset-left))",
-          bottom: "max(18px, env(safe-area-inset-bottom))",
-          display: "flex",
-          gap: 14,
-        }}
-      >
-        <TouchButton k="touchLeft" size={big} label="Steer left">
-          <ChevronLeft size={big * 0.6} strokeWidth={3.5} />
-        </TouchButton>
-        <TouchButton k="touchRight" size={big} label="Steer right">
-          <ChevronRight size={big * 0.6} strokeWidth={3.5} />
-        </TouchButton>
+      <div style={{ position: "absolute", left: "env(safe-area-inset-left, 0px)", bottom: 0 }}>
+        <SteerPad big={big} />
       </div>
 
       {/* right thumb: nitro + brake */}
@@ -185,10 +226,10 @@ export function MobileControls() {
         )}
         {/* landscape: brake beside nitro (short screen); portrait: stacked (narrow screen) */}
         <div style={{ display: "flex", flexDirection: window.innerWidth > window.innerHeight ? "row" : "column", alignItems: window.innerWidth > window.innerHeight ? "flex-end" : "center", gap: 12 }}>
-        <TouchButton k="touchBrake" size={big * 0.72} label="Brake / drift" color="rgba(14,27,36,0.6)" border="rgba(255,255,255,0.7)">
+        <TouchButton k="touchBrake" size={big * 0.72} label="Brake" color="rgba(14,27,36,0.6)" border="rgba(255,255,255,0.7)">
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
             <ChevronsDown size={big * 0.3} strokeWidth={3} />
-            <span style={{ fontFamily: UI.display, fontSize: big * 0.1 }}>DRIFT</span>
+            <span style={{ fontFamily: UI.display, fontSize: big * 0.1 }}>FRENO</span>
           </div>
         </TouchButton>
         <div style={{ position: "relative" }}>

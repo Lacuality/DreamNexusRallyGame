@@ -47,7 +47,7 @@ export function Rivals() {
   const group = useRef<THREE.Group>(null);
   const rigs = useRef(new Map<string, CarRig>());
   const steerOf = useRef(new Map<string, { h: number; s: number }>());
-  const pose = useMemo<RigPose>(() => ({ speed: 0, steer: 0, pitch: 0, air: false, vy: 0, hopY: 0, offroad: false, nitro: false, drift: 0, dizzy: false, star: false, cheer: 0, throwing: 0 }), []);
+  const pose = useMemo<RigPose>(() => ({ speed: 0, steer: 0, pitch: 0, air: false, vy: 0, offroad: false, nitro: false, drift: 0, dizzy: false, star: false, cheer: 0, throwing: 0 }), []);
   const bumpCd = useRef(new Map<string, number>());
   const targets = useRef(new Map<string, { z: number; lat: number; y: number; speed: number }>());
   const online = session.mode === "online";

@@ -15,11 +15,12 @@ export const input = {
   lookBack: false,
   touchLook: false,
   // touch
-  touchLeft: false,
-  touchRight: false,
   touchBrake: false,
   touchNitro: false,
 };
+
+/** The steering pad. `active` = playing by touch: the kart accelerates by itself. steer: +1 left … -1 right. */
+export const touch = { active: false, steer: 0 };
 
 const KEYMAP: Record<string, keyof typeof input> = {
   ArrowLeft: "left",
@@ -31,8 +32,6 @@ const KEYMAP: Record<string, keyof typeof input> = {
   ArrowDown: "down",
   KeyS: "down",
   Space: "nitro",
-  ShiftLeft: "nitro",
-  ShiftRight: "nitro",
   KeyE: "item",
   KeyQ: "item",
   KeyB: "lookBack",
@@ -47,6 +46,7 @@ export function installKeyboard() {
   window.addEventListener("keydown", (e) => {
     const k = KEYMAP[e.code];
     if (k) {
+      touch.active = false;
       (input as any)[k] = true;
       if (k === "nitro") input.nitroQueued = true;
       if (k === "item") input.itemQueued = true;
@@ -60,14 +60,18 @@ export function installKeyboard() {
   });
   window.addEventListener("blur", () => {
     (Object.keys(input) as (keyof typeof input)[]).forEach((k) => (input[k] = false));
+    touch.steer = 0;
   });
 }
 
 export function steerInput() {
-  return (input.left || input.touchLeft ? 1 : 0) - (input.right || input.touchRight ? 1 : 0);
+  return (input.left ? 1 : 0) - (input.right ? 1 : 0) || touch.steer;
 }
 
 export function isTouchDevice() {
   if (typeof window === "undefined") return false;
   return window.matchMedia?.("(pointer: coarse)").matches || "ontouchstart" in window;
 }
+
+// shared live state: a hot patch would leave two copies running, so reload instead
+if (import.meta.hot) import.meta.hot.accept(() => location.reload());

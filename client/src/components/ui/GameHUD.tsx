@@ -135,6 +135,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
       return () => {
         clearInterval(id);
         clearTimeout(stop);
+        setSpin(null); // used before the wheel stopped: don't leave its last picture behind
       };
     }
     prevItem.current = hud.item;

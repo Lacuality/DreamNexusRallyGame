@@ -341,3 +341,6 @@ export function hash(n: number) {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return s - Math.floor(s);
 }
+
+// shared live state: a hot patch would leave two copies running, so reload instead
+if (import.meta.hot) import.meta.hot.accept(() => location.reload());

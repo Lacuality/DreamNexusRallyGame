@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { cloneModel, type ModelName } from "./assets";
 import { toonMat, addOutline } from "./toon";
+import type { BiomeType } from "../track";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /**
@@ -33,7 +34,7 @@ function canvasTex(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) =
 /* =========================================================
  * Obstacles
  * ======================================================= */
-export type ObstacleKind = "cone" | "rock" | "sacks" | "barrier" | "puddle" | "ramp" | "cow" | "boost" | "hueco" | "fotomulta" | "limpiavidrios" | "semaforo";
+export type ObstacleKind = "cone" | "rock" | "sacks" | "barrier" | "puddle" | "ramp" | "animal" | "boost" | "hueco" | "fotomulta" | "limpiavidrios" | "semaforo";
 export type PickupKind = "jar" | "nitro" | "shield" | "heart" | "tunjo";
 
 /** half sizes for collision: [halfWidth (lateral), halfLength (z)] */
@@ -44,7 +45,7 @@ export const OBSTACLE_SIZE: Record<ObstacleKind, [number, number]> = {
   barrier: [1.45, 0.3],
   puddle: [1.3, 1.3],
   ramp: [1.35, 1.8],
-  cow: [1.1, 0.6],
+  animal: [1.1, 0.6],
   boost: [1.4, 1.6],
   hueco: [1.0, 0.9],
   fotomulta: [0, 0], // pass-through: it photographs the whole road
@@ -150,7 +151,7 @@ function buildLimpiavidrios() {
   const nozzle = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.1, 6), mat("#c62828"), false);
   nozzle.position.set(-0.6, 1.26, 0.12);
   g.add(legs, torso, head, hair, armR, sq, armL, bottle, nozzle);
-  // walks across the road, like the cows
+  // walks across the road, like the animals
   g.rotation.y = Math.PI / 2;
   const wrap = new THREE.Group();
   wrap.add(g);
@@ -1060,48 +1061,147 @@ function buildNeonSign(variant: number) {
   return g;
 }
 
-/* ---------- Colombian extras: cows, golden tunjo, race pieces ---------- */
-function buildCow() {
-  // a cow crossing the road — very Colombian countryside
+/* ---------- Colombian extras: animals, golden tunjo, race pieces ---------- */
+/** Four legs, a body and a head; everything else is added per animal. Built facing +z. */
+function fourLegs(o: { body: string; w: number; h: number; l: number; leg: number; legs?: string; head?: string; neck?: number; headS?: number }) {
   const g = new THREE.Group();
-  const white = mat("#f4f1ea", { roughness: 1 });
-  const black = mat("#1a1a1a", { roughness: 1 });
-  const body = mesh(new THREE.BoxGeometry(0.9, 0.8, 1.8), white);
-  body.position.y = 1.0;
+  const fur = mat(o.body, { roughness: 1 });
+  const top = o.leg + o.h / 2;
+  const body = mesh(new THREE.BoxGeometry(o.w, o.h, o.l), fur);
+  body.position.y = top;
   g.add(body);
-  [[0.3, 1.25, 0.3, 0.5], [-0.25, 1.0, -0.4, 0.6], [0.46, 0.95, -0.2, 0.4]].forEach(([x, y, z, s]) => {
-    const spot = mesh(new THREE.BoxGeometry(0.02 + (x > 0.4 ? 0.02 : 0.92), s * 0.8, s), black, false);
-    spot.position.set(x > 0.4 ? x : 0, y, z);
-    g.add(spot);
-  });
-  const head = mesh(new THREE.BoxGeometry(0.55, 0.5, 0.6), white);
-  head.position.set(0, 1.25, 1.1);
+  const s = o.headS ?? 0.45;
+  const neck = o.neck ?? 0.15;
+  const headY = top + o.h / 2 + neck;
+  const headZ = o.l / 2 + s * 0.35;
+  if (neck > 0.2) {
+    const n = mesh(new THREE.BoxGeometry(s * 0.6, neck + o.h * 0.7, s * 0.6), fur);
+    n.position.set(0, headY - neck / 2 - 0.1, o.l / 2 - 0.02);
+    n.rotation.x = 0.3;
+    g.add(n);
+  }
+  const head = mesh(new THREE.BoxGeometry(s, s * 0.9, s * 1.4), mat(o.head ?? o.body, { roughness: 1 }));
+  head.position.set(0, headY, headZ);
   g.add(head);
-  const snout = mesh(new THREE.BoxGeometry(0.5, 0.25, 0.2), mat("#f2a5b0"));
-  snout.position.set(0, 1.1, 1.45);
-  g.add(snout);
-  [-0.2, 0.2].forEach((x) => {
-    const horn = mesh(new THREE.ConeGeometry(0.05, 0.22, 6), mat("#e8dcc0"));
-    horn.position.set(x, 1.6, 1.0);
-    g.add(horn);
-    const eye = mesh(new THREE.SphereGeometry(0.05, 6, 4), black, false);
-    eye.position.set(x, 1.35, 1.41);
+  for (const x of [-1, 1]) {
+    const eye = mesh(new THREE.SphereGeometry(0.055, 6, 4), mat("#141414"), false);
+    eye.position.set(x * s * 0.48, headY + s * 0.15, headZ + s * 0.4);
     g.add(eye);
-  });
-  [[0.3, 0.6], [-0.3, 0.6], [0.3, -0.6], [-0.3, -0.6]].forEach(([x, z]) => {
-    const leg = mesh(new THREE.BoxGeometry(0.18, 0.6, 0.18), white);
-    leg.position.set(x, 0.3, z);
-    g.add(leg);
-  });
-  const bell = mesh(new THREE.SphereGeometry(0.08, 8, 6), mat("#ffd23f", { metalness: 0.8, roughness: 0.3 }), false);
-  bell.position.set(0, 0.92, 1.3);
-  g.add(bell);
-  // cows walk sideways across the road: rotate so it faces across (+x)
+    for (const z of [-1, 1]) {
+      const leg = mesh(new THREE.BoxGeometry(0.17, o.leg, 0.17), mat(o.legs ?? o.body, { roughness: 1 }));
+      leg.position.set(x * (o.w / 2 - 0.12), o.leg / 2, z * (o.l / 2 - 0.14));
+      g.add(leg);
+    }
+  }
+  return { g, top, headY, headZ, s };
+}
+
+const put = (g: THREE.Group, geo: THREE.BufferGeometry, color: string, x: number, y: number, z: number, rx = 0, rz = 0) => {
+  const m = mesh(geo, mat(color, { roughness: 1 }));
+  m.position.set(x, y, z);
+  m.rotation.set(rx, 0, rz);
+  g.add(m);
+};
+
+/** Animals walk sideways across the road: turn them to face across (+x). */
+function across(g: THREE.Group) {
   g.rotation.y = Math.PI / 2;
   const wrap = new THREE.Group();
   wrap.add(g);
   return wrap;
 }
+
+function buildSheep() {
+  // the high plains around Bogotá
+  const { g, top, headY, headZ } = fourLegs({ body: "#f3eee2", w: 0.95, h: 0.85, l: 1.4, leg: 0.5, legs: "#3a332e", head: "#3a332e", neck: -0.1, headS: 0.4 });
+  for (const [x, z] of [[-0.3, 0.4], [0.3, 0.4], [0, 0], [-0.3, -0.4], [0.3, -0.4]]) put(g, new THREE.SphereGeometry(0.38, 8, 6), "#fbf8ef", x, top + 0.3, z);
+  put(g, new THREE.SphereGeometry(0.24, 8, 6), "#fbf8ef", 0, headY + 0.2, headZ - 0.1);
+  for (const x of [-1, 1]) put(g, new THREE.BoxGeometry(0.26, 0.1, 0.14), "#3a332e", x * 0.3, headY + 0.08, headZ - 0.1, 0, x * -0.4);
+  return across(g);
+}
+
+function buildMule() {
+  // the arriero's mule with its two sacks of coffee
+  const { g, top, headY, headZ, s } = fourLegs({ body: "#6b4a32", w: 0.75, h: 0.75, l: 1.7, leg: 0.85, legs: "#4a3322", neck: 0.45, headS: 0.4 });
+  for (const x of [-1, 1]) {
+    put(g, new THREE.ConeGeometry(0.09, 0.5, 6), "#4a3322", x * 0.14, headY + s * 0.8, headZ - 0.2, -0.2, x * -0.15);
+    put(g, new THREE.BoxGeometry(0.42, 0.65, 0.8), "#d9b98a", x * 0.55, top + 0.12, 0);
+    put(g, new THREE.BoxGeometry(0.44, 0.12, 0.82), "#CE1126", x * 0.55, top + 0.12, 0);
+  }
+  put(g, new THREE.BoxGeometry(0.8, 0.1, 0.9), "#FCD116", 0, top + 0.42, 0);
+  put(g, new THREE.BoxGeometry(0.4, 0.22, 0.2), "#cbb296", 0, headY - 0.08, headZ + s * 0.65);
+  put(g, new THREE.BoxGeometry(0.1, 0.6, 0.1), "#2b1d13", 0, top, -0.9, 0.2);
+  return across(g);
+}
+
+function buildGoat() {
+  // the goats of the Tatacoa desert
+  const { g, top, headY, headZ, s } = fourLegs({ body: "#d8c3a0", w: 0.6, h: 0.6, l: 1.2, leg: 0.65, legs: "#8a6d4c", neck: 0.3, headS: 0.36 });
+  put(g, new THREE.BoxGeometry(0.62, 0.62, 0.45), "#8a5a34", 0, top, -0.3);
+  for (const x of [-1, 1]) {
+    put(g, new THREE.ConeGeometry(0.07, 0.5, 6), "#4a4036", x * 0.1, headY + 0.35, headZ - 0.2, -0.7);
+    put(g, new THREE.BoxGeometry(0.24, 0.08, 0.12), "#8a5a34", x * 0.27, headY + 0.08, headZ - 0.15, 0, x * -0.5);
+  }
+  put(g, new THREE.ConeGeometry(0.07, 0.3, 5), "#f3eee2", 0, headY - 0.3, headZ + s * 0.45, Math.PI);
+  return across(g);
+}
+
+function buildDog() {
+  // the criollo street dog of the comuna, with his bandana
+  const { g, top, headY, headZ, s } = fourLegs({ body: "#c98a45", w: 0.5, h: 0.48, l: 1.1, leg: 0.5, neck: 0.25, headS: 0.4 });
+  put(g, new THREE.BoxGeometry(0.24, 0.2, 0.3), "#f3dfc0", 0, headY - 0.06, headZ + s * 0.8);
+  put(g, new THREE.SphereGeometry(0.07, 6, 5), "#141414", 0, headY, headZ + s * 1.15);
+  for (const x of [-1, 1]) put(g, new THREE.ConeGeometry(0.12, 0.28, 4), "#8f5a26", x * 0.15, headY + 0.28, headZ - 0.1, 0, x * -0.3);
+  put(g, new THREE.BoxGeometry(0.44, 0.16, 0.4), "#CE1126", 0, top + 0.26, 0.5, 0.4);
+  put(g, new THREE.BoxGeometry(0.1, 0.1, 0.55), "#c98a45", 0, top + 0.35, -0.7, 0.8);
+  return across(g);
+}
+
+function buildIguana() {
+  // iguanas sunning themselves by the river
+  const g = new THREE.Group();
+  put(g, new THREE.BoxGeometry(0.6, 0.42, 1.2), "#58a83a", 0, 0.42, 0);
+  put(g, new THREE.BoxGeometry(0.42, 0.36, 0.6), "#6cc04a", 0, 0.58, 0.8);
+  put(g, new THREE.BoxGeometry(0.2, 0.26, 0.2), "#e0a03a", 0, 0.34, 0.9);
+  put(g, new THREE.ConeGeometry(0.22, 1.7, 6), "#3f7f2a", 0, 0.36, -1.35, -Math.PI / 2);
+  for (let i = 0; i < 6; i++) put(g, new THREE.ConeGeometry(0.09, 0.32, 4), "#e07a2a", 0, 0.75 + (i > 4 ? 0.1 : 0), -0.5 + i * 0.22);
+  for (const x of [-1, 1]) {
+    put(g, new THREE.SphereGeometry(0.08, 6, 5), "#FCD116", x * 0.2, 0.7, 0.95);
+    for (const z of [-0.4, 0.45]) put(g, new THREE.BoxGeometry(0.46, 0.16, 0.2), "#3f7f2a", x * 0.42, 0.16, z, 0, x * 0.5);
+  }
+  return across(g);
+}
+
+function buildPelican() {
+  // the pelicans of Cartagena bay, out for a walk
+  const g = new THREE.Group();
+  put(g, new THREE.SphereGeometry(0.55, 10, 8), "#8d8577", 0, 0.95, 0);
+  put(g, new THREE.BoxGeometry(0.2, 0.75, 0.2), "#f6f1e4", 0, 1.5, 0.4, 0.15);
+  put(g, new THREE.SphereGeometry(0.24, 8, 6), "#f6f1e4", 0, 1.92, 0.48);
+  put(g, new THREE.BoxGeometry(0.16, 0.12, 0.95), "#e8a13a", 0, 1.86, 1.0, 0.25);
+  put(g, new THREE.BoxGeometry(0.14, 0.26, 0.6), "#f0c070", 0, 1.68, 0.9, 0.25);
+  put(g, new THREE.BoxGeometry(0.4, 0.12, 0.5), "#6f685c", 0, 1.0, -0.6, 0.3);
+  for (const x of [-1, 1]) {
+    put(g, new THREE.BoxGeometry(0.12, 0.5, 0.9), "#6f685c", x * 0.52, 1.0, -0.1, 0.15);
+    put(g, new THREE.SphereGeometry(0.05, 6, 4), "#141414", x * 0.2, 1.97, 0.6);
+    put(g, new THREE.BoxGeometry(0.1, 0.5, 0.1), "#d98a2b", x * 0.2, 0.25, 0);
+    put(g, new THREE.BoxGeometry(0.26, 0.06, 0.36), "#d98a2b", x * 0.2, 0.04, 0.12);
+  }
+  return across(g);
+}
+
+/** Which animal crosses the road in each part of Colombia. */
+const ANIMALS: Record<BiomeType, string> = {
+  andes_highland: "sheep",
+  coffee_hills: "mule",
+  pueblo: "mule",
+  ciudad_perdida: "mule",
+  tatacoa: "goat",
+  comuna_13: "dog",
+  cali: "iguana",
+  cartagena: "pelican",
+};
+export const animalFor = (biome: BiomeType) => ANIMALS[biome];
 
 function buildTunjo() {
   // golden Muisca "tunjo" offering figure — rare treasure
@@ -1703,7 +1803,12 @@ const BUILDERS: Record<string, Builder> = {
   hut: buildHut,
   stairs: buildStairs,
   escalator: buildEscalator,
-  cow: buildCow,
+  sheep: buildSheep,
+  mule: buildMule,
+  goat: buildGoat,
+  dog: buildDog,
+  iguana: buildIguana,
+  pelican: buildPelican,
   tunjo: buildTunjo,
   boost: buildBoost,
   grandstand: buildGrandstand,
@@ -1726,8 +1831,9 @@ for (let v = 0; v < 8; v++) BUILDERS[`graffiti${v}`] = () => buildGraffiti(v);
 for (let v = 0; v < 3; v++) BUILDERS[`neonSign${v}`] = () => buildNeonSign(v);
 for (let v = 0; v < 7; v++) BUILDERS[`colonial${v}`] = () => buildColonial(v);
 
+const ANIMAL_MODELS = new Set(Object.values(ANIMALS));
 const templates = new Map<string, THREE.Object3D>();
-const SOLID_KINDS = ["cone", "rock", "sacks", "barrier", "cow", "limpiavidrios", "hueco"] as const;
+const SOLID_KINDS = ["cone", "rock", "sacks", "barrier", "animal", "limpiavidrios", "hueco"] as const;
 
 const hashN = (n: number) => {
   const x = Math.sin(n * 127.1) * 43758.5453;
@@ -1841,12 +1947,13 @@ export class ModelPool {
     if (!t) {
       const b = BUILDERS[kind];
       t = b ? b() : new THREE.Group();
-      if ((SOLID_KINDS as readonly string[]).includes(kind)) {
-        const [hw, hl] = OBSTACLE_SIZE[kind as ObstacleKind];
+      const type = ANIMAL_MODELS.has(kind) ? "animal" : kind; // every animal is the same obstacle
+      if ((SOLID_KINDS as readonly string[]).includes(type)) {
+        const [hw, hl] = OBSTACLE_SIZE[type as ObstacleKind];
         t.add(dangerMark(hw, hl));
       }
       if (!NO_MERGE.has(kind)) t = mergeStatic(t);
-      if (kind in OBSTACLE_SIZE || PICKUP_KINDS.has(kind)) addOutline(t, 0.05);
+      if (type in OBSTACLE_SIZE || PICKUP_KINDS.has(kind)) addOutline(t, 0.05);
       templates.set(kind, t);
     }
     const o = t.clone(true);

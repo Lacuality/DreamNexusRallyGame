@@ -11,7 +11,6 @@ export interface RigPose {
   pitch: number; // slope of the road under the car
   air: boolean;
   vy: number; // vertical speed while in the air
-  hopY: number; // extra height (drift hop)
   offroad: boolean;
   nitro: boolean;
   drift: number; // -1..1: sliding left / right
@@ -60,7 +59,7 @@ export function animateRig(rig: CarRig, p: RigPose, t: number, dt: number): bool
   const idle = (1 - Math.min(1, p.speed / 6)) * Math.sin(t * 46 + a.seed) * 0.012; // the engine ticking over on the grid
   const bounce = p.air ? 0 : Math.sin(t * 22 + a.seed) * (p.offroad ? 0.06 : 0.012) * sp;
   const driftBob = Math.abs(a.drift) * Math.abs(Math.sin(t * 16)) * 0.035;
-  rig.body.position.y = bounce + idle + driftBob + p.hopY;
+  rig.body.position.y = bounce + idle + driftBob;
 
   const roll = (p.speed * dt) / 0.42;
   for (const w of rig.wheels) w.rotation.x += roll;

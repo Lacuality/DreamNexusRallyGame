@@ -6,11 +6,11 @@ import { placeOnTrack, groundHeight } from "@/lib/game/physics";
 import { run, multiplierFor, MAX_HEARTS, NITRO_DURATION, INVULNERABLE_TIME, speedGear, loseCoins, untouchable } from "@/lib/game/run";
 import { taunt } from "@/lib/game/taunts";
 import { driverById } from "@/lib/game/garage";
-import { input, steerInput } from "@/lib/input";
-import { toWorld, headingAt, frameAt, roadCurvature, roadHalf, lanes, hash, biomeAt, lapLength, isCircuit, roadY, roadVerticalCurve, roadPitch } from "@/lib/track";
+import { input, steerInput, touch } from "@/lib/input";
+import { toWorld, headingAt, frameAt, bendAhead, roadCurvature, roadHalf, lanes, hash, biomeAt, lapLength, isCircuit, roadY, roadVerticalCurve, roadPitch } from "@/lib/track";
 
 const tmpV = { x: 0, y: 0, z: 0 };
-import { ModelPool, worldTime, crowdHype, OBSTACLE_SIZE, type ObstacleKind, type PickupKind, makeArch, makeFinishLine } from "@/lib/game/models";
+import { ModelPool, animalFor, worldTime, crowdHype, OBSTACLE_SIZE, type ObstacleKind, type PickupKind, makeArch, makeFinishLine } from "@/lib/game/models";
 import { useRally, goalProgress } from "@/lib/stores/useRally";
 import { car, session, classSpeed, sessionCircuit } from "@/lib/game/session";
 import { circuitById } from "@/lib/game/circuits";
@@ -29,7 +29,7 @@ import { audioManager } from "@/lib/audio";
 
 const CAR_HALF_W = 0.9;
 const CAR_HALF_L = 1.9;
-const SOLID: ObstacleKind[] = ["cone", "rock", "sacks", "barrier", "cow", "limpiavidrios", "hueco"];
+const SOLID: ObstacleKind[] = ["cone", "rock", "sacks", "barrier", "animal", "limpiavidrios", "hueco"];
 const SMALL: ObstacleKind[] = ["cone", "sacks"];
 
 interface Entity {
@@ -46,7 +46,7 @@ interface Entity {
   spin: number;
   obj: THREE.Object3D;
   seed: number;
-  walk: number; // cows: sideways walking speed (m/s)
+  walk: number; // animals: sideways walking speed (m/s)
   state: number; // semáforo: 0 red, 1 washing, 2 green; fotomulta: 1 once it has flashed
   timer: number;
 }
@@ -97,7 +97,6 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
   const lastDt = useRef(1 / 60);
   const driftSpark = useRef(0);
   const driftStage = useRef(0);
-  const exitGrip = useRef(0);
   const countdownTimer = useRef(0);
   const holdStart = useRef(-1);
   const lastCount = useRef(4);
@@ -139,14 +138,14 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
   /* ---------------- spawning ---------------- */
   const add = (kind: Entity["kind"], z: number, lat: number, h = 0) => {
     const pickup = kind === "jar" || kind === "nitro" || kind === "shield" || kind === "heart" || kind === "tunjo";
-    const obj = pool.acquire(kind);
+    const obj = pool.acquire(kind === "animal" ? animalFor(biomeAt(z)) : kind);
     obj.visible = true;
     obj.rotation.set(0, 0, 0);
     const mark = obj.getObjectByName("danger");
     if (mark) mark.visible = true;
     obj.scale.setScalar(1);
     group.current?.add(obj);
-    const walk = kind === "cow" ? (Math.random() < 0.5 ? -1 : 1) * (0.8 + Math.random() * 0.8) : kind === "limpiavidrios" ? (Math.random() < 0.5 ? -1 : 1) * 1.3 : 0;
+    const walk = kind === "animal" ? (Math.random() < 0.5 ? -1 : 1) * (0.8 + Math.random() * 0.8) : kind === "limpiavidrios" ? (Math.random() < 0.5 ? -1 : 1) * 1.3 : 0;
     ents.current.push({ kind, pickup, z, lat, h, passed: false, done: false, fly: 0, vx: 0, vy: 0, spin: 0, obj, seed: Math.random() * 10, walk, state: 0, timer: 0 });
   };
 
@@ -259,9 +258,9 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         add("jar", z + 6, lane(li + 2));
         return 26;
       }],
-      [["coffee_hills", "andes_highland", "pueblo"].includes(biomeAt(z)) ? 0.9 + d * 0.5 : 0, () => { // cows crossing!
-        add("cow", z, lane(li) + (Math.random() - 0.5));
-        if (Math.random() < 0.5) add("cow", z + 9, lane(li + 1));
+      [["coffee_hills", "andes_highland", "pueblo"].includes(biomeAt(z)) ? 0.9 + d * 0.5 : 0, () => { // animals crossing!
+        add("animal", z, lane(li) + (Math.random() - 0.5));
+        if (Math.random() < 0.5) add("animal", z + 9, lane(li + 1));
         for (let i = 0; i < 3; i++) add("jar", z + 16 + i * 4, lane(li + 2));
         return 34;
       }],
@@ -448,19 +447,23 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     // in a race every jar you carry adds a little top speed (up to 10)
     const top = ((circ ? 208 * classSpeed() * (1 + Math.min(10, run.coins) * 0.006) : 178 + gear * 12) / 3.6) * car.top;
     const cruise = circ ? top * 0.8 : ((124 + gear * 14) / 3.6) * car.top;
-    let target = input.up ? top : cruise;
-    // brake + steer = drift (Mario Kart style): you keep rolling, turn tighter and charge a mini-turbo
+    let target = input.up || touch.active ? top : cruise;
+    // drifting is automatic: steer into a real bend and the kart slides and charges; leaving the bend fires the turbo
     const braking = input.down || input.touchBrake;
-    const steerNow = steerInput();
-    const canDrift = braking && run.speed > 12 && run.spin <= 0 && (run.drift > 0 || (steerNow !== 0 && !run.airborne));
+    const bendLoad = roadCurvature(run.z) * run.speed * run.speed; // m/s² the bend asks for, + = left
+    const bendSide = Math.sign(bendLoad);
+    const canDrift =
+      !braking && run.speed > 12 && run.spin <= 0 && !run.offroad &&
+      (run.drift > 0
+        ? bendSide === run.driftDir && Math.abs(bendLoad) > 6
+        : !run.airborne && Math.abs(bendLoad) > 14 && run.steer * bendSide > 0.35);
     if (canDrift) {
       if (run.drift === 0) {
-        run.driftDir = steerNow;
-        run.hop = 0.28; // the little Mario Kart hop into the slide
+        run.driftDir = bendSide;
         audioManager.playClick();
       }
-      run.drift += dt * (0.75 + 0.55 * Math.max(0, steerNow * run.driftDir));
-      target = Math.max(run.speed, top * 0.93);
+      // the turbo only charges while you are steering into the bend
+      run.drift += dt * Math.max(0.001, run.steer * run.driftDir);
       const stage = run.drift > 1.6 ? 2 : run.drift > 0.8 ? 1 : 0;
       driftSpark.current -= dt;
       if (driftSpark.current <= 0) {
@@ -473,8 +476,8 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         if (stage > 0) audioManager.playClick();
       }
     } else {
-      if (run.drift > 0.45 && run.spin <= 0) {
-        // release = mini-turbo, bigger the longer you held it
+      if (run.drift > 0.45 && run.spin <= 0 && !braking && !run.offroad) {
+        // out of the bend = mini-turbo, bigger the longer you held it
         const stage = run.drift > 1.6 ? 2 : run.drift > 0.8 ? 1 : 0;
         run.nitroTime = Math.max(run.nitroTime, [0.7, 1.1, 1.7][stage]);
         run.driftBoosts++;
@@ -483,7 +486,6 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         rally.getState().popup(["¡MINI-TURBO!", "¡SUPER TURBO!", "¡ULTRA TURBO! 💜"][stage], [COLORS.cyan, COLORS.orange, "#c84bff"][stage], stage > 0);
         fxCar(FX.nitro, 10 + stage * 8, 7, 3);
       }
-      if (run.drift > 0) exitGrip.current = 0.35;
       run.drift = 0;
       driftStage.current = 0;
       if (braking) target = 40 / 3.6;
@@ -543,7 +545,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     }
     if (run.spin > 0) {
       run.spin -= dt;
-      target = 8;
+      target = 16;
     }
     if (run.pullOver) {
       run.pullOver = false;
@@ -564,25 +566,31 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       run.washing -= dt;
       target = 0;
     }
-    const rate = target > run.speed ? (run.nitroTime > 0 ? 2.5 : 0.75 * car.accel) : 2.2;
+    let easing = false;
+    if (circ && !run.airborne && run.bullet <= 0) {
+      const safe = 1.6 / Math.max(1e-5, Math.abs(bendAhead(run.z, 0, run.speed * 0.55)));
+      easing = safe < run.speed && safe < target;
+      target = Math.min(target, safe);
+    }
+    const rate = easing ? 3.5 : target > run.speed ? (run.nitroTime > 0 ? 2.5 : 0.75 * car.accel) : 2.2;
     run.speed += (target - run.speed) * Math.min(1, rate * dt);
 
     /* --- handling ---
-       The kart has a heading (run.rel, relative to the road) and a direction of travel
-       (run.vdir, relative to the road). Steering turns the heading; the tyres pull the
-       travel direction round after it, but only so hard (grip). Ask for more than the
-       tyres have and the kart slides wide and scrubs speed. Drifting lets the rear go:
-       the kart swings out at an angle and you steer the arc. */
-    const s = run.spin > 0 || run.busted > 0 || run.washing > 0 || run.bullet > 0 ? 0 : steerInput();
-    run.steer += (s - run.steer) * Math.min(1, dt * 10);
+       Steering sets how fast you cross the road (m/s), the same at every speed, so a turbo or a hit
+       never changes how the kart answers. Bends push you outward, always less than you can steer.
+       run.vdir = direction of travel and run.rel = where the nose points, both relative to the road. */
+    const s = run.busted > 0 || run.washing > 0 || run.bullet > 0 ? 0 : steerInput();
+    run.steer += (s - run.steer) * Math.min(1, dt * 18);
     const drifting = run.drift > 0;
     const v = Math.max(0, run.speed);
     const kappa = roadCurvature(run.z);
     // how far along the road one metre of travel takes you: the inside of a bend is shorter
     const along = circ ? 1 / Math.max(0.35, 1 - kappa * run.lat) : 1;
     const roadTurn = kappa * v * Math.cos(run.vdir) * along; // how fast the road itself turns under you (rad/s)
-    const grip = (circ ? 40 : 34) * (0.82 + 0.18 * car.handling) * (run.offroad ? 0.7 : 1); // m/s² the tyres can hold
-    const maxTurn = grip / Math.max(v, 7); // fastest the travel direction can swing round (rad/s)
+    const surface = run.offroad ? 0.7 : 1;
+    const push = Math.sign(kappa) * Math.min(8, Math.abs(bendLoad) * 0.12) * (touch.active ? 0.7 : 1);
+    const across = (run.steer * 13 * (0.82 + 0.18 * car.handling) - push) * surface;
+    const aim = THREE.MathUtils.clamp(across / Math.max(v, 12), -0.6, 0.6);
     if (run.bullet > 0) {
       // Chiva Express: the chiva drives itself down the middle, much faster than anything else
       run.rel += (0 - run.rel) * Math.min(1, dt * 8);
@@ -592,47 +600,16 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       run.speed += (top * 1.32 - run.speed) * Math.min(1, dt * 4);
     } else if (run.airborne) {
       // in the air you can only twist the kart a little; it keeps flying where it was going
-      run.rel += (run.steer * 1.1 - roadTurn) * dt;
-      run.vdir -= roadTurn * dt;
+      run.rel += (run.steer * 1.1 - roadTurn * 0.4) * dt;
+      run.vdir -= roadTurn * 0.4 * dt;
       run.yaw *= 0.9;
-    } else if (drifting) {
-      const d = run.driftDir;
-      const into = THREE.MathUtils.clamp(run.steer * d, -1, 1); // +1 = steering into the drift (tighter)
-      // the arc: tight when you steer in, almost straight when you counter-steer
-      // lateral grip of the slide: 30 m/s² coasting, up to 62 steering into it (more than gripping, so drifting is faster)
-      const arc = THREE.MathUtils.clamp((d * (30 + 32 * into) * (0.88 + 0.12 * car.handling)) / Math.max(v, 24), -2.0, 2.0);
-      run.vdir += (arc - roadTurn) * dt;
-      // the kart's nose points into the corner, well past where it's travelling
-      const slipWant = d * (0.38 + 0.2 * into);
-      const slipNow = run.rel - run.vdir;
-      run.rel += (slipWant - slipNow) * Math.min(1, dt * 7) - roadTurn * dt + arc * dt;
-      run.yaw = arc;
-      run.speed -= v * (0.006 + 0.02 * Math.max(0, -into)) * dt * 3; // a little scrub, more if you fight it
     } else {
-      // grip: steering asks for a turn rate; the faster you go the less the wheels can ask
-      const ask = run.steer * Math.min(2.4, (grip * 1.18) / Math.max(v, 7)) * (0.9 + 0.1 * car.handling);
-      run.yaw += (ask - run.yaw) * Math.min(1, dt * 7);
-      run.rel += (run.yaw - roadTurn) * dt;
-      // the tyres pull the travel direction round toward where the nose points (limited by grip)
-      let slip = run.rel - run.vdir;
-      const pull = THREE.MathUtils.clamp(slip * 10, -maxTurn, maxTurn) * (exitGrip.current > 0 ? 1.6 : 1);
-      run.vdir += (pull - roadTurn) * dt;
-      // the tyres saturate: steering harder than they can hold just scrubs (understeer), the nose doesn't keep rotating
-      const maxSlip = exitGrip.current > 0 ? 0.6 : 0.18;
-      slip = run.rel - run.vdir;
-      if (Math.abs(slip) > maxSlip) {
-        run.rel = run.vdir + Math.sign(slip) * maxSlip;
-        run.yaw = pull;
-        slip = Math.sign(slip) * maxSlip;
-      }
-      // sliding sideways scrubs speed (and screams)
-      if (Math.abs(slip) > 0.06 && exitGrip.current <= 0) run.speed -= v * Math.abs(Math.sin(slip)) * 0.6 * dt;
-    }
-    if (exitGrip.current > 0) exitGrip.current -= dt;
-    // spinning out after a hit: you get carried along the road, slowly straightening
-    if (run.spin > 0) {
-      run.vdir *= 1 - Math.min(1, dt * 3);
-      run.rel = run.vdir;
+      const before = run.vdir;
+      run.vdir += (aim - run.vdir) * Math.min(1, dt * 8);
+      run.yaw = roadTurn + (dt > 0 ? (run.vdir - before) / dt : 0);
+      // the nose leads the steering a little, and swings into the corner in a drift
+      const lead = run.steer * 0.1 + (drifting ? run.driftDir * 0.28 * Math.max(0, run.steer * run.driftDir) : 0);
+      run.rel += (run.vdir + lead - run.rel) * Math.min(1, dt * 9);
     }
     run.vdir = THREE.MathUtils.clamp(run.vdir, -1.2, 1.2);
     run.rel = THREE.MathUtils.clamp(run.rel, run.vdir - 1.0, run.vdir + 1.0);
@@ -640,7 +617,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     run.along = along;
     if (run.bullet <= 0) run.lat += run.latVel * dt;
     // tyre noise follows how much the kart is sliding
-    const slideAmt = run.airborne ? 0 : drifting ? 0.55 + Math.min(0.45, run.drift * 0.15) : Math.max(0, Math.abs(run.rel - run.vdir) - 0.05) * 3;
+    const slideAmt = run.airborne ? 0 : drifting ? 0.55 + Math.min(0.45, run.drift * 0.15) : Math.max(0, Math.abs(run.rel - run.vdir) - 0.12) * 3;
     audioManager.setSkid(Math.min(1, slideAmt) * Math.min(1, v / 20));
 
     const wall = roadHalf() + (circ ? 3.85 : 3.2);
@@ -1036,9 +1013,9 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       } else if (item.kind === "chicane") {
         add("cone", z, item.lat);
         add("cone", z + 12, -item.lat || 4.5);
-      } else if (item.kind === "cow") {
-        add("cow", z, item.lat);
-        if (hash(z) > 0.5) add("cow", z + 9, -item.lat);
+      } else if (item.kind === "animal") {
+        add("animal", z, item.lat);
+        if (hash(z) > 0.5) add("animal", z + 9, -item.lat);
       } else add(item.kind as Entity["kind"], z, item.lat);
       n.idx++;
       if (n.idx >= lapItems.length) {
@@ -1207,7 +1184,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         if (beam) beam.rotation.y = t;
       } else if (!e.pickup && e.fly <= 0 && !e.walk) {
         o.rotation.y = headingAt(z);
-        if (e.kind === "cow") {
+        if (e.kind === "animal") {
           // chewing, breathing, and a startled jump when you come flying at it
           const near = e.z - run.z;
           const scared = near > 0 && near < 30 && run.speed > 25 ? 1 - near / 30 : 0;
@@ -1233,7 +1210,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     if (rally.getState().phase === "playing") {
       const accel = (run.speed - prevSpeed.current) / Math.max(1e-3, lastDt.current);
       prevSpeed.current = run.speed;
-      const throttle = run.nitroTime > 0 ? 1 : input.up ? 1 : input.down || input.touchBrake ? 0 : run.busted > 0 ? 0.1 : 0.55;
+      const throttle = run.nitroTime > 0 ? 1 : input.down || input.touchBrake ? 0 : input.up || touch.active ? 1 : run.busted > 0 ? 0.1 : 0.55;
       audioManager.updateEngineSound(run.speed * 3.6, run.offroad && !run.airborne, run.nitroTime > 0, throttle, accel);
     }
   }
@@ -1265,7 +1242,7 @@ function circuitLayout() {
   const items: { off: number; kind: string; lat: number }[] = [];
   let i = 0;
   const biome = biomeAt(0);
-  const hazard = biome === "tatacoa" ? "rock" : biome === "cartagena" || biome === "cali" ? "puddle" : biome === "comuna_13" ? "chicane" : "cow";
+  const hazard = biome === "tatacoa" ? "rock" : biome === "comuna_13" ? "chicane" : biome === "pueblo" ? "sacks" : "puddle";
   for (let off = 90; off < L - 60; off += 55 + hash(i * 3.7) * 30) {
     const r = hash(i * 2.17 + 9.3);
     const lat = lanes()[Math.floor(hash(i * 5.3 + 1) * 3)];
@@ -1277,7 +1254,7 @@ function circuitLayout() {
     }
     void frac;
     const clear = off < 230; // the grid and the first sprint stay clean
-    items.push({ off, kind: r < 0.26 ? "boost" : r < 0.32 ? "nitro" : r < 0.6 ? (clear ? "jars" : hazard) : "jars", lat });
+    items.push({ off, kind: r < 0.26 ? "boost" : r < 0.32 ? "nitro" : r < 0.6 ? (clear ? "jars" : hash(i * 7.9) < 0.4 ? "animal" : hazard) : "jars", lat });
     i++;
   }
   for (const sp of circuitDef()?.setPieces ?? []) {

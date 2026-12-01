@@ -20,7 +20,7 @@ export function Car() {
   const chiva = useMemo(() => (car === "chiva" ? null : buildVehicle("chiva", paint, driver)), [car, paint, driver]);
   const wasChiva = useRef(false);
   const tmpCol = useMemo(() => new THREE.Color(), []);
-  const anim = useRef<RigPose>({ speed: 0, steer: 0, pitch: 0, air: false, vy: 0, hopY: 0, offroad: false, nitro: false, drift: 0, dizzy: false, star: false, cheer: 0, throwing: 0 });
+  const anim = useRef<RigPose>({ speed: 0, steer: 0, pitch: 0, air: false, vy: 0, offroad: false, nitro: false, drift: 0, dizzy: false, star: false, cheer: 0, throwing: 0 });
   const smoke = useRef(0);
 
   useFrame((state, delta) => {
@@ -34,7 +34,6 @@ export function Car() {
     const slide = 0; // the slide angle is real now (run.rel vs run.vdir)
     const trickSpin = run.trick > 0 ? (1 - run.trick / 0.55) * Math.PI * 2 : 0; // a full 360 in the air
     rig.root.rotation.set(0, run.heading + run.rel + slide + trickSpin + (run.spin > 0 ? (1 - run.spin) * Math.PI * 4 : 0), 0);
-    if (run.hop > 0) run.hop = Math.max(0, run.hop - delta);
     if (run.cheer > 0) run.cheer -= delta;
     if (run.throwT > 0) run.throwT -= delta;
     const pose = anim.current;
@@ -43,7 +42,6 @@ export function Car() {
     pose.pitch = roadPitch(z);
     pose.air = run.airborne;
     pose.vy = run.vy;
-    pose.hopY = run.hop > 0 ? Math.sin((1 - run.hop / 0.28) * Math.PI) * 0.45 : 0;
     pose.offroad = run.offroad;
     pose.nitro = run.nitroTime > 0;
     pose.drift = THREE.MathUtils.clamp((run.rel - run.vdir) * 2.2, -1, 1);

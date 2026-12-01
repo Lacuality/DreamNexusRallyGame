@@ -1,5 +1,5 @@
 import { asset } from "@/lib/env";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { RotateCcw, Home, Trophy, Star, Play, Timer } from "lucide-react";
 import { useRally } from "@/lib/stores/useRally";
 import { Leaderboard } from "./Leaderboard";
@@ -10,7 +10,9 @@ import { BigButton, UI, panelStyle } from "./gameUi";
 import { StoryDialog } from "./menus/StoryDialog";
 import { CHAPTERS, chapterById } from "@/lib/game/story";
 import { driverById } from "@/lib/game/garage";
-import { formatTime, ordinal } from "@/lib/game/race";
+import { formatTime, ordinal, race, standings } from "@/lib/game/race";
+import { PodiumCeremony, type PodiumRow } from "./PodiumCeremony";
+import { TeaseBar, TeaseFeed } from "./Tease";
 import { room } from "@/lib/game/net";
 import { session } from "@/lib/game/session";
 import { circuitById } from "@/lib/game/circuits";
@@ -52,6 +54,29 @@ export function GameOverScreen() {
   const chapter = summary?.chapterId ? chapterById(summary.chapterId) : null;
   const nextChapter = chapter && summary?.success ? CHAPTERS.find((c) => c.num === chapter.num + 1) : undefined;
 
+  // online, friends are still driving when you finish: follow them in, then hold the podium together
+  const [, tick] = useState(0);
+  const waiting = online && race.racers.some((r) => r.finishedAt === null && Date.now() - r.lastSeen < 15000);
+  const playerName = useRally((s) => s.playerName);
+  const rows = online && summary?.standings ? standings(playerName, driver, summary.raceTime ?? 0, summary.raceTime ?? 0, summary.standings.some((s) => s.isPlayer && s.time !== null)) : summary?.standings;
+  const [podium, setPodium] = useState(() => mode !== "timetrial" && (rows?.length ?? 0) > 1);
+  useEffect(() => {
+    if (!online) return;
+    const id = setInterval(() => tick((n) => n + 1), 500);
+    return () => clearInterval(id);
+  }, [online]);
+  const onPodium = podium && !waiting;
+  const ceremony = useMemo<PodiumRow[]>(() => {
+    if (!onPodium) return [];
+    const order = summary?.cup?.finished ? summary.cup.table.map((r) => ({ ...r, isPlayer: r.id === "me" })) : rows ?? [];
+    const mine = useProfile.getState();
+    return order.map((r) => {
+      const look = r.isPlayer ? mine : race.racers.find((x) => x.id === r.id);
+      return { id: r.id, name: r.name || "Tú", driver: r.driver, car: look?.car ?? "rally7", paint: look?.paint ?? "dn", isPlayer: r.isPlayer };
+    });
+    // the order is fixed once the ceremony starts
+  }, [onPodium]);
+
   const nextCupRound = useRally((s) => s.nextCupRound);
   const gp = summary?.cup;
   const again = () => {
@@ -73,7 +98,7 @@ export function GameOverScreen() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (nextDialog) return;
+      if (nextDialog || onPodium) return;
       if (e.key === "Enter") {
         e.preventDefault();
         if (nextChapter) setNextDialog(nextChapter.id);
@@ -134,6 +159,19 @@ export function GameOverScreen() {
     );
   }
 
+  if (onPodium)
+    return (
+      <>
+        {online && <TeaseFeed />}
+        <PodiumCeremony
+          title={gp?.finished ? `${cupById(gp.cupId).emoji} ${cupById(gp.cupId).name.toUpperCase()}` : "🏁 PODIO"}
+          rows={ceremony}
+          online={online}
+          onDone={() => setPodium(false)}
+        />
+      </>
+    );
+
   return (
     <div
       style={{
@@ -150,6 +188,7 @@ export function GameOverScreen() {
         padding: "24px 16px",
       }}
     >
+      {online && <TeaseFeed />}
       {(isNewBest || summary.position === 1 || (chapter && summary.success) || gp?.trophy || summary.newBestTime) && <ConfettiRain />}
       <div style={{ width: "min(540px, 100%)", textAlign: "center", animation: "dnrFadeIn 0.35s ease-out", margin: "auto 0", position: "relative" }}>
         {d.id === "pixel" ? (
@@ -241,9 +280,9 @@ export function GameOverScreen() {
               ⏱️ Race {formatTime(summary.raceTime ?? 0)} · Best {formatTime(summary.bestTime)} {summary.newBestTime && <span style={{ color: UI.gold }}>★ new!</span>}
             </div>
           )}
-          {circuit && summary.standings && !gp && mode !== "timetrial" && (
+          {circuit && rows && !gp && mode !== "timetrial" && (
             <div style={{ display: "grid", gap: 4, marginBottom: 10 }}>
-              {summary.standings.map((s, i) => (
+              {rows.map((s, i) => (
                 <div
                   key={s.name + i}
                   style={{
@@ -307,6 +346,11 @@ export function GameOverScreen() {
           </div>
         )}
 
+        {online && (
+          <div style={{ marginTop: 14 }}>
+            <TeaseBar />
+          </div>
+        )}
         <div style={{ display: "flex", gap: 12, marginTop: 18, flexWrap: "wrap", justifyContent: "center" }}>
           {nextChapter ? (
             <BigButton onClick={() => setNextDialog(nextChapter.id)} color={UI.gold} style={{ flex: "1 1 220px" }}>

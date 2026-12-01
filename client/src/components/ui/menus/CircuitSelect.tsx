@@ -50,7 +50,7 @@ export function CircuitSelect({
       <p style={{ fontWeight: 800, marginTop: 0, opacity: 0.85 }}>
         {intro ?? (timeTrial
           ? "Just you and the clock: 3 laps, no rivals, no items. Beat your best time."
-          : "One race, 7 rivals, items on. Brake + steer to drift round the corners and let go for a mini-turbo. 🏆 1st = 150 jars.")}
+          : "One race, 7 rivals, items on. Steer into the corners: the kart drifts by itself and fires a mini-turbo on the way out. 🏆 1st = 150 jars.")}
       </p>
       {classes && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginBottom: 12 }}>

@@ -26,7 +26,6 @@ export interface RunState {
   lat: number; // lateral offset from road centre (projected)
   busted: number; // seconds left stopped by the police
   wanted: boolean; // ran a red light: the police come now
-  hop: number; // seconds left of the little hop at the start of a drift
   // --- kart racing mechanics ---
   coins: number; // jars carried in a race (0..10): each one adds top speed, a hit scatters three
   draft: number; // slipstream charge 0..1 (tucked in behind a rival)
@@ -90,7 +89,7 @@ export interface RunState {
   totalAir: number;
   nextMilestone: number;
 
-  // drifting (brake + steer): seconds held, direction, boosts earned
+  // drifting (automatic in bends): seconds held, direction, boosts earned
   drift: number;
   driftDir: number;
   driftBoosts: number;
@@ -119,7 +118,6 @@ export function freshRun(): RunState {
     lat: 0,
     busted: 0,
     wanted: false,
-    hop: 0,
     coins: 0,
     draft: 0,
     trick: 0,
@@ -211,3 +209,6 @@ export function loseCoins() {
 export function untouchable() {
   return run.star > 0 || run.bullet > 0;
 }
+
+// shared live state: a hot patch would leave two copies running, so reload instead
+if (import.meta.hot) import.meta.hot.accept(() => location.reload());
