@@ -1,10 +1,11 @@
 import { asset } from "@/lib/env";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useGLTF, Float } from "@react-three/drei";
+import { useGLTF, Float, MeshReflectorMaterial } from "@react-three/drei";
 import { Component, Suspense, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { ShowcaseCar } from "../game/Car";
 import { isTouchDevice } from "@/lib/input";
+import { RIVALS } from "@/lib/game/circuits";
 
 /** If the 3D bunny ever fails to load, just skip it instead of crashing. */
 class SafeBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -20,16 +21,140 @@ class SafeBoundary extends Component<{ children: ReactNode }, { failed: boolean 
   }
 }
 
-/** Pull the camera back on tall/narrow (phone) screens so everything fits. */
-function CameraFit() {
+/** Slow cinematic drift around the showroom; framed so the menu has room on the left. */
+function CameraRig() {
   const { camera, size } = useThree();
-  useFrame(() => {
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
     const aspect = size.width / size.height;
-    const z = aspect < 1 ? 8 + 5.5 / aspect : 10;
-    camera.position.set(0, aspect < 1 ? 4 : 2.6, z);
-    camera.lookAt(aspect < 1 ? -0.8 : -0.6, aspect < 1 ? -1.2 : 0.2, 0);
+    const narrow = aspect < 1;
+    const r = narrow ? 11 + 4 / aspect : 13;
+    const a = 0.35 + Math.sin(t * 0.12) * 0.22;
+    camera.position.set(Math.sin(a) * r - (narrow ? 0 : 2.2), (narrow ? 4.2 : 3.4) + Math.sin(t * 0.2) * 0.25, Math.cos(a) * r);
+    camera.lookAt(narrow ? 0 : -2.6, narrow ? 0.2 : 0.9, 0);
   });
   return null;
+}
+
+/** A soft beam of light falling from the ceiling (a cheap fake volumetric). */
+function Beam({ x, z, color, h = 10, r = 2.4 }: { x: number; z: number; color: string; h?: number; r?: number }) {
+  return (
+    <mesh position={[x, h / 2, z]}>
+      <coneGeometry args={[r, h, 24, 1, true]} />
+      <meshBasicMaterial color={color} transparent opacity={0.07} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
+    </mesh>
+  );
+}
+
+/** Night sky behind the showroom: deep gradient, a band of warm city glow, stars. */
+function Backdrop() {
+  const mat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: { time: { value: 0 } },
+        vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+        fragmentShader: `
+          varying vec3 vP; uniform float time;
+          float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+          void main(){
+            float y = vP.y;
+            vec3 top = vec3(0.05,0.05,0.16), mid = vec3(0.20,0.10,0.36), glow = vec3(1.0,0.45,0.35);
+            vec3 c = mix(mid, top, smoothstep(0.0, 0.6, y));
+            c += glow * exp(-abs(y - 0.02) * 22.0) * 0.55;
+            // Andes silhouette
+            float ang = atan(vP.x, vP.z);
+            float ridge = 0.06 + 0.05 * sin(ang * 5.0) + 0.03 * sin(ang * 13.0 + 1.0) + 0.015 * sin(ang * 31.0);
+            if (y < ridge && y > -0.05) c = mix(c, vec3(0.08,0.05,0.18), 0.92);
+            // city lights on the slopes
+            vec2 g = vec2(ang * 120.0, y * 160.0);
+            float light = step(0.985, h(floor(g))) * step(y, ridge) * step(0.0, y);
+            c += vec3(1.0,0.8,0.45) * light * (0.6 + 0.4 * sin(time * 2.0 + h(floor(g)) * 30.0));
+            // stars
+            vec2 sg = vec2(ang * 200.0, y * 200.0);
+            c += vec3(1.0) * step(0.996, h(floor(sg))) * smoothstep(0.15, 0.4, y);
+            gl_FragColor = vec4(c, 1.0);
+          }`,
+      }),
+    [],
+  );
+  useFrame((st) => (mat.uniforms.time.value = st.clock.elapsedTime));
+  return (
+    <mesh material={mat}>
+      <sphereGeometry args={[60, 48, 24]} />
+    </mesh>
+  );
+}
+
+/** The rivals' karts parked in an arc behind yours, each under its own light. */
+function Lineup() {
+  const picks = RIVALS.slice(0, 5);
+  return (
+    <group>
+      {picks.map((r, i) => {
+        const a = -0.9 + (i / (picks.length - 1)) * 1.8;
+        const x = Math.sin(a) * 9, z = -Math.cos(a) * 7 - 2.5;
+        return (
+          <group key={r.name} position={[x, 0, z]} rotation={[0, -a * 0.8 + Math.PI * 0.08, 0]}>
+            <ShowcaseCar car={r.car as any} paint={r.paint as any} driver={r.driver as any} />
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+function Glitter() {
+  const count = 140;
+  const geo = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    const p = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      p[i * 3] = (Math.random() - 0.5) * 18;
+      p[i * 3 + 1] = Math.random() * 8;
+      p[i * 3 + 2] = (Math.random() - 0.5) * 14;
+    }
+    g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+    return g;
+  }, []);
+  const ref = useRef<THREE.Points>(null);
+  useFrame((st, dt) => {
+    const p = geo.attributes.position.array as Float32Array;
+    for (let i = 0; i < count; i++) {
+      p[i * 3 + 1] += dt * (0.15 + (i % 5) * 0.05);
+      p[i * 3] += Math.sin(st.clock.elapsedTime * 0.5 + i) * dt * 0.1;
+      if (p[i * 3 + 1] > 8) p[i * 3 + 1] = 0;
+    }
+    geo.attributes.position.needsUpdate = true;
+  });
+  return (
+    <points ref={ref} geometry={geo}>
+      <pointsMaterial size={0.06} color="#ffe9b0" transparent opacity={0.8} blending={THREE.AdditiveBlending} depthWrite={false} />
+    </points>
+  );
+}
+
+/** Turntable: dark disc with a glowing tricolour rim. */
+function Podium() {
+  const ref = useRef<THREE.Group>(null);
+  useFrame((_, dt) => {
+    if (ref.current) ref.current.rotation.y += dt * 0.25;
+  });
+  return (
+    <group ref={ref}>
+      <mesh position={[0, 0.12, 0]} receiveShadow castShadow>
+        <cylinderGeometry args={[3.4, 3.6, 0.24, 64]} />
+        <meshStandardMaterial color="#1a1d2e" metalness={0.6} roughness={0.35} />
+      </mesh>
+      {[["#FCD116", 3.62, 0.5], ["#003893", 3.66, 0.25], ["#CE1126", 3.7, 0.25]].map(([c, r, f], i) => (
+        <mesh key={i} rotation={[-Math.PI / 2, 0, (i * Math.PI * 2) / 3]} position={[0, 0.245, 0]}>
+          <ringGeometry args={[3.3, 3.42, 64, 1, 0, Math.PI * 2 * (f as number)]} />
+          <meshBasicMaterial color={c as string} toneMapped={false} />
+        </mesh>
+      ))}
+    </group>
+  );
 }
 
 function PixelBunny() {
@@ -49,7 +174,7 @@ function PixelBunny() {
   }, [scene]);
   return (
     <Float speed={2} rotationIntensity={0.25} floatIntensity={0.6}>
-      <primitive object={model} scale={2.3} position={narrow ? [-2.2, 1.15, 2.2] : [-3.3, 1.15, 0.8]} rotation={[0, 0.35, 0]} />
+      <primitive object={model} scale={2.1} position={narrow ? [-2.6, 1.05, 2.4] : [2.2, 1.05, 3.6]} rotation={[0, narrow ? 0.35 : -0.3, 0]} />
     </Float>
   );
 }
@@ -62,135 +187,53 @@ function Turntable({ children }: { children: ReactNode }) {
   return <group ref={ref}>{children}</group>;
 }
 
-function Confetti() {
-  const count = 60;
-  const ref = useRef<THREE.InstancedMesh>(null);
-  const data = useMemo(
-    () =>
-      Array.from({ length: count }, () => ({
-        x: (Math.random() - 0.5) * 14,
-        y: Math.random() * 8,
-        z: (Math.random() - 0.5) * 8 - 2,
-        s: 0.4 + Math.random() * 0.8,
-        r: Math.random() * 6,
-      })),
-    [],
-  );
-  const colors = useMemo(() => {
-    const pal = ["#ffd23f", "#24A0CE", "#FDC6B5", "#ff5a5f", "#7bd389"];
-    const arr = new Float32Array(count * 3);
-    const c = new THREE.Color();
-    for (let i = 0; i < count; i++) {
-      c.set(pal[i % pal.length]);
-      arr.set([c.r, c.g, c.b], i * 3);
-    }
-    return arr;
-  }, []);
-  const m = useMemo(() => new THREE.Matrix4(), []);
-  const q = useMemo(() => new THREE.Quaternion(), []);
-  const e = useMemo(() => new THREE.Euler(), []);
-  const v = useMemo(() => new THREE.Vector3(), []);
-  const sc = useMemo(() => new THREE.Vector3(), []);
-  useFrame((state, dt) => {
-    if (!ref.current) return;
-    data.forEach((d, i) => {
-      d.y -= dt * d.s;
-      d.r += dt * 2;
-      if (d.y < -1) d.y = 8;
-      e.set(d.r, d.r * 0.7, 0);
-      q.setFromEuler(e);
-      v.set(d.x + Math.sin(state.clock.elapsedTime + i) * 0.3, d.y, d.z);
-      sc.set(0.12, 0.2, 0.02);
-      m.compose(v, q, sc);
-      ref.current!.setMatrixAt(i, m);
-    });
-    ref.current.instanceMatrix.needsUpdate = true;
-  });
-  return (
-    <instancedMesh ref={ref} args={[undefined, undefined, count]}>
-      <boxGeometry args={[1, 1, 1]}>
-        <instancedBufferAttribute attach="attributes-color" args={[colors, 3]} />
-      </boxGeometry>
-      <meshBasicMaterial vertexColors side={THREE.DoubleSide} />
-    </instancedMesh>
-  );
-}
-
 export function TitleScene3D() {
   const touch = isTouchDevice();
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: 1 }}>
-      <Canvas
-        shadows
-        dpr={touch ? [1, 1.5] : [1, 2]}
-        camera={{ position: [0, 2.6, 10], fov: 45 }}
-        onCreated={({ camera }) => camera.lookAt(-0.6, 0.2, 0)}
-      >
-        <color attach="background" args={["#2f8fee"]} />
-        <fog attach="fog" args={["#cfeaff", 16, 46]} />
-        <hemisphereLight intensity={0.95} color="#ffffff" groundColor="#7fd06a" />
-        <ambientLight intensity={0.2} />
-        <directionalLight position={[6, 10, 6]} intensity={1.9} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
-        <directionalLight position={[-5, 4, -6]} intensity={0.9} color="#ffe9b0" />
-
-        {/* painted sky: bands, a big sun and fat clouds */}
-        <mesh position={[0, 14, -24]}>
-          <planeGeometry args={[160, 30]} />
-          <meshBasicMaterial color="#2f8fee" fog={false} />
-        </mesh>
-        <mesh position={[0, 3.5, -23.9]}>
-          <planeGeometry args={[160, 9]} />
-          <meshBasicMaterial color="#8fd0ff" fog={false} />
-        </mesh>
-        <mesh position={[0, 0.5, -23.8]}>
-          <planeGeometry args={[160, 5]} />
-          <meshBasicMaterial color="#d6f1ff" fog={false} />
-        </mesh>
-        <mesh position={[9, 8.5, -23.5]}>
-          <circleGeometry args={[2.2, 32]} />
-          <meshBasicMaterial color="#fff3b0" fog={false} />
-        </mesh>
-        {[[-12, 8, 1.5], [-3, 10.5, 1.1], [5, 6.2, 1.3], [14, 10, 1.6], [-19, 5.5, 1.2]].map(([x, y, sc], i) => (
-          <group key={i} position={[x, y, -23]} scale={sc}>
-            {[[0, 0, 1.3], [1.4, -0.2, 1], [-1.4, -0.25, 0.95], [0.6, 0.55, 0.9]].map(([cx, cy, r], k) => (
-              <mesh key={k} position={[cx, cy, 0]}>
-                <circleGeometry args={[r, 20]} />
-                <meshBasicMaterial color="#ffffff" fog={false} />
-              </mesh>
-            ))}
-          </group>
-        ))}
-        {/* hills */}
-        {[-14, -6, 5, 13].map((x, i) => (
-          <mesh key={i} position={[x, -1, -12 - (i % 2) * 4]} scale={[7 + i, 5 + (i % 3) * 2, 6]}>
-            <sphereGeometry args={[1, 12, 8]} />
-            <meshToonMaterial color={i % 2 ? "#3fae5a" : "#58c83e"} />
-          </mesh>
-        ))}
-        {/* ground + a podium with a checkered edge */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow position={[0, 0, 0]}>
-          <circleGeometry args={[30, 40]} />
-          <meshToonMaterial color="#4fb83a" />
-        </mesh>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, 0]}>
-          <ringGeometry args={[3.7, 4.15, 48]} />
-          <meshBasicMaterial color="#141a2e" />
-        </mesh>
-        {Array.from({ length: 24 }, (_, i) => (
-          <mesh key={i} rotation={[-Math.PI / 2, 0, (i / 24) * Math.PI * 2]} position={[0, 0.012, 0]}>
-            <ringGeometry args={[3.72, 4.13, 4, 1, 0, Math.PI / 24]} />
-            <meshBasicMaterial color="#ffffff" />
-          </mesh>
-        ))}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow position={[0, 0.01, 0]}>
-          <circleGeometry args={[3.7, 40]} />
-          <meshToonMaterial color="#7a7f92" />
+      <Canvas shadows dpr={touch ? [1, 1.5] : [1, 2]} camera={{ position: [0, 2.6, 10], fov: 42 }} gl={{ toneMapping: THREE.ACESFilmicToneMapping }}>
+        <fog attach="fog" args={["#1a1036", 18, 46]} />
+        <Backdrop />
+        <ambientLight intensity={0.25} />
+        <hemisphereLight intensity={0.35} color="#9fb8ff" groundColor="#2a1440" />
+        {/* key light over the turntable, coloured rims from behind */}
+        <spotLight position={[2, 11, 5]} angle={0.42} penumbra={0.7} intensity={260} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} color="#fff3dc" />
+        <pointLight position={[-6, 3, -5]} intensity={60} color="#ff4f9a" />
+        <pointLight position={[6, 3, -5]} intensity={60} color="#24A0CE" />
+        <pointLight position={[0, 2, 6]} intensity={14} color="#ffd9a0" />
+        <Beam x={0} z={0} color="#fff3dc" r={3.4} />
+        <Beam x={-7} z={-6} color="#ff4f9a" r={2} />
+        <Beam x={7} z={-6} color="#5fd8ff" r={2} />
+        {/* glossy showroom floor */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <circleGeometry args={[40, 64]} />
+          {touch ? (
+            <meshStandardMaterial color="#14152a" metalness={0.5} roughness={0.35} />
+          ) : (
+            <MeshReflectorMaterial
+              blur={[300, 80]}
+              resolution={512}
+              mixBlur={1}
+              mixStrength={18}
+              roughness={0.85}
+              depthScale={1}
+              minDepthThreshold={0.4}
+              maxDepthThreshold={1.4}
+              color="#16172c"
+              metalness={0.6}
+              mirror={0}
+            />
+          )}
         </mesh>
 
-        <CameraFit />
+        <CameraRig />
+        <Podium />
         <Turntable>
-          <ShowcaseCar position={[0, 0.02, 0]} />
+          <group scale={1.25} position={[0, 0.24, 0]}>
+            <ShowcaseCar position={[0, 0, 0]} />
+          </group>
         </Turntable>
+        <Lineup />
 
         <SafeBoundary>
           <Suspense fallback={null}>
@@ -198,7 +241,7 @@ export function TitleScene3D() {
           </Suspense>
         </SafeBoundary>
 
-        <Confetti />
+        <Glitter />
       </Canvas>
     </div>
   );

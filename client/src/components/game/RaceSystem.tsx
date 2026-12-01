@@ -97,6 +97,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
   const lastDt = useRef(1 / 60);
   const driftSpark = useRef(0);
   const driftStage = useRef(0);
+  const exitGrip = useRef(0);
   const countdownTimer = useRef(0);
   const holdStart = useRef(-1);
   const lastCount = useRef(4);
@@ -451,15 +452,15 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     // brake + steer = drift (Mario Kart style): you keep rolling, turn tighter and charge a mini-turbo
     const braking = input.down || input.touchBrake;
     const steerNow = steerInput();
-    const canDrift = braking && steerNow !== 0 && run.speed > 14 && !run.airborne && run.spin <= 0;
+    const canDrift = braking && run.speed > 12 && run.spin <= 0 && (run.drift > 0 || (steerNow !== 0 && !run.airborne));
     if (canDrift) {
       if (run.drift === 0) {
         run.driftDir = steerNow;
         run.hop = 0.28; // the little Mario Kart hop into the slide
         audioManager.playClick();
       }
-      run.drift += dt;
-      target = Math.max(run.speed * 0.99, top * 0.74);
+      run.drift += dt * (0.75 + 0.55 * Math.max(0, steerNow * run.driftDir));
+      target = Math.max(run.speed, top * 0.93);
       const stage = run.drift > 1.6 ? 2 : run.drift > 0.8 ? 1 : 0;
       driftSpark.current -= dt;
       if (driftSpark.current <= 0) {
@@ -482,6 +483,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         rally.getState().popup(["¡MINI-TURBO!", "¡SUPER TURBO!", "¡ULTRA TURBO! 💜"][stage], [COLORS.cyan, COLORS.orange, "#c84bff"][stage], stage > 0);
         fxCar(FX.nitro, 10 + stage * 8, 7, 3);
       }
+      if (run.drift > 0) exitGrip.current = 0.35;
       run.drift = 0;
       driftStage.current = 0;
       if (braking) target = 40 / 3.6;
@@ -565,33 +567,94 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     const rate = target > run.speed ? (run.nitroTime > 0 ? 2.5 : 0.75 * car.accel) : 2.2;
     run.speed += (target - run.speed) * Math.min(1, rate * dt);
 
-    /* --- steering: the car turns relative to the road and moves sideways by its angle --- */
+    /* --- handling ---
+       The kart has a heading (run.rel, relative to the road) and a direction of travel
+       (run.vdir, relative to the road). Steering turns the heading; the tyres pull the
+       travel direction round after it, but only so hard (grip). Ask for more than the
+       tyres have and the kart slides wide and scrubs speed. Drifting lets the rear go:
+       the kart swings out at an angle and you steer the arc. */
     const s = run.spin > 0 || run.busted > 0 || run.washing > 0 || run.bullet > 0 ? 0 : steerInput();
-    run.steer += (s - run.steer) * Math.min(1, dt * 8);
+    run.steer += (s - run.steer) * Math.min(1, dt * 10);
     const drifting = run.drift > 0;
-    // how far the wheels can turn: nimble at low speed, calmer flat out; drifting lets you turn in harder
-    const maxRel = (0.46 - Math.min(0.24, run.speed * 0.0045)) * car.handling * (drifting ? 1.7 : 1);
-    const air = run.airborne ? 0.35 : 1;
-    run.rel += (run.steer * maxRel - run.rel) * Math.min(1, dt * 6 * air); // turn in, and self-centre when you let go
-    run.latVel = run.speed * Math.sin(run.rel);
-    // the faster you go, the harder a bend throws you outward; drifting holds the line
-    const push = -roadCurvature(run.z) * run.speed * run.speed * (circ ? 0.26 : 0.35) * (drifting ? 0.42 : 1);
+    const v = Math.max(0, run.speed);
+    const kappa = roadCurvature(run.z);
+    // how far along the road one metre of travel takes you: the inside of a bend is shorter
+    const along = circ ? 1 / Math.max(0.35, 1 - kappa * run.lat) : 1;
+    const roadTurn = kappa * v * Math.cos(run.vdir) * along; // how fast the road itself turns under you (rad/s)
+    const grip = (circ ? 40 : 34) * (0.82 + 0.18 * car.handling) * (run.offroad ? 0.7 : 1); // m/s² the tyres can hold
+    const maxTurn = grip / Math.max(v, 7); // fastest the travel direction can swing round (rad/s)
     if (run.bullet > 0) {
       // Chiva Express: the chiva drives itself down the middle, much faster than anything else
       run.rel += (0 - run.rel) * Math.min(1, dt * 8);
+      run.vdir += (0 - run.vdir) * Math.min(1, dt * 8);
+      run.yaw = 0;
       run.lat += (0 - run.lat) * Math.min(1, dt * 2.5);
       run.speed += (top * 1.32 - run.speed) * Math.min(1, dt * 4);
-    } else run.lat += (run.latVel + push) * dt;
+    } else if (run.airborne) {
+      // in the air you can only twist the kart a little; it keeps flying where it was going
+      run.rel += (run.steer * 1.1 - roadTurn) * dt;
+      run.vdir -= roadTurn * dt;
+      run.yaw *= 0.9;
+    } else if (drifting) {
+      const d = run.driftDir;
+      const into = THREE.MathUtils.clamp(run.steer * d, -1, 1); // +1 = steering into the drift (tighter)
+      // the arc: tight when you steer in, almost straight when you counter-steer
+      // lateral grip of the slide: 30 m/s² coasting, up to 62 steering into it (more than gripping, so drifting is faster)
+      const arc = THREE.MathUtils.clamp((d * (30 + 32 * into) * (0.88 + 0.12 * car.handling)) / Math.max(v, 24), -2.0, 2.0);
+      run.vdir += (arc - roadTurn) * dt;
+      // the kart's nose points into the corner, well past where it's travelling
+      const slipWant = d * (0.38 + 0.2 * into);
+      const slipNow = run.rel - run.vdir;
+      run.rel += (slipWant - slipNow) * Math.min(1, dt * 7) - roadTurn * dt + arc * dt;
+      run.yaw = arc;
+      run.speed -= v * (0.006 + 0.02 * Math.max(0, -into)) * dt * 3; // a little scrub, more if you fight it
+    } else {
+      // grip: steering asks for a turn rate; the faster you go the less the wheels can ask
+      const ask = run.steer * Math.min(2.4, (grip * 1.18) / Math.max(v, 7)) * (0.9 + 0.1 * car.handling);
+      run.yaw += (ask - run.yaw) * Math.min(1, dt * 7);
+      run.rel += (run.yaw - roadTurn) * dt;
+      // the tyres pull the travel direction round toward where the nose points (limited by grip)
+      let slip = run.rel - run.vdir;
+      const pull = THREE.MathUtils.clamp(slip * 10, -maxTurn, maxTurn) * (exitGrip.current > 0 ? 1.6 : 1);
+      run.vdir += (pull - roadTurn) * dt;
+      // the tyres saturate: steering harder than they can hold just scrubs (understeer), the nose doesn't keep rotating
+      const maxSlip = exitGrip.current > 0 ? 0.6 : 0.18;
+      slip = run.rel - run.vdir;
+      if (Math.abs(slip) > maxSlip) {
+        run.rel = run.vdir + Math.sign(slip) * maxSlip;
+        run.yaw = pull;
+        slip = Math.sign(slip) * maxSlip;
+      }
+      // sliding sideways scrubs speed (and screams)
+      if (Math.abs(slip) > 0.06 && exitGrip.current <= 0) run.speed -= v * Math.abs(Math.sin(slip)) * 0.6 * dt;
+    }
+    if (exitGrip.current > 0) exitGrip.current -= dt;
+    // spinning out after a hit: you get carried along the road, slowly straightening
+    if (run.spin > 0) {
+      run.vdir *= 1 - Math.min(1, dt * 3);
+      run.rel = run.vdir;
+    }
+    run.vdir = THREE.MathUtils.clamp(run.vdir, -1.2, 1.2);
+    run.rel = THREE.MathUtils.clamp(run.rel, run.vdir - 1.0, run.vdir + 1.0);
+    run.latVel = run.speed * Math.sin(run.vdir);
+    run.along = along;
+    if (run.bullet <= 0) run.lat += run.latVel * dt;
+    // tyre noise follows how much the kart is sliding
+    const slideAmt = run.airborne ? 0 : drifting ? 0.55 + Math.min(0.45, run.drift * 0.15) : Math.max(0, Math.abs(run.rel - run.vdir) - 0.05) * 3;
+    audioManager.setSkid(Math.min(1, slideAmt) * Math.min(1, v / 20));
 
     const wall = roadHalf() + (circ ? 3.85 : 3.2);
     if (Math.abs(run.lat) > wall) {
       const side = Math.sign(run.lat);
-      const into = (run.latVel + push) * side; // how fast you went into the barrier
+      const into = run.latVel * side; // how fast you went into the barrier
       const hard = circ && into > 6 && run.speed > 25;
       run.lat = side * wall;
-      // bounce: the sideways speed reflects (losing most of it), the car is kicked back toward the track
-      run.latVel = -side * Math.max(0, into) * 0.35;
-      run.rel = -side * Math.min(0.2, 0.04 + into * 0.012);
+      // bounce: the travel direction reflects off the rail (losing most of it), the nose follows
+      if (into > 0) run.vdir = -run.vdir * 0.25;
+      run.rel = run.vdir + (run.rel - run.vdir) * 0.4;
+      run.yaw *= 0.3;
+      if (run.drift > 0 && into > 4) run.drift = 0.01; // a wall ends the drift
+      run.latVel = run.speed * Math.sin(run.vdir);
       run.speed *= hard ? 0.78 : into > 2 ? 0.95 : 0.985;
       if (hard) {
         run.shake = Math.max(run.shake, 0.5);
@@ -665,7 +728,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     }
 
     /* --- move --- */
-    const dz = run.speed * dt;
+    const dz = run.speed * Math.cos(run.vdir) * run.along * dt;
     run.z += dz;
     run.score += dz * (run.speed * 3.6 / 100) * 0.5 * multiplierFor(run.combo) * (run.nitroTime > 0 ? 2 : 1);
     run.maxSpeedKmh = Math.max(run.maxSpeedKmh, run.speed * 3.6);

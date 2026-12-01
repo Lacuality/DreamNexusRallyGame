@@ -17,6 +17,9 @@ export function placeOnTrack(z: number, lat: number) {
   run.z = z;
   run.lat = lat;
   run.latVel = 0;
+  run.vdir = 0;
+  run.rel = 0;
+  run.yaw = 0;
 }
 
 const tmp = { x: 0, y: 0, z: 0 };

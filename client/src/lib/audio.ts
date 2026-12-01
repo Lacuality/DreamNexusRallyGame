@@ -675,6 +675,47 @@ export class AudioManager {
     this.siren.gain.gain.setTargetAtTime(vol, ctx.currentTime, 0.1);
   }
 
+  private skid: { src: AudioBufferSourceNode; gain: GainNode; filter: BiquadFilterNode } | null = null;
+  private skidLevel = 0;
+
+  /** Tyre squeal: 0 = gripping, 1 = full slide. A pitched, wavering noise that follows the slide. */
+  setSkid(level: number) {
+    if (!this.ctx || !this.sfxGain || !this.noiseBuffer) return;
+    const ctx = this.ctx;
+    if (level > 0.05 && !this.skid) {
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      src.loop = true;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 1900;
+      filter.Q.value = 6;
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      src.connect(filter).connect(gain).connect(this.sfxGain);
+      src.start();
+      this.skid = { src, gain, filter };
+    }
+    if (!this.skid) return;
+    // only touch the audio graph when the level really changes
+    if (Math.abs(level - this.skidLevel) < 0.03) return;
+    this.skidLevel = level;
+    const t = ctx.currentTime;
+    this.skid.gain.gain.setTargetAtTime(level * 0.16, t, 0.06);
+    this.skid.filter.frequency.setTargetAtTime(1500 + level * 900 + Math.random() * 120, t, 0.08);
+    if (level <= 0.02) {
+      const sk = this.skid;
+      this.skid = null;
+      this.skidLevel = 0;
+      sk.gain.gain.setTargetAtTime(0, t, 0.08);
+      setTimeout(() => {
+        try {
+          sk.src.stop();
+        } catch {}
+      }, 500);
+    }
+  }
+
   private crowd: { src: AudioBufferSourceNode; gain: GainNode; lfo: OscillatorNode } | null = null;
 
   /** Crowd noise: "build" swells during the countdown, "roar" cheers and fades, "stop" ends it. */
@@ -979,6 +1020,7 @@ export class AudioManager {
 
   cleanup() {
     this.stopEngineSound();
+    this.setSkid(0);
   }
 }
 

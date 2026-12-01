@@ -31,7 +31,7 @@ export function Car() {
     const x = run.wx;
 
     // the car faces where it's going, plus the drift slide angle
-    const slide = run.driftDir * 0.55 * Math.min(1, run.drift * 4);
+    const slide = 0; // the slide angle is real now (run.rel vs run.vdir)
     const trickSpin = run.trick > 0 ? (1 - run.trick / 0.55) * Math.PI * 2 : 0; // a full 360 in the air
     rig.root.rotation.set(0, run.heading + run.rel + slide + trickSpin + (run.spin > 0 ? (1 - run.spin) * Math.PI * 4 : 0), 0);
     if (run.hop > 0) run.hop = Math.max(0, run.hop - delta);
@@ -46,7 +46,7 @@ export function Car() {
     pose.hopY = run.hop > 0 ? Math.sin((1 - run.hop / 0.28) * Math.PI) * 0.45 : 0;
     pose.offroad = run.offroad;
     pose.nitro = run.nitroTime > 0;
-    pose.drift = run.driftDir * Math.min(1, run.drift * 4);
+    pose.drift = THREE.MathUtils.clamp((run.rel - run.vdir) * 2.2, -1, 1);
     pose.dizzy = run.spin > 0;
     pose.star = run.star > 0;
     pose.cheer = race.finishedAt !== null && run.lastPos > 0 && run.lastPos <= 3 ? 1 : run.cheer;

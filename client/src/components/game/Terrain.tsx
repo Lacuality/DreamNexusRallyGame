@@ -5,6 +5,7 @@ import { sessionCircuit } from "@/lib/game/session";
 import { circuitById } from "@/lib/game/circuits";
 import { terrainFor, setCurrentTerrain, type TerrainField } from "@/lib/game/terrain";
 import { toonMat } from "@/lib/game/toon";
+import { worldTime } from "@/lib/game/models";
 import { blendedBiome } from "@/lib/stores/useBiome";
 import { useSettings } from "@/lib/stores/useSettings";
 
@@ -326,6 +327,26 @@ export function Terrain() {
       );
       water.rotation.x = -Math.PI / 2;
       water.position.set(field.cx, field.water, field.cz);
+      // ripples and glints drifting across the surface
+      const wm = water.material as THREE.Material;
+      wm.onBeforeCompile = (shader) => {
+        shader.uniforms.uTime = worldTime;
+        shader.vertexShader = shader.vertexShader
+          .replace("#include <common>", "#include <common>\nvarying vec2 vWXZ;")
+          .replace("#include <begin_vertex>", "#include <begin_vertex>\nvWXZ = (modelMatrix * vec4(transformed, 1.0)).xz;");
+        shader.fragmentShader = shader.fragmentShader
+          .replace("#include <common>", "#include <common>\nvarying vec2 vWXZ;\nuniform float uTime;")
+          .replace(
+            "#include <fog_fragment>",
+            `float w1 = sin(vWXZ.x * 0.09 + uTime * 0.8 + sin(vWXZ.y * 0.05) * 2.0);
+             float w2 = sin(vWXZ.y * 0.11 - uTime * 0.6 + sin(vWXZ.x * 0.04) * 2.0);
+             float glint = smoothstep(0.86, 0.97, w1 * w2);
+             gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0), glint * 0.55);
+             gl_FragColor.rgb *= 0.94 + 0.06 * w1;
+             #include <fog_fragment>`,
+          );
+      };
+      wm.customProgramCacheKey = () => "water";
       water.receiveShadow = true;
     }
     const lm = buildLandmarks(field);

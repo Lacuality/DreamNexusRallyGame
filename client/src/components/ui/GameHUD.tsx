@@ -460,7 +460,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
         >
           {hud.corner > 0 && <span>{"◀".repeat(Math.abs(hud.corner))}</span>}
           <span style={{ color: UI.white, fontSize: touch ? 14 : 17 }}>
-            {Math.abs(hud.corner) === 3 ? "¡FRENA!" : "CURVA"} {Math.round(hud.cornerDist / 10) * 10}m
+            {Math.abs(hud.corner) === 3 ? "¡DERRAPA!" : "CURVA"} {Math.round(hud.cornerDist / 10) * 10}m
           </span>
           {hud.corner < 0 && <span>{"▶".repeat(Math.abs(hud.corner))}</span>}
         </div>

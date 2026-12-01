@@ -1,6 +1,8 @@
 import { Canvas } from "@react-three/fiber";
 import { frameAt } from "@/lib/track";
 import { Terrain } from "./Terrain";
+import { Grass } from "./Grass";
+import { SkidMarks } from "./SkidMarks";
 import { Suspense, useEffect, useRef } from "react";
 import * as THREE from "three";
 import { World } from "./World";
@@ -92,6 +94,8 @@ export function GameScene({ isFullscreen = false, onToggleFullscreen }: GameScen
           <group key={runId}>
             <World />
             {isCircuit() && <Terrain />}
+            {isCircuit() && <Grass />}
+            <SkidMarks />
             <Scenery />
             <Car />
             <Rivals />

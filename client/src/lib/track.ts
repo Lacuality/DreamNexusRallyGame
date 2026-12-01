@@ -295,7 +295,7 @@ export function bendAhead(z: number, from: number, to: number) {
 /** Fastest speed (m/s) a bend of curvature `c` can be held at without sliding wide. */
 export function cornerSpeed(c: number) {
   // matches the car's grip in RaceSystem (between normal and drifting)
-  return Math.sqrt(58 / Math.max(1e-5, Math.abs(c)));
+  return Math.sqrt(40 / Math.max(1e-5, Math.abs(c)));
 }
 
 /** How sharply the road bends over (negative) or dips (positive), per metre. Circuits only. */

@@ -186,6 +186,7 @@ export function Rivals() {
           } else {
             run.heading += dir * 0.025 * (mR / total) * 2;
             run.rel += dir * 0.04;
+            run.vdir += dir * 0.03;
             run.speed *= 0.985;
             r.speed *= 0.975;
           }
@@ -316,9 +317,9 @@ export function Rivals() {
     const c = carById(r.car).stats;
     const base = (208 / 3.6) * c.top * r.skill * classSpeed() * classRivals();
     // brake for corners like a real driver: look ahead, judge more distance the faster you go
-    const look = 10 + r.speed * 1.1;
+    const look = 10 + r.speed * 0.6;
     // rivals carry real speed through corners now (they 'drift' too): ~1.35x the plain cornering speed
-    const corner = Math.min(1, (cornerSpeed(bendAhead(r.z, 0, look)) * 1.35 * (1 + (r.skill - 1) * 2)) / base);
+    const corner = Math.min(1, (Math.sqrt(56 / Math.max(1e-5, Math.abs(bendAhead(r.z, 0, look)))) * (1 + (r.skill - 1) * 2)) / base);
     const diff = r.z - run.z;
     // rubber band: a leader far ahead eases off so you can catch up; a chaser gets a bit extra
     const band = diff > 90 ? 0.9 : diff > 40 ? 0.96 : diff < -120 ? 1.14 : diff < -60 ? 1.09 : diff < -20 ? 1.04 : 1;
@@ -330,8 +331,9 @@ export function Rivals() {
     if ((r.star ?? 0) > 0) r.star! -= dt;
     const hurt = r.spin > 0 ? 0.25 : r.slow > 0 ? 0.6 : (r.splat ?? 0) > 0 ? 0.88 : 1;
     const target = base * corner * band * ((r.star ?? 0) > 0 ? 1.28 : r.nitro > 0 ? 1.18 : 1) * hurt;
-    r.speed += (target - r.speed) * Math.min(1, dt * (target < r.speed ? 2.2 : 0.9 * c.accel));
-    r.z += r.speed * dt;
+    r.speed += (target - r.speed) * Math.min(1, dt * (target < r.speed ? 2.2 : 1.2 * c.accel));
+    // the inside of a bend is shorter for them too
+    r.z += (r.speed * dt) / Math.max(0.35, 1 - roadCurvature(r.z) * r.lat);
     // hills slow them too, and crests throw them in the air like you
     if (isCircuit()) {
       const vcurve = roadVerticalCurve(r.z);

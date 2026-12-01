@@ -49,137 +49,54 @@ function press(fn: () => void) {
   fn();
 }
 
-/** The main button: the Grand Prix. */
-function PlayCard({ short, wide, best, onClick }: { short: boolean; wide: boolean; best: number; onClick: () => void }) {
+type MenuItem = { id: string; title: string; sub: string; emoji: string; color: string; info: string[]; badge?: string; go: () => void };
+
+/** One line of the main menu: a slanted bar that lights up and slides out when selected. */
+function MenuRow({ item, active, i, compact, onHover, onGo }: { item: MenuItem; active: boolean; i: number; compact: boolean; onHover: () => void; onGo: () => void }) {
   return (
     <button
       type="button"
-      className="dnr-press dnr-in dnr-play"
-      onClick={() => press(onClick)}
+      className="dnr-in"
+      onMouseEnter={onHover}
+      onFocus={onHover}
+      onClick={onGo}
       style={{
-        gridColumn: wide ? "1 / -1" : undefined,
+        position: "relative",
         display: "flex",
         alignItems: "center",
-        justifyContent: "center",
-        gap: short ? 8 : 14,
-        padding: short ? "8px 8px" : "14px 18px",
-        minHeight: short ? 58 : wide ? 84 : 118,
-        borderRadius: 22,
-        border: `4px solid ${UI.ink}`,
-        background: `repeating-linear-gradient(-55deg, rgba(255,255,255,0.16) 0 14px, rgba(255,255,255,0) 14px 28px), linear-gradient(180deg, #ffe45c 0%, ${UI.gold} 55%, #f5a400 100%)`,
-        color: UI.ink,
+        gap: compact ? 8 : 12,
+        width: "100%",
+        padding: compact ? "6px 14px" : "9px 22px",
+        border: "none",
         cursor: "pointer",
-        fontFamily: UI.display,
-        boxShadow: `0 7px 0 ${UI.ink}`,
-        position: "relative",
-        overflow: "hidden",
+        textAlign: "left",
+        color: active ? UI.ink : UI.white,
+        background: active
+          ? `linear-gradient(90deg, ${item.color} 0%, ${item.color} 70%, rgba(255,255,255,0.0) 100%)`
+          : "linear-gradient(90deg, rgba(10,12,34,0.72) 0%, rgba(10,12,34,0.45) 70%, rgba(10,12,34,0) 100%)",
+        transform: `skewX(-12deg) translateX(${active ? (compact ? 10 : 22) : 0}px)`,
+        transition: "transform 0.18s cubic-bezier(.2,.9,.3,1.3), background 0.15s, color 0.15s",
+        borderLeft: `${active ? 8 : 4}px solid ${active ? UI.white : item.color}`,
+        animationDelay: `${0.05 + i * 0.05}s`,
       }}
     >
-      <span
-        style={{
-          width: short ? 38 : 58,
-          height: short ? 38 : 58,
-          borderRadius: "50%",
-          background: UI.flagRed,
-          border: `3px solid ${UI.ink}`,
-          color: "#fff",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          flexShrink: 0,
-          boxShadow: `0 3px 0 ${UI.ink}`,
-        }}
-      >
-        <Play size={short ? 20 : 30} fill="currentColor" />
-      </span>
-      <span style={{ textAlign: "left", minWidth: 0 }}>
-        <span style={{ display: "block", fontSize: short ? 19 : 30, lineHeight: 0.95 }}>GRAND PRIX</span>
-        <span style={{ display: short ? "none" : "block", fontFamily: UI.body, fontWeight: 900, fontSize: 14, marginTop: 3 }}>
-          3 copas · 8 karts · poderes{best > 0 ? ` · 🏆 ${best}` : ""}
-        </span>
-      </span>
-    </button>
-  );
-}
-
-/** A mode: a bright sticker, slightly crooked, that straightens and lifts when you point at it. */
-function ModeCard({ i, layout, emoji, title, text, extra, onClick, color, dark = false }: { i: number; layout: "tile" | "row" | "full"; emoji: string; title: string; text: string; extra?: string; onClick: () => void; color: string; dark?: boolean }) {
-  const short = layout === "tile";
-  const row = layout === "row";
-  const fg = dark ? UI.white : UI.ink;
-  return (
-    <button
-      type="button"
-      className="dnr-in dnr-card"
-      onClick={() => press(onClick)}
-      style={{
-        padding: short ? "6px 4px" : row ? "8px 10px" : "10px 12px 12px",
-        cursor: "pointer",
-        color: fg,
-        fontFamily: UI.body,
-        background: `linear-gradient(180deg, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 50%), ${color}`,
-        border: `3px solid ${UI.ink}`,
-        borderRadius: 20,
-        display: "flex",
-        flexDirection: row ? "row" : "column",
-        justifyContent: "center",
-        gap: row ? 10 : short ? 2 : 4,
-        alignItems: row ? "center" : short ? "center" : "flex-start",
-        textAlign: short ? "center" : "left",
-        minWidth: 0,
-        boxShadow: `0 6px 0 ${UI.ink}`,
-        gridColumn: row && i === 5 ? "1 / -1" : undefined,
-        transform: `rotate(${row ? 0 : [-1.4, 1.1, -0.8, 1.5, -1.1][(i - 1) % 5]}deg)`,
-        animationDelay: `${0.08 + i * 0.07}s`,
-      }}
-    >
-      <span
-        className="dnr-bob"
-        style={{ fontSize: short ? 24 : 34, lineHeight: 1, animationDelay: `${i * 0.4}s`, filter: "drop-shadow(0 3px 0 rgba(20,26,46,0.35))" }}
-      >
-        {emoji}
-      </span>
-      <span style={{ minWidth: 0, maxWidth: "100%" }}>
-        <span style={{ display: "block", fontFamily: UI.display, fontSize: short ? 12 : 17, lineHeight: 1.05 }}>{title}</span>
-        {layout === "full" && <span style={{ display: "block", fontSize: 13, fontWeight: 800, lineHeight: 1.2, opacity: 0.92 }}>{text}</span>}
-        {extra && !short && (
-          <span
-            style={{
-              display: "inline-block", fontSize: 11, fontWeight: 900, marginTop: 4, padding: "1px 8px", borderRadius: 999, maxWidth: "100%",
-              background: UI.ink, color: UI.gold, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", verticalAlign: "top",
-            }}
-          >
-            {extra}
+      <span style={{ display: "flex", alignItems: "center", gap: compact ? 8 : 12, transform: "skewX(12deg)", minWidth: 0 }}>
+        <span style={{ fontSize: compact ? 20 : 28, lineHeight: 1, filter: active ? "none" : "saturate(0.8)" }}>{item.emoji}</span>
+        <span style={{ minWidth: 0 }}>
+          <span style={{ display: "block", fontFamily: UI.display, fontSize: compact ? 16 : 24, lineHeight: 1.05, letterSpacing: "0.02em", textShadow: active ? "none" : "0 3px 0 rgba(0,0,0,0.5)" }}>
+            {item.title}
           </span>
+          {!compact && (
+            <span style={{ display: "block", fontWeight: 800, fontSize: 13, opacity: active ? 0.85 : 0.6, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{item.sub}</span>
+          )}
+        </span>
+        {item.badge && (
+          <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 900, padding: "1px 8px", borderRadius: 999, background: active ? UI.ink : item.color, color: active ? item.color : UI.ink, whiteSpace: "nowrap" }}>{item.badge}</span>
         )}
       </span>
-    </button>
-  );
-}
-
-function PillButton({ children, onClick, color = UI.white, short }: { children: React.ReactNode; onClick: () => void; color?: string; short: boolean }) {
-  return (
-    <button
-      type="button"
-      className="dnr-press"
-      onClick={() => press(onClick)}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 8,
-        padding: short ? "0 14px" : "0 18px",
-        minHeight: short ? 40 : 46,
-        color: UI.ink,
-        background: color,
-        cursor: "pointer",
-        fontFamily: UI.display,
-        fontSize: short ? 13 : 15,
-        border: `3px solid ${UI.ink}`,
-        borderRadius: 999,
-        boxShadow: `0 4px 0 ${UI.ink}`,
-      }}
-    >
-      {children}
+      {active && !compact && (
+        <span style={{ marginLeft: "auto", transform: "skewX(12deg)", fontFamily: UI.display, fontSize: 22, animation: "dnrNudge 0.8s ease-in-out infinite" }}>▶</span>
+      )}
     </button>
   );
 }
@@ -300,24 +217,57 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
   const trophies = useProfile((s) => s.trophies);
   const trophyCount = Object.keys(trophies).length;
 
+  const starCount = CHAPTERS.reduce((n, c) => n + (story[c.id] ?? 0), 0);
+  const chaptersDone = CHAPTERS.filter((c) => (story[c.id] ?? 0) > 0).length;
+
+  const MENU: MenuItem[] = [
+    { id: "gp", title: "GRAND PRIX", sub: "3 copas · 8 karts · poderes", emoji: "🏆", color: UI.gold, badge: trophyCount ? `🏆 ${trophyCount}` : undefined, info: ["Tres copas por Colombia contra 7 rivales.", "Puntos 9 · 6 · 3 · 1 por carrera.", "Gana el oro para desbloquear 150cc y karts nuevos."], go: () => open("gp") },
+    { id: "circuits", title: "CARRERA", sub: "Una carrera, tu pista, tu cilindraje", emoji: "🏎️", color: UI.cyanBright, info: ["Elige circuito y cilindraje.", "7 rivales, cajas de poderes en la pista.", "Derrapa en las curvas para cargar el turbo."], go: () => open("circuits") },
+    { id: "timetrial", title: "CONTRARRELOJ", sub: "Tú contra el reloj", emoji: "⏱️", color: UI.orange, info: ["Sin rivales ni poderes: solo la línea perfecta.", "La curva por dentro es más corta.", "Bate tus mejores tiempos por pista."], go: () => open("timetrial") },
+    { id: "online", title: "AMIGOS", sub: "Corre con tus amigos en línea", emoji: "👥", color: UI.pink, info: ["Crea una sala y comparte el código.", "Carreras o Rally Loco con poderes.", "Hasta 8 jugadores."], go: () => open("online") },
+    { id: "endless", title: "RALLY INFINITO", sub: highScore > 0 ? `Récord ${highScore.toLocaleString()}` : "Tombos, huecos, fotomultas", emoji: "🚔", color: UI.green, info: ["Una carretera sin fin por toda Colombia.", "Esquiva huecos, el mono de los vidrios y la policía.", "Cada kilómetro, más rápido."], go: startEndless },
+    { id: "story", title: "HISTORIA", sub: `${chaptersDone}/${CHAPTERS.length} capítulos · ⭐ ${starCount}`, emoji: "📖", color: "#8fa8ff", info: [`${CHAPTERS.length} capítulos por las regiones de Colombia.`, "Retos con estrellas en cada uno.", "Pixel y sus amigos te cuentan la historia."], go: () => open("story") },
+    { id: "garage", title: "GARAJE", sub: "Karts, pilotos y pinturas", emoji: "🔧", color: "#ffb38a", info: ["Cambia de kart, piloto y pintura.", "Gasta tus tarros de arequipe.", "Los trofeos desbloquean la chiva y el DN."], go: () => open("garage") },
+  ];
+  const [sel, setSel] = useState(0);
+  const item = MENU[Math.min(sel, MENU.length - 1)];
+  const move = (dir: number) => {
+    setSel((i) => (i + dir + MENU.length) % MENU.length);
+    audioManager.unlock();
+    audioManager.playClick();
+  };
+  const go = (it: MenuItem) => {
+    audioManager.unlock();
+    audioManager.playConfirm();
+    it.go();
+  };
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Enter" && screen === "home" && !dialog && !editingName) open("gp");
       if (e.key === "Escape" && screen !== "home") setScreen("home");
+      if (screen !== "home" || dialog || editingName) return;
+      if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") move(1);
+      else if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") move(-1);
+      else if (e.key === "Enter" || e.key === " ") go(item);
+      else return;
+      e.preventDefault();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
-  const starCount = CHAPTERS.reduce((n, c) => n + (story[c.id] ?? 0), 0);
-  const chaptersDone = CHAPTERS.filter((c) => (story[c.id] ?? 0) > 0).length;
-
   return (
-    <div style={{ position: "fixed", inset: 0, background: "#2f8fee", color: UI.white, zIndex: 1000, overflow: "hidden", fontFamily: UI.body }}>
+    <div style={{ position: "fixed", inset: 0, background: "#0d0b22", color: UI.white, zIndex: 1000, overflow: "hidden", fontFamily: UI.body }}>
       <TitleScene3D />
 
       {/* top bar */}
       <div style={{ position: "absolute", top: "max(12px, env(safe-area-inset-top))", right: 12, display: "flex", gap: 8, zIndex: 20 }}>
+        <IconButton label="Mapa de Colombia" onClick={() => open("map")} size={touch ? 50 : 56}>
+          <MapIcon size={26} strokeWidth={2.5} />
+        </IconButton>
+        <IconButton label="Créditos" onClick={() => open("credits")} size={touch ? 50 : 56}>
+          <Music size={26} strokeWidth={2.5} />
+        </IconButton>
         <IconButton label="Achievements" onClick={() => open("achievements")} size={touch ? 50 : 56}>
           <Medal size={28} strokeWidth={2.5} />
         </IconButton>
@@ -365,104 +315,88 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
         </span>
       </button>
 
-      {/* title */}
+      {/* left: logo + the menu (phones: logo on top, menu at the bottom) */}
       <div
-        className="dnr-title"
         style={{
           position: "absolute",
-          top: short ? "max(8px, env(safe-area-inset-top))" : narrow ? "calc(max(12px, env(safe-area-inset-top)) + 64px)" : "max(14px, env(safe-area-inset-top))",
-          left: 0,
-          right: 0,
-          textAlign: "center",
-          pointerEvents: "none",
           zIndex: 10,
-          padding: "0 12px",
-        }}
-      >
-        <div style={{ display: "inline-block", transform: "rotate(-2.5deg)" }}>
-          <div
-            style={{
-              display: "inline-block", fontFamily: UI.display, fontSize: short ? 12 : narrow ? 14 : "clamp(14px, 1.5vw, 20px)", letterSpacing: "0.22em",
-              color: UI.ink, background: UI.white, border: `3px solid ${UI.ink}`, borderRadius: 999, padding: short ? "0 12px" : "2px 18px",
-              boxShadow: `0 4px 0 ${UI.ink}`, position: "relative", zIndex: 1,
-            }}
-          >
-            DREAM NEXUS
-          </div>
-          <h1
-            className="dnr-shine"
-            style={{
-              fontFamily: UI.display,
-              fontSize: short ? "clamp(34px, 9vw, 54px)" : narrow ? "clamp(58px, 19vw, 92px)" : "clamp(72px, 10vw, 132px)",
-              lineHeight: 0.86,
-              margin: short ? "-4px 0 0" : "-6px 0 0",
-              color: UI.gold,
-              WebkitTextStroke: `${short ? 2 : 3}px ${UI.ink}`,
-              ...inkText(short ? 4 : 7),
-            }}
-          >
-            RALLY
-          </h1>
-          <Tricolor height={short ? 6 : 10} radius={6} style={{ border: `3px solid ${UI.ink}`, boxSizing: "content-box", margin: short ? "2px 8px 0" : "6px 12px 0", boxShadow: `0 4px 0 ${UI.ink}` }} />
-        </div>
-        {!short && (
-          <p style={{ margin: "14px 0 0", fontWeight: 900, fontSize: "clamp(14px, 1.8vw, 19px)", color: UI.white, ...inkText(2) }}>
-            ¡A toda por Colombia con Pixel y sus amigos!
-          </p>
-        )}
-      </div>
-
-      {/* bottom: big PLAY, the other modes, then garage / map */}
-      <div
-        style={{
-          position: "absolute",
-          left: "50%",
-          bottom: "max(10px, env(safe-area-inset-bottom))",
-          transform: "translateX(-50%)",
-          width: narrow ? "min(560px, calc(100% - 20px))" : "min(1040px, calc(100% - 32px))",
+          ...(narrow
+            ? { left: 0, right: 0, bottom: "max(10px, env(safe-area-inset-bottom))", padding: "0 10px" }
+            : { left: "max(18px, env(safe-area-inset-left))", top: short ? 56 : 84, bottom: 18, width: short ? 300 : "min(470px, 42vw)" }),
           display: "flex",
           flexDirection: "column",
-          gap: short ? 6 : 10,
-          zIndex: 10,
+          justifyContent: narrow ? "flex-end" : "flex-start",
+          gap: short ? 4 : 6,
         }}
       >
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: short ? "1.4fr repeat(5, minmax(0, 1fr))" : narrow ? "1fr 1fr" : "1.6fr repeat(5, 1fr)",
-            gap: short ? 6 : 8,
-          }}
-        >
-          <PlayCard short={short} wide={narrow && !short} best={trophyCount} onClick={() => open("gp")} />
-          <ModeCard i={1} layout={short ? "tile" : narrow ? "row" : "full"} emoji="🏎️" title="CARRERA" text="Una carrera, 7 rivales, con poderes" extra="Elige pista y cilindraje" onClick={() => open("circuits")} color={UI.cyanBright} />
-          <ModeCard i={2} layout={short ? "tile" : narrow ? "row" : "full"} emoji="⏱️" title="CRONO" text="Contrarreloj: tú contra el reloj" extra="Mejores tiempos" onClick={() => open("timetrial")} color={UI.orange} />
-          <ModeCard i={3} layout={short ? "tile" : narrow ? "row" : "full"} emoji="👥" title="AMIGOS" text="Corre con tus amigos en línea" extra="Código de sala" onClick={() => open("online")} color={UI.pink} />
-          <ModeCard i={4} layout={short ? "tile" : narrow ? "row" : "full"} emoji="🚔" title="RALLY INFINITO" text="Arcade por toda Colombia" extra={highScore > 0 ? `Récord ${highScore.toLocaleString()}` : "Tombos, huecos, fotomultas"} onClick={startEndless} color={UI.green} />
-          <ModeCard i={5} layout={short ? "tile" : narrow ? "row" : "full"} emoji="📖" title="HISTORIA" text={`${CHAPTERS.length} capítulos por Colombia`} extra={`${chaptersDone}/${CHAPTERS.length} · ⭐ ${starCount}`} onClick={() => open("story")} color={UI.blue} dark />
-        </div>
-
-        <div className="dnr-in" style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", animationDelay: "0.45s" }}>
-          <PillButton onClick={() => open("garage")} color={UI.gold} short={short}>
-            <Car size={20} /> GARAJE
-          </PillButton>
-          <PillButton onClick={() => open("map")} short={short}>
-            <MapIcon size={20} /> MAPA
-          </PillButton>
-          <PillButton onClick={() => open("credits")} short={short}>
-            <Music size={18} /> CRÉDITOS
-          </PillButton>
-          {!touch && !short && (
-            <span
-              style={{
-                alignSelf: "center", fontWeight: 800, fontSize: 12.5, marginLeft: 6, padding: "6px 14px", borderRadius: 999,
-                background: "rgba(20,26,46,0.78)", border: "2px solid rgba(255,255,255,0.5)",
-              }}
-            >
-              ⌨️ ← → girar · ↑ acelerar · ↓+giro derrape · ESPACIO nitro · E poder · B mirar atrás
-            </span>
-          )}
+        {!narrow && (
+          <div className="dnr-title" style={{ marginBottom: short ? 4 : 14, transform: "rotate(-2deg)", transformOrigin: "left", pointerEvents: "none" }}>
+            <div style={{ display: "inline-block", fontFamily: UI.display, fontSize: short ? 11 : 14, letterSpacing: "0.24em", color: UI.ink, background: UI.white, border: `3px solid ${UI.ink}`, borderRadius: 999, padding: "1px 14px", boxShadow: `0 4px 0 ${UI.ink}` }}>
+              DREAM NEXUS
+            </div>
+            <div className="dnr-shine" style={{ fontFamily: UI.display, fontSize: short ? 44 : "clamp(64px, 7vw, 104px)", lineHeight: 0.86, marginTop: -4, color: UI.gold, WebkitTextStroke: `3px ${UI.ink}`, ...inkText(6) }}>
+              RALLY
+            </div>
+            <Tricolor height={short ? 6 : 9} radius={6} style={{ width: short ? 170 : "min(330px, 30vw)", border: `3px solid ${UI.ink}`, marginTop: 6, boxShadow: `0 4px 0 ${UI.ink}` }} />
+          </div>
+        )}
+        <div style={{ display: "flex", flexDirection: "column", gap: narrow ? 4 : short ? 3 : 5, overflowY: "auto", maxHeight: narrow ? "52vh" : undefined, paddingRight: 26, paddingBottom: 6 }}>
+          {MENU.map((it, i) => (
+            <MenuRow key={it.id} item={it} i={i} compact={narrow || short} active={i === sel} onHover={() => sel !== i && setSel(i)} onGo={() => (narrow || i === sel ? go(it) : setSel(i))} />
+          ))}
         </div>
       </div>
+
+      {/* phones: the logo over the showroom */}
+      {narrow && (
+        <div className="dnr-title" style={{ position: "absolute", top: "calc(max(12px, env(safe-area-inset-top)) + 62px)", left: 0, right: 0, textAlign: "center", zIndex: 10, pointerEvents: "none" }}>
+          <div style={{ display: "inline-block", transform: "rotate(-2deg)" }}>
+            <div style={{ display: "inline-block", fontFamily: UI.display, fontSize: 12, letterSpacing: "0.22em", color: UI.ink, background: UI.white, border: `3px solid ${UI.ink}`, borderRadius: 999, padding: "0 12px", boxShadow: `0 3px 0 ${UI.ink}` }}>DREAM NEXUS</div>
+            <div style={{ fontFamily: UI.display, fontSize: "clamp(56px, 18vw, 86px)", lineHeight: 0.86, marginTop: -3, color: UI.gold, WebkitTextStroke: `2px ${UI.ink}`, ...inkText(5) }}>RALLY</div>
+          </div>
+        </div>
+      )}
+
+      {/* right: what the selected mode is */}
+      {!narrow && !short && (
+        <div
+          key={item.id}
+          style={{
+            position: "absolute",
+            right: 22,
+            top: 92,
+            width: "min(360px, 28vw)",
+            zIndex: 10,
+            ...panelStyle,
+            padding: "16px 18px",
+            borderColor: item.color,
+            animation: "dnrRise 0.3s cubic-bezier(.2,.9,.3,1.2) both",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <span style={{ fontSize: 44, lineHeight: 1 }}>{item.emoji}</span>
+            <div>
+              <div style={{ fontFamily: UI.display, fontSize: 24, color: item.color, lineHeight: 1 }}>{item.title}</div>
+              <div style={{ fontWeight: 800, fontSize: 13, opacity: 0.8 }}>{item.sub}</div>
+            </div>
+          </div>
+          <Tricolor height={4} radius={2} style={{ margin: "12px 0 10px" }} />
+          {item.info.map((l, i) => (
+            <div key={i} style={{ fontWeight: 700, fontSize: 14, lineHeight: 1.45, opacity: 0.92 }}>
+              • {l}
+            </div>
+          ))}
+          <button
+            type="button"
+            className="dnr-press"
+            onClick={() => go(item)}
+            style={{ marginTop: 14, width: "100%", minHeight: 50, fontFamily: UI.display, fontSize: 20, borderRadius: 16, border: `3px solid ${UI.ink}`, background: item.color, color: UI.ink, boxShadow: `0 5px 0 ${UI.ink}`, cursor: "pointer" }}
+          >
+            ¡VAMOS! <span style={{ fontSize: 14, opacity: 0.7 }}>ENTER ↵</span>
+          </button>
+          {!touch && <div style={{ marginTop: 10, fontSize: 12, fontWeight: 800, opacity: 0.6, textAlign: "center" }}>↑ ↓ elegir · ENTER jugar · ESC volver</div>}
+        </div>
+      )}
 
       {editingName && (
         <Modal onClose={() => { saveName(); setEditingName(false); }}>

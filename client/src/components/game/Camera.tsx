@@ -3,7 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { run } from "@/lib/game/run";
 import { groundHeight } from "@/lib/game/physics";
-import { isCircuit } from "@/lib/track";
+import { isCircuit, frameAt, roadHalf } from "@/lib/track";
 import { input } from "@/lib/input";
 import { useSettings } from "@/lib/stores/useSettings";
 import { useRally } from "@/lib/stores/useRally";
@@ -50,10 +50,10 @@ export function Camera() {
     car.current.set(run.wx, groundHeight() + run.y * 0.6, run.wz);
     // follow the car's own heading, with a little lag so corners feel like corners
     // the view turns into the corner with you (a bit less than the car does)
-    let dh = run.heading + run.rel * 0.45 - heading.current;
+    let dh = run.heading + run.vdir * 0.85 + (run.rel - run.vdir) * 0.15 - heading.current;
     while (dh > Math.PI) dh -= Math.PI * 2;
     while (dh < -Math.PI) dh += Math.PI * 2;
-    heading.current += dh * Math.min(1, dt * 6);
+    heading.current += dh * Math.min(1, dt * (run.drift > 0 ? 3.2 : 5));
     (window as any).__camH = heading.current; // debug
     const h = heading.current;
     const tx = Math.sin(h), tz = Math.cos(h);
@@ -65,9 +65,21 @@ export function Camera() {
     const back = (kart ? 6.6 : 8.2) + sp * 1.4 + (portrait ? 3 : 0);
     const height = (kart ? 2.5 : 3.4) + sp * 0.35 + (portrait ? 1.6 : 0);
     // behind the car along the road, leaning slightly into the steer / drift
-    const lean = (run.rel * 1.2 + run.driftDir * 0.8 * Math.min(1, run.drift * 3)) * dir;
+    // swing out to the outside of a slide so you can see the kart's angle
+    const lean = ((run.rel - run.vdir) * 2.2 + run.vdir * 0.6) * dir;
     tmp.current.set(car.current.x - tx * back * dir - f.nx * lean, 0, car.current.z - tz * back * dir - f.nz * lean);
     tmp.current.y = car.current.y + height;
+    // never put the camera outside the barriers (it would look through the scenery)
+    if (kart) {
+      const fr = frameAt(run.z - back * 0.8);
+      const cl = (tmp.current.x - fr.x) * fr.nx + (tmp.current.z - fr.z) * fr.nz;
+      const lim = roadHalf() + 2.8;
+      if (Math.abs(cl) > lim) {
+        const d = Math.sign(cl) * lim - cl;
+        tmp.current.x += fr.nx * d;
+        tmp.current.z += fr.nz * d;
+      }
+    }
     // snap when flipping to the rear view so it doesn't swing through the car
     pos.current.lerp(tmp.current, behind !== lastBehind.current ? 1 : 1 - Math.exp(-dt * 7));
 
@@ -87,7 +99,7 @@ export function Camera() {
 
     const cam = camera as THREE.PerspectiveCamera;
     // the view widens with speed and punches out on nitro / turbo: that's where the sense of speed comes from
-    const targetFov = (kart ? 64 : 62) + sp * 16 + (run.nitroTime > 0 ? 9 : 0) + (run.drift > 0 ? 3 : 0);
+    const targetFov = (kart ? 64 : 62) + sp * 16 + (run.nitroTime > 0 ? 9 : 0) + (run.drift > 0 ? 4 : 0);
     if (Math.abs(cam.fov - targetFov) > 0.05) {
       cam.fov += (targetFov - cam.fov) * Math.min(1, dt * 4);
       cam.updateProjectionMatrix();

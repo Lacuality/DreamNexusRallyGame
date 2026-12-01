@@ -18,7 +18,10 @@ export interface RunState {
   wx: number;
   wz: number;
   heading: number; // radians around Y, 0 = +z (the road's direction under the car)
-  rel: number; // how far the car is turned relative to the road (+ = left), radians
+  rel: number; // where the kart's nose points relative to the road (+ = left), radians
+  vdir: number; // where the kart is actually travelling relative to the road, radians
+  yaw: number; // turn rate (rad/s)
+  along: number; // road metres per metre travelled (inside of a bend > 1)
   z: number; // progress along the track (projected)
   lat: number; // lateral offset from road centre (projected)
   busted: number; // seconds left stopped by the police
@@ -109,6 +112,9 @@ export function freshRun(): RunState {
     wz: 0,
     heading: 0,
     rel: 0,
+    vdir: 0,
+    yaw: 0,
+    along: 1,
     z: 0,
     lat: 0,
     busted: 0,

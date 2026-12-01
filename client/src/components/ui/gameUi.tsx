@@ -172,6 +172,7 @@ export function GameStyles() {
       .dnr-card { transition: transform 0.16s cubic-bezier(.2,.9,.3,1.4), filter 0.15s ease; }
       .dnr-card:hover { transform: translateY(-6px) rotate(0deg) scale(1.03) !important; filter: brightness(1.06); z-index: 2; }
       .dnr-card:active { transform: translateY(3px) scale(0.97) !important; }
+      @keyframes dnrNudge { 0%,100% { transform: skewX(12deg) translateX(0); } 50% { transform: skewX(12deg) translateX(5px); } }
       @keyframes dnrWiggle { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
       @keyframes dnrStripes { from { background-position: 0 0; } to { background-position: 56px 0; } }
       @keyframes dnrSlam { 0% { transform: scale(2.4) rotate(-14deg); opacity: 0; } 55% { transform: scale(0.9) rotate(-4deg); opacity: 1; } 100% { transform: scale(1) rotate(-4deg); } }
