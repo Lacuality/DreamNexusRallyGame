@@ -33,3 +33,13 @@ export function pickRace(voters: Voter[], last: { circuitId: string; kind: RaceK
 export function shouldStart(me: string, peers: Voter[]) {
   return peers.length > 1 && peers.every((p) => p.state === "ready") && peers.map((p) => p.id).sort()[0] === me;
 }
+
+/**
+ * The countdown is over but someone isn't ready: who starts it without them. The first by id after a short wait,
+ * the next one if that game stays silent.
+ */
+export function nextStarter(me: string, peers: Voter[], late: number) {
+  const ready = peers.filter((p) => p.state === "ready").map((p) => p.id).sort();
+  const i = ready.indexOf(me);
+  return ready.length > 1 && i >= 0 && late > 2500 + i * 1500;
+}

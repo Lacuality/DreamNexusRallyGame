@@ -3,6 +3,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "../db";
 import { SITE } from "../site";
 import type { RaceKind, Voter } from "./vote";
+import { cleanChat } from "./words";
 
 /**
  * "Race with friends": a tiny room system on top of Supabase Realtime
@@ -40,11 +41,15 @@ export type NetMessage =
   | { t: "quit"; id: string }
   | { t: "leave"; id: string }
   // how a player is now: ready, votes, points, phrase...
-  | { t: "me"; peer: Peer };
+  // next = ms until the next race starts by itself
+  | { t: "me"; peer: Peer; next?: number }
+  | { t: "chat"; id: string; text: string };
 
 const IN_RACE = ["pos", "item", "hit", "finish", "out", "quit"]; // only for whoever is in that same race
 const SAVED = "dnr-room";
 const KEEP_MS = 6 * 3600_000;
+export const NEXT_MS = 30000; // from the end of a race to the next one
+const CHAT_KEEP = 50;
 
 /** The room you were in last (for a few hours), with your points. */
 export function lastRoom(): { code: string; points: number } | null {
@@ -80,6 +85,11 @@ class Room {
   race = ""; // id of the race you're in
   who: string[] = []; // who started it
   last: { circuitId: string; kind: RaceKind } | null = null;
+  nextAt = 0; // when the next race starts by itself, 0 = not planned
+  /** The latest messages, only in memory. Read the text through cleanChat() and the player through shown(). */
+  chat: { key: number; peer: Peer; text: string; at: number }[] = [];
+  heard = 0; // messages so far
+  seen = 0; // of which read
   private startedBy = "";
   private startedAt = 0;
   private channel: RealtimeChannel | null = null;
@@ -107,7 +117,29 @@ class Room {
       this.peerListeners.delete(fn);
     };
   }
+  /** After a race, once nobody is driving (or `now`), the next one is planned. */
+  planNext(now = false) {
+    if (this.peers.size < 2 || this.me?.state === "racing") this.nextAt = 0;
+    else if (now || (!this.nextAt && this.last && !Array.from(this.peers.values()).some((p) => p.state === "racing"))) this.nextAt = Date.now() + NEXT_MS;
+  }
+  private hear(id: string, text: string, gap = 300) {
+    const peer = this.peers.get(id);
+    const at = Date.now();
+    // strangers, rude words and floods stay out
+    if (!peer || !cleanChat(text) || this.chat.some((c) => c.peer.id === id && at - c.at < gap)) return false;
+    this.chat = [...this.chat.slice(1 - CHAT_KEEP), { key: ++this.heard, peer, text: cleanChat(text), at }];
+    this.emitPeers();
+    return true;
+  }
+  /** Write to the room. False: not sent (empty, rude or too fast). */
+  say(text: string) {
+    if (!this.me || !this.connected || !this.hear(this.me.id, text, 600)) // slower than others accept, so nothing gets lost on the way
+      return false;
+    this.send({ t: "chat", id: this.me.id, text: cleanChat(text) });
+    return true;
+  }
   private emitPeers() {
+    this.planNext();
     this.peerListeners.forEach((f) => f());
   }
   private gone(peer: Peer | undefined, said: boolean) {
@@ -120,7 +152,12 @@ class Room {
   }
   private deliver(m: NetMessage & { r?: string }) {
     if (IN_RACE.includes(m.t) && m.r !== this.race) return;
+    if (m.t === "chat" && !this.hear(m.id, m.text)) return;
+    if (m.t === "start") this.nextAt = 0;
     if (m.t === "me") {
+      // everyone counts down together: the shortest one counts
+      const left = Number(m.next);
+      if (left > 1000 && left <= NEXT_MS && this.me?.state !== "racing" && (!this.nextAt || this.nextAt - Date.now() > left + 1500)) this.nextAt = Date.now() + left;
       const p = m.peer;
       if (!p?.id || p.id === this.me?.id || this.saidBye(p.id) || (p.v ?? 0) <= (this.peers.get(p.id)?.v ?? -1)) return;
       this.peers.set(p.id, p);
@@ -200,7 +237,7 @@ class Room {
   }
 
   private tellMe() {
-    if (this.me && this.connected) this.send({ t: "me", peer: this.me });
+    if (this.me && this.connected) this.send({ t: "me", peer: this.me, next: this.nextAt ? this.nextAt - Date.now() : undefined });
   }
   private remember() {
     try {
@@ -221,6 +258,7 @@ class Room {
     const twice = this.me.state === "racing" && Date.now() - this.startedAt < 3000 && m.by < this.startedBy;
     if (this.me.state !== "ready" && !twice) return false;
     this.race = m.race;
+    this.nextAt = 0;
     this.who = m.who;
     this.last = { circuitId: m.circuitId, kind: m.kind };
     this.startedBy = m.by;
@@ -265,6 +303,9 @@ class Room {
     this.left.clear();
     this.me = null;
     this.last = null;
+    this.nextAt = 0;
+    this.chat = [];
+    this.heard = this.seen = 0;
     this.race = "";
     this.code = "";
     this.emitPeers();

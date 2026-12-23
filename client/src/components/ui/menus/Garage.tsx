@@ -4,7 +4,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { Lock, Check } from "lucide-react";
 import { ShowcaseCar } from "../../game/Car";
-import { CARS, DRIVERS, PAINTS, isUnlocked, type CarId, type DriverId, type PaintId } from "@/lib/game/garage";
+import { CARS, COMING_SOON, COMING_YEAR, DRIVERS, PAINTS, isUnlocked, type CarId, type DriverId, type PaintId } from "@/lib/game/garage";
 import { useProfile } from "@/lib/stores/useProfile";
 import { useAchievements } from "@/lib/stores/useAchievements";
 import { useRally } from "@/lib/stores/useRally";
@@ -184,6 +184,14 @@ export function Garage({ onClose }: { onClose: () => void }) {
               </Card>
             );
           })}
+          {COMING_SOON.map((c) => (
+            <Card key={c.id} style={{ borderStyle: "dashed", borderColor: UI.gold, background: "linear-gradient(160deg, rgba(252,209,22,0.14), rgba(255,79,154,0.14))", textAlign: "center" }}>
+              <div style={{ fontFamily: UI.display, fontSize: 13, color: UI.gold, letterSpacing: "0.08em" }}>{tr("MUY PRONTO", "COMING SOON")} · {COMING_YEAR}</div>
+              <div aria-hidden style={{ fontSize: 64, lineHeight: 1.25, filter: "brightness(0) drop-shadow(0 0 7px #ffd23f)" }}>{c.emoji}</div>
+              <div style={{ fontFamily: UI.display, fontSize: 18 }}>{c.name}</div>
+              <div style={{ fontSize: 13, fontWeight: 700, marginTop: 4, opacity: 0.9 }}>{c.desc}</div>
+            </Card>
+          ))}
         </div>
       )}
 

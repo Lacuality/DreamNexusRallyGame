@@ -11,7 +11,7 @@ import type { BiomeType } from "@/lib/track";
 import { lapLength, roadCurvature, cornerSpeed } from "@/lib/track";
 import { applySession, car as carLoadout, session, sessionCircuit, isBattle, type Session } from "@/lib/game/session";
 import { myId, room, type NetMessage } from "@/lib/game/net";
-import { pickRace } from "@/lib/game/vote";
+import { pickRace, type RaceKind } from "@/lib/game/vote";
 import { isGone, race, resetRace, paceKnockout, endRaceState, playerPosition, standings, type Standing } from "@/lib/game/race";
 import { chapterById, CHAPTERS } from "@/lib/game/story";
 import { cup, recordCupRace, cupPlayerRank, trophyFor, cupById, startCup, clearCup, cupCircuit, POINTS, type EngineClass } from "@/lib/game/cup";
@@ -435,6 +435,7 @@ export function settleOnline() {
   const place = rows.findIndex((s) => s.isPlayer);
   if (rows.length < 2) return; // nobody else ever made it to the start
   room.award(POINTS[place] ?? 0);
+  if (!room.nextAt) room.planNext(true); // whoever is still driving after a minute can join later
   const friends = rows.filter((f) => {
     if (f.isPlayer || f.name === BLOCKED || isBlocked(f.name, f.id)) return false;
     const r = race.racers.find((x) => x.id === f.id);
@@ -442,6 +443,12 @@ export function settleOnline() {
   });
   if (friends.length) useProfile.getState().recordOnline(place === 0, friends.map((f) => ({ name: f.name, beaten: rows.indexOf(f) > place })));
 }
+
+export const MODES: { id: RaceKind; icon: string; title: string; text: string }[] = [
+  { id: "race", icon: "🏁", title: tr("Carrera", "Race"), text: tr("Limpia. Gana el más rápido.", "Clean. Fastest wins.") },
+  { id: "loco", icon: "🥑", title: tr("Rally Loco", "Crazy Rally"), text: tr("¡Con poderes!", "Items on!") },
+  { id: "knockout", icon: "❌", title: tr("Eliminación", "Elimination"), text: tr("El último queda fuera.", "Last place is out.") },
+];
 
 /** The room's race begins. Everyone who said they're ready is in it. */
 export function onStartMessage(m: Extract<NetMessage, { t: "start" }>) {
@@ -548,6 +555,7 @@ export const useRally = create<RallyState>()(
 
     pause: () => {
       const p = get().phase;
+      if (p === "countdown" && get().session.mode === "online" && run.time === 0) return; // everyone starts together
       if (p === "playing" || p === "countdown") {
         audioManager.duckMusic(0.4);
         audioManager.stopEngineSound();

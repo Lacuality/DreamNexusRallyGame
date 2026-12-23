@@ -172,6 +172,20 @@ export function GameStyles() {
       .dnr-card { transition: transform 0.16s cubic-bezier(.2,.9,.3,1.4), filter 0.15s ease; }
       .dnr-card:hover { transform: translateY(-6px) rotate(0deg) scale(1.03) !important; filter: brightness(1.06); z-index: 2; }
       .dnr-card:active { transform: translateY(3px) scale(0.97) !important; }
+      /* the online room: karts on top, what you can do below; side by side on wide screens */
+      .dnr-room { display: grid; grid-template: "top" auto "stage" minmax(0, 1fr) "panel" minmax(0, 1.25fr) "go" auto / minmax(0, 1fr); }
+      .dnr-room-stage { grid-row: 1 / 3; grid-column: 1; }
+      .dnr-room-top { grid-area: top; padding: max(10px, env(safe-area-inset-top)) 12px 4px; }
+      .dnr-room-panel { grid-area: panel; }
+      .dnr-room-go { grid-area: go; padding: 6px 12px max(14px, env(safe-area-inset-bottom)); }
+      @media (min-aspect-ratio: 1/1) {
+        .dnr-room { grid-template: "top panel" auto "stage panel" minmax(0, 1fr) "stage go" auto / minmax(0, 1fr) minmax(300px, 40%); }
+        .dnr-room-stage { grid-row: 1 / 4; }
+        .dnr-room-top { padding-left: max(14px, env(safe-area-inset-left)); }
+        .dnr-room-panel { padding-right: env(safe-area-inset-right); }
+        .dnr-room-go { padding-right: max(12px, env(safe-area-inset-right)); }
+        .dnr-room-panel { border-top: 0 !important; }
+      }
       /* sideways phones: a slim title bar that stays, choices on the left, details on the right */
       @media (max-height: 500px) and (min-width: 560px) {
         .dnr-shell { padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)) !important; overflow: hidden !important; }

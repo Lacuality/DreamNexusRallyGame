@@ -150,11 +150,11 @@ function Turntable({ children }: { children: ReactNode }) {
   return <group ref={ref}>{children}</group>;
 }
 
-export function TitleScene3D() {
+/** The place itself: night sky, lights and floor. Also used by the online room. */
+export function Showroom({ children }: { children: ReactNode }) {
   const touch = isTouchDevice();
   return (
-    <div style={{ position: "absolute", inset: 0, zIndex: 1 }}>
-      <Canvas shadows dpr={touch ? [1, 1.5] : [1, 2]} camera={{ position: [0, 2.6, 10], fov: 42 }} gl={{ toneMapping: THREE.ACESFilmicToneMapping }}>
+    <>
         <fog attach="fog" args={["#1a1036", 18, 46]} />
         <Backdrop />
         <ambientLight intensity={0.25} />
@@ -189,6 +189,18 @@ export function TitleScene3D() {
           )}
         </mesh>
 
+        {children}
+        <Glitter />
+    </>
+  );
+}
+
+export function TitleScene3D() {
+  const touch = isTouchDevice();
+  return (
+    <div style={{ position: "absolute", inset: 0, zIndex: 1 }}>
+      <Canvas shadows dpr={touch ? [1, 1.5] : [1, 2]} camera={{ position: [0, 2.6, 10], fov: 42 }} gl={{ toneMapping: THREE.ACESFilmicToneMapping }}>
+       <Showroom>
         <CameraRig />
         <Podium />
         <Turntable>
@@ -197,8 +209,7 @@ export function TitleScene3D() {
           </group>
         </Turntable>
         <Lineup />
-
-        <Glitter />
+       </Showroom>
       </Canvas>
     </div>
   );

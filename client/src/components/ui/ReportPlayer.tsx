@@ -6,7 +6,7 @@ import { isBlocked, reportPlayer, setBlocked, useBlocked, type Reason } from "@/
 import { BigButton, UI, panelStyle } from "./gameUi";
 
 const REASONS: [Reason, string][] = [
-  ["words", tr("Nombre o frase ofensiva", "Offensive name or phrase")],
+  ["words", tr("Nombre, frase o mensaje ofensivo", "Offensive name, phrase or message")],
   ["cheat", tr("Hace trampa", "Cheating")],
   ["other", tr("Otra cosa", "Something else")],
 ];
@@ -67,7 +67,7 @@ function Sheet({ name, phrase, id, place, who, onClose }: { name: string; phrase
         <button type="button" aria-pressed={blocked} onClick={() => setBlocked(!blocked, name, id)} style={{ ...row, borderColor: UI.red }}>
           {blocked ? tr("Desbloquear", "Unblock") : tr("🚫 Bloquear a este jugador", "🚫 Block this player")}
         </button>
-        <div style={{ fontWeight: 700, fontSize: 14, opacity: 0.85 }}>{tr("Si lo bloqueas, no ves su nombre, imagen, frase ni burlas.", "If you block them, you won't see their name, picture, phrase or teases.")}</div>
+        <div style={{ fontWeight: 700, fontSize: 14, opacity: 0.85 }}>{tr("Si lo bloqueas, no ves su nombre, imagen, frase, mensajes ni burlas.", "If you block them, you won't see their name, picture, phrase, messages or teases.")}</div>
         <BigButton onClick={onClose} color={UI.gold}>{tr("LISTO", "DONE")}</BigButton>
       </div>
     </dialog>

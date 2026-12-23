@@ -347,7 +347,7 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#0d0b22", color: UI.white, zIndex: 1000, overflow: "hidden", fontFamily: UI.body }}>
-      <TitleScene3D />
+      {screen !== "online" && <TitleScene3D />} {/* the room has its own showroom */}
 
       {/* top bar */}
       <div style={{ position: "absolute", top: "max(12px, env(safe-area-inset-top))", right: "max(12px, env(safe-area-inset-right))", display: "flex", flexWrap: "wrap", width: narrow ? 166 : undefined, gap: 8, zIndex: 20 }}>

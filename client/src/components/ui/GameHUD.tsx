@@ -1,7 +1,10 @@
 import { tr } from "@/lib/lang";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pause, Volume2, VolumeX, Maximize, Minimize, Heart, Shield, Zap } from "lucide-react";
-import { useRally } from "@/lib/stores/useRally";
+import { MODES, useRally } from "@/lib/stores/useRally";
+import { room } from "@/lib/game/net";
+import { session } from "@/lib/game/session";
+import { circuitById } from "@/lib/game/circuits";
 import { TIPS } from "@/lib/game/taunts";
 import { MAX_HEARTS, run } from "@/lib/game/run";
 import { audioManager } from "@/lib/audio";
@@ -813,7 +816,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
       {/* ---- countdown ---- */}
       {phase === "countdown" && (
         <div
-          key={countdown}
+          key={`count${countdown}`}
           style={{
             position: "absolute",
             top: "42%",
@@ -839,7 +842,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
       )}
       {phase === "countdown" && racing && (
         <div style={{ position: "absolute", left: "50%", top: touch ? warnTop : "calc(max(12px, env(safe-area-inset-top)) + 96px)", transform: "translateX(-50%)", ...panelStyle, padding: "8px 16px", fontWeight: 800, fontSize: touch ? 13 : 16, textAlign: "center", maxWidth: "min(560px, 86vw)" }}>
-          💡 {tip}
+          {room.last && session.mode === "online" ? <span style={{ fontFamily: UI.display, color: UI.gold }}>{circuitById(room.last.circuitId).name} · {MODES.find((o) => o.id === room.last?.kind)?.title}</span> : <>💡 {tip}</>}
         </div>
       )}
     </div>

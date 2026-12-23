@@ -35,6 +35,14 @@ export function isRude(text: string): boolean {
   );
 }
 
+export const CHAT_MAX = 80; // a report keeps this much too
+
+/** A chat message, also from friends online: one line, "" when it is rude. */
+export function cleanChat(x: unknown): string {
+  const line = oneLine(x, CHAT_MAX);
+  return isRude(line) ? "" : line;
+}
+
 /** Someone else's name, safe to show. */
 export function cleanName(x: unknown, fallback = tr("Piloto", "Racer")): string {
   const name = oneLine(x, 20);

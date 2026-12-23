@@ -50,7 +50,7 @@ export function PauseMenu() {
     >
       <div className="dnr-pause" style={{ ...panelStyle, margin: "auto", padding: "28px 28px", width: "min(460px, 100%)", animation: "dnrFadeIn 0.25s ease-out" }}>
         <h1 style={{ fontFamily: UI.display, fontSize: "clamp(40px, 8vw, 60px)", color: UI.cyanBright, margin: "0 0 20px", textAlign: "center" }}>
-          {tr("PAUSA", "PAUSED")}
+          {online ? tr("¡LA CARRERA SIGUE!", "THE RACE GOES ON!") : tr("PAUSA", "PAUSED")}
         </h1>
 
         <div style={{ display: "grid", gap: 14 }}>

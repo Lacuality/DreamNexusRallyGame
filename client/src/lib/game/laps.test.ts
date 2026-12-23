@@ -5,7 +5,7 @@ import { BOX_ROWS, bends, circuitLayout, jumpSpots, lapEventFor, racingLine } fr
 import { race, posAge, referee, resetRace, standings, type Racer } from "./race";
 import { setTrack, lapLength, roadCurvature } from "../track";
 import { PHRASES, PHRASE_MAX, TEASES, cleanPhrase } from "./taunts";
-import { cleanName, isRude } from "./words";
+import { CHAT_MAX, cleanChat, cleanName, isRude } from "./words";
 
 for (const c of ALL_CIRCUITS) {
   setTrack({ kind: "circuit", biome: c.biome, shape: c.shape, laps: c.laps });
@@ -66,4 +66,8 @@ assert.equal(cleanPhrase("eres una puta"), "");
 assert.equal(cleanName("  Ana  "), "Ana");
 assert.equal(cleanName("Puta", "x"), "x");
 assert.equal(cleanName({}, "x"), "x");
+assert.equal(cleanChat("  hola\n parce "), "hola parce");
+assert.equal(cleanChat("eres una puta"), "");
+assert.equal(cleanChat({}), "");
+assert.equal(cleanChat("x".repeat(500)).length, CHAT_MAX);
 console.log("words ok");

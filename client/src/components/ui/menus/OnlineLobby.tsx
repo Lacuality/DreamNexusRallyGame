@@ -1,12 +1,11 @@
-import { shareText } from "@/lib/native";
 import { tr } from "@/lib/lang";
 import { useEffect, useRef, useState } from "react";
-import { Copy, LogOut, Wifi } from "lucide-react";
-import { room, inviteUrl, lastRoom, makeRoomCode, myId, type Peer } from "@/lib/game/net";
+import { Wifi } from "lucide-react";
+import { room, lastRoom, makeRoomCode, myId, type Peer } from "@/lib/game/net";
 import { useProfile } from "@/lib/stores/useProfile";
 import { useRally } from "@/lib/stores/useRally";
 import { MenuShell, Card } from "./MenuShell";
-import { RoomPanel } from "./RoomPanel";
+import { RoomScreen } from "./RoomScreen";
 import { BigButton, UI } from "../gameUi";
 
 /** Race with friends: create or join a room with a 4-letter code. With an invite it goes straight in. */
@@ -15,7 +14,6 @@ export function OnlineLobby({ invite = "", onClose }: { invite?: string; onClose
   const profile = useProfile();
   const [code, setCode] = useState(room.code);
   const [joinCode, setJoinCode] = useState(invite);
-  const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -52,7 +50,8 @@ export function OnlineLobby({ invite = "", onClose }: { invite?: string; onClose
     void join(invite);
   }, [invite]);
 
-  const old = code ? null : lastRoom();
+  if (code) return <RoomScreen onLeave={() => void room.leave()} />;
+  const old = lastRoom();
   return (
     <MenuShell title={tr("👥 Corre con amigos", "👥 Race with Friends")} onClose={onClose}>
       {!playerName && <p style={{ color: UI.warm, fontWeight: 800 }}>{tr("Consejo: toca tu nombre arriba a la izquierda en el inicio para que tus amigos sepan quién eres.", "Tip: tap your name at the top-left of the start screen so friends know who you are.")}</p>}
@@ -62,7 +61,6 @@ export function OnlineLobby({ invite = "", onClose }: { invite?: string; onClose
         </p>
       )}
 
-      {!code ? (
         <div className="dnr-two" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
           <Card>
             <div style={{ fontFamily: UI.display, fontSize: 20, marginBottom: 8 }}>{tr("Crear una sala", "Create a room")}</div>
@@ -110,37 +108,6 @@ export function OnlineLobby({ invite = "", onClose }: { invite?: string; onClose
           {busy && <p role="status" style={{ fontWeight: 800 }}>{tr("Entrando a la sala…", "Joining the room…")}</p>}
           {error && <p style={{ color: UI.red, fontWeight: 800 }}>{error}</p>}
         </div>
-      ) : (
-        <div style={{ display: "grid", gap: 12 }}>
-          <Card active>
-            <div className="dnr-row" style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-              <div>
-                <div style={{ fontWeight: 800, color: UI.warm }}>{tr("CÓDIGO DE LA SALA", "ROOM CODE")}</div>
-                <div className="dnr-code" style={{ fontFamily: UI.display, fontSize: 44, letterSpacing: "0.2em", color: UI.gold }}>{code}</div>
-              </div>
-              <BigButton
-                onClick={() => {
-                  const text = tr(`¡Corre contra mí en Dream Nexus Rally! 🏁 Toca el enlace y entras a mi sala (código ${code}): ${inviteUrl(code)}`, `Race me in Dream Nexus Rally! 🏁 Tap the link to join my room (code ${code}): ${inviteUrl(code)}`);
-                  void shareText(text).then(setCopied, () => {});
-                }}
-                color={UI.cyanBright}
-                style={{ fontSize: 16 }}
-              >
-                <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
-                  <Copy size={18} /> {copied ? tr("¡COPIADO!", "COPIED!") : tr("INVITAR", "INVITE")}
-                </span>
-              </BigButton>
-              <BigButton onClick={() => room.leave().then(() => setCode(""))} color={UI.warm} style={{ fontSize: 16 }}>
-                <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
-                  <LogOut size={18} /> {tr("SALIR", "LEAVE")}
-                </span>
-              </BigButton>
-            </div>
-          </Card>
-
-          <RoomPanel />
-        </div>
-      )}
     </MenuShell>
   );
 }

@@ -214,6 +214,15 @@ export interface Paint {
 
 const visited = (b: BiomeType, label: string): Unlock => ({ label: tr(`Visita ${label}`, `Visit ${label}`), test: (p) => p.regions.includes(b) });
 
+/** Karts on the way: shown in the garage, not playable. Our own designs, no real teams or brands. */
+export const COMING_SOON = [
+  { id: "hincha", emoji: "🚗", name: tr("El Hincha Tricolor", "The Tricolour Fan"), desc: tr("Amarillo, azul y rojo, con bandera en el techo y pito de estadio.", "Yellow, blue and red, with a flag on the roof and a stadium horn.") },
+  { id: "carroza", emoji: "🎭", name: tr("La Carroza de Carnaval", "The Carnival Float"), desc: tr("Directo de la fiesta de Barranquilla, con música y confeti.", "Straight from Barranquilla's party, with music and confetti.") },
+  { id: "silletero", emoji: "🌻", name: tr("El Silletero", "The Flower Carrier"), desc: tr("Cubierto de flores de Santa Elena, en Medellín.", "Covered in flowers from Santa Elena, in Medellín.") },
+  { id: "mototaxi", emoji: "🛺", name: tr("Mototaxi Costeño", "Coastal Mototaxi"), desc: tr("Tres ruedas, cero miedo. El más chiquito de la pista.", "Three wheels, zero fear. The smallest one on the track.") },
+];
+export const COMING_YEAR = 2027;
+
 export const PAINTS: Paint[] = [
   { id: "dn", name: "Dream Nexus", main: "#24A0CE", accent: "#FDC6B5", trim: "#0E1B24", unlock: null },
   { id: "cafe", name: tr("Café con Leche", "Coffee with Milk"), main: "#6b4226", accent: "#f2e3c9", trim: "#2a1a10", unlock: null },

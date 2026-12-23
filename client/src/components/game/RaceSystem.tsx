@@ -364,6 +364,10 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     lastStanding();
   };
   const imOut = () => {
+    if (rally.getState().phase !== "playing") {
+      audioManager.duckMusic(1);
+      rally.setState({ phase: "playing" }); // out while paused: close the pause menu so the race can end
+    }
     race.outAt = race.out.length;
     run.flash = 1;
     audioManager.playCrash();
@@ -383,6 +387,20 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     return me;
   };
   const refereeId = () => referee(myId, Date.now());
+  /** The elimination clock. True when you're out. */
+  const tickKnockout = (dt: number) => {
+    if (!race.knockout || race.finishedAt !== null) return false;
+    if (verdict.current) {
+      imOut();
+      return true;
+    }
+    const online = session.mode === "online";
+    if (online && race.out.length && rally.getState().phase === "playing") lastStanding(); // the others left
+    const before = Math.ceil(race.cut);
+    race.cut = Math.max(0, race.cut - dt);
+    if (race.cut <= 3 && Math.ceil(race.cut) !== before && race.cut > 0) audioManager.playCountdown(false);
+    return race.cut <= 0 && race.finishedAt === null && (!online || refereeId() === myId) && cutLast();
+  };
   /** Friends see where you are, also on the grid and while you pause (silence means you lost the connection). */
   const sendPos = (dt: number) => {
     netTimer.current += dt;
@@ -475,6 +493,12 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     }
     (window as any).__ents = ents.current; // debug
 
+    // friends don't stop when you pause, so neither do the clocks
+    if (session.mode === "online" && run.time > 0 && (phase === "paused" || phase === "countdown")) {
+      run.time += delta;
+      if (tickKnockout(delta)) return;
+    }
+
     // countdown 3-2-1-GO
     if (phase === "countdown") {
       placeOnTrack(run.z, run.lat); // sit on the grid facing down the track
@@ -533,7 +557,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       return;
     }
 
-    run.time += dt;
+    run.time += session.mode === "online" ? delta : dt; // with friends it is real time, also after a look at another app
     const circ = race.active;
     const d = circ ? 0.6 : Math.min(1, run.z / 3500);
 
@@ -884,15 +908,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         if (race.lap === race.laps - 1) audioManager.setMusicRate(1.12);
         announceLap();
       }
-      if (race.knockout && race.finishedAt === null) {
-        const before = Math.ceil(race.cut);
-        if (verdict.current) return imOut();
-        const online = session.mode === "online";
-        if (online && race.out.length) lastStanding(); // the others left
-        race.cut = Math.max(0, race.cut - dt);
-        if (race.cut <= 3 && Math.ceil(race.cut) !== before && race.cut > 0) audioManager.playCountdown(false);
-        if (race.cut <= 0 && race.finishedAt === null && (!online || refereeId() === myId) && cutLast()) return;
-      }
+      if (tickKnockout(dt)) return;
       if (run.finishing > 0) {
         run.finishing -= dt / run.timeScale;
         if (run.finishing <= 0) {

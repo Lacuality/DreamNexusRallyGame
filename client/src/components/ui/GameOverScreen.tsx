@@ -8,14 +8,14 @@ import { useProfile } from "@/lib/stores/useProfile";
 import { AchievementsPanel } from "./AchievementsPanel";
 import { BigButton, UI, panelStyle } from "./gameUi";
 import { StoryDialog } from "./menus/StoryDialog";
-import { RoomPanel } from "./menus/RoomPanel";
+import { RoomScreen, useNextRace } from "./menus/RoomScreen";
 import { CHAPTERS, chapterById } from "@/lib/game/story";
 import { avatarOf, driverById } from "@/lib/game/garage";
 import { formatTime, isGone, ordinal, race } from "@/lib/game/race";
 import { shown, useBlocked } from "@/lib/moderation";
 import { ReportPlayer } from "./ReportPlayer";
 import { PodiumCeremony, type PodiumRow } from "./PodiumCeremony";
-import { TeaseBar, TeaseFeed } from "./Tease";
+import { TeaseFeed } from "./Tease";
 import { room } from "@/lib/game/net";
 import { session } from "@/lib/game/session";
 import { circuitById } from "@/lib/game/circuits";
@@ -78,6 +78,7 @@ export function GameOverScreen() {
     return () => clearInterval(id);
   }, [online]);
   const onPodium = podium && !waiting;
+  const next = useNextRace(online && onPodium); // the room does it once the podium is closed
   const ceremony = useMemo<PodiumRow[]>(() => {
     if (!onPodium) return [];
     const order = summary?.cup?.finished ? summary.cup.table.map((r) => ({ ...r, isPlayer: r.id === "me" })) : rows ?? [];
@@ -101,7 +102,7 @@ export function GameOverScreen() {
       useRally.getState().startCup(gp.cupId, gp.cc as 50 | 100 | 150);
       return;
     }
-    if (!online) start(); // with friends it starts when everyone is ready
+    start();
   };
 
   useEffect(() => {
@@ -180,12 +181,74 @@ export function GameOverScreen() {
       <>
         {online && <TeaseFeed />}
         <PodiumCeremony
-          title={gp?.finished ? `${cupById(gp.cupId).emoji} ${cupById(gp.cupId).name.toUpperCase()}` : tr("🏁 PODIO", "🏁 PODIUM")}
+          title={gp?.finished ? `${cupById(gp.cupId).emoji} ${cupById(gp.cupId).name.toUpperCase()}` : next !== null ? tr(`🏁 PODIO · NUEVA CARRERA EN ${next}`, `🏁 PODIUM · NEW RACE IN ${next}`) : tr("🏁 PODIO", "🏁 PODIUM")}
           rows={ceremony}
           online={online}
           onDone={() => setPodium(false)}
         />
       </>
+    );
+
+  const table = circuit && rows && !gp && mode !== "timetrial" && (
+            <div style={{ display: "grid", gap: 4, marginBottom: 10 }}>
+              {rows.map((s, i) => (
+                <div
+                  key={s.name + i}
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "44px 32px 1fr auto auto",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "6px 10px",
+                    borderRadius: 10,
+                    background: s.isPlayer ? "rgba(255,210,63,0.2)" : "rgba(255,255,255,0.06)",
+                    border: s.isPlayer ? "2px solid rgba(255,210,63,0.7)" : "2px solid transparent",
+                    fontWeight: 900,
+                  }}
+                >
+                  <span style={{ fontFamily: UI.display, color: i === 0 ? UI.gold : UI.white }}>{i + 1}</span>
+                  <span style={{ fontSize: 22 }}>{avatarOf(s.isPlayer ? avatar : shown(room.peers.get(s.id)).avatar, s.driver)}</span>
+                  <span style={{ textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{online && !s.isPlayer ? shown(room.peers.get(s.id), s.name).name : s.name}</span>
+                  <span style={{ opacity: 0.85 }}>{s.time !== null ? formatTime(s.time) : race.knockout ? (!race.racers.some((r) => r.id === s.id) ? "❌" : race.racers.length > 1 ? tr("corriendo…", "racing…") : "👑") : race.racers.some((r) => r.id === s.id && isGone(r)) ? "📵" : s.isPlayer ? "—" : tr("corriendo…", "racing…")}</span>
+                  {online && !s.isPlayer && <ReportPlayer name={room.peers.get(s.id)?.name ?? s.name} phrase={room.peers.get(s.id)?.phrase} id={s.id} place="room" />}
+                </div>
+              ))}
+            </div>
+          );
+  const unlocked = (summary.newUnlocks.length > 0 || unlocks.length > 0) && (
+          <div style={{ ...panelStyle, padding: "12px 14px", marginTop: 12, animation: "dnrFadeIn 0.4s ease-out", borderColor: UI.gold }}>
+            <div style={{ fontFamily: UI.display, fontSize: 16, color: UI.cyanBright, marginBottom: 8 }}>{tr("🎉 DESBLOQUEASTE", "🎉 NEW UNLOCKS")}</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
+              {summary.newUnlocks.map((u) => (
+                <div key={u} style={{ background: "rgba(95,216,255,0.15)", border: "2px solid rgba(95,216,255,0.6)", borderRadius: 14, padding: "6px 12px", fontWeight: 900 }}>
+                  {u} <span style={{ fontSize: 12, opacity: 0.8 }}>{tr("· en el Garaje", "· in the Garage")}</span>
+                </div>
+              ))}
+              {unlocks.map((a) => (
+                <div key={a.id} title={achievementText(a).description} style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(255,210,63,0.15)", border: "2px solid rgba(255,210,63,0.6)", borderRadius: 14, padding: "6px 12px" }}>
+                  <span style={{ fontSize: 24 }}>{a.icon}</span>
+                  <span style={{ textAlign: "left" }}>
+                    <span style={{ display: "block", fontWeight: 900, color: UI.gold }}>{achievementText(a).name}</span>
+                    <span style={{ display: "block", fontSize: 13, opacity: 0.85 }}>{achievementText(a).description}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+  if (online)
+    return (
+      <div style={{ position: "fixed", inset: 0, zIndex: 1000 }}>
+        <RoomScreen
+          busy={waiting}
+          results={<><div style={{ fontFamily: UI.display, fontSize: 20, color: UI.cyanBright, marginBottom: 6 }}>{headline} <span style={{ fontSize: 14, color: UI.gold }}>+{summary.reward} 🍯</span></div>{table}{unlocked}</>}
+          onLeave={() => {
+            settleOnline(); // leaving before the last ones are in still counts
+            void room.leave();
+            restart();
+          }}
+        />
+      </div>
     );
 
   return (
@@ -204,7 +267,6 @@ export function GameOverScreen() {
         padding: "24px 16px",
       }}
     >
-      {online && <TeaseFeed />}
       {(isNewBest || (summary.position === 1 && (!rival || beatRival)) || (chapter && summary.success) || gp?.trophy || summary.newBestTime) && <ConfettiRain />}
       <div className="dnr-results" style={{ width: "min(540px, 100%)", textAlign: "center", animation: "dnrFadeIn 0.35s ease-out", margin: "auto 0", position: "relative" }}>
         <div style={{ fontSize: 72, lineHeight: 1, animation: "dnrFloat 2s ease-in-out infinite" }}>{d.emoji}</div>
@@ -289,43 +351,17 @@ export function GameOverScreen() {
               {rival && <div>👻 {rival.name} {formatTime(rival.time)} ({beatRival ? "−" : "+"}{Math.abs((summary.raceTime ?? 0) - rival.time).toFixed(2)} s)</div>}
             </div>
           )}
-          {circuit && rows && !gp && mode !== "timetrial" && (
-            <div style={{ display: "grid", gap: 4, marginBottom: 10 }}>
-              {rows.map((s, i) => (
-                <div
-                  key={s.name + i}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "44px 32px 1fr auto auto",
-                    alignItems: "center",
-                    gap: 8,
-                    padding: "6px 10px",
-                    borderRadius: 10,
-                    background: s.isPlayer ? "rgba(255,210,63,0.2)" : "rgba(255,255,255,0.06)",
-                    border: s.isPlayer ? "2px solid rgba(255,210,63,0.7)" : "2px solid transparent",
-                    fontWeight: 900,
-                  }}
-                >
-                  <span style={{ fontFamily: UI.display, color: i === 0 ? UI.gold : UI.white }}>{i + 1}</span>
-                  <span style={{ fontSize: 22 }}>{avatarOf(s.isPlayer ? avatar : shown(room.peers.get(s.id)).avatar, s.driver)}</span>
-                  <span style={{ textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{online && !s.isPlayer ? shown(room.peers.get(s.id), s.name).name : s.name}</span>
-                  <span style={{ opacity: 0.85 }}>{s.time !== null ? formatTime(s.time) : race.knockout ? (!race.racers.some((r) => r.id === s.id) ? "❌" : race.racers.length > 1 ? tr("corriendo…", "racing…") : "👑") : race.racers.some((r) => r.id === s.id && isGone(r)) ? "📵" : s.isPlayer ? "—" : tr("corriendo…", "racing…")}</span>
-                  {online && !s.isPlayer && <ReportPlayer name={room.peers.get(s.id)?.name ?? s.name} phrase={room.peers.get(s.id)?.phrase} id={s.id} place="room" />}
-                </div>
-              ))}
-            </div>
-          )}
+          {table}
 
-          {/* with friends the room comes first: rematch, votes, points */}
-          {!online && <div className="dnr-stats" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
+          <div className="dnr-stats" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
             {stats.map(([k, v]) => (
               <div key={k} style={{ background: "rgba(255,255,255,0.07)", borderRadius: 12, padding: "8px 6px" }}>
                 <div style={{ fontSize: 13, fontWeight: 700, opacity: 0.75 }}>{k}</div>
                 <div style={{ fontFamily: UI.display, fontSize: 20, color: UI.white }}>{v}</div>
               </div>
             ))}
-          </div>}
-          {circuit && !online && summary.lapTimes && summary.lapTimes.length > 0 && (
+          </div>
+          {circuit && summary.lapTimes && summary.lapTimes.length > 0 && (
             <div style={{ marginTop: 8, fontWeight: 800, fontSize: 13, opacity: 0.85, display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
               <Timer size={15} /> {summary.lapTimes.map((t, i) => `${tr("V", "L")}${i + 1} ${formatTime(t)}`).join(" · ")}
             </div>
@@ -335,47 +371,21 @@ export function GameOverScreen() {
           </div>
         </div>
 
-        {(summary.newUnlocks.length > 0 || unlocks.length > 0) && (
-          <div style={{ ...panelStyle, padding: "12px 14px", marginTop: 12, animation: "dnrFadeIn 0.4s ease-out", borderColor: UI.gold }}>
-            <div style={{ fontFamily: UI.display, fontSize: 16, color: UI.cyanBright, marginBottom: 8 }}>{tr("🎉 DESBLOQUEASTE", "🎉 NEW UNLOCKS")}</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
-              {summary.newUnlocks.map((u) => (
-                <div key={u} style={{ background: "rgba(95,216,255,0.15)", border: "2px solid rgba(95,216,255,0.6)", borderRadius: 14, padding: "6px 12px", fontWeight: 900 }}>
-                  {u} <span style={{ fontSize: 12, opacity: 0.8 }}>{tr("· en el Garaje", "· in the Garage")}</span>
-                </div>
-              ))}
-              {unlocks.map((a) => (
-                <div key={a.id} title={achievementText(a).description} style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(255,210,63,0.15)", border: "2px solid rgba(255,210,63,0.6)", borderRadius: 14, padding: "6px 12px" }}>
-                  <span style={{ fontSize: 24 }}>{a.icon}</span>
-                  <span style={{ textAlign: "left" }}>
-                    <span style={{ display: "block", fontWeight: 900, color: UI.gold }}>{achievementText(a).name}</span>
-                    <span style={{ display: "block", fontSize: 13, opacity: 0.85 }}>{achievementText(a).description}</span>
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        {unlocked}
 
-        {online && (
-          <div style={{ marginTop: 14, display: "grid", gap: 14 }}>
-            <RoomPanel busy={waiting} />
-            <TeaseBar />
-          </div>
-        )}
         {summary.myGhost && (
           <BigButton onClick={shareGhost} color={UI.pink} style={{ marginTop: 14, width: "100%" }}>
             {copied ? tr("✅ ¡ENLACE COPIADO!", "✅ LINK COPIED!") : rival && beatRival ? tr("👻 DEVOLVER EL RETO", "👻 CHALLENGE THEM BACK") : tr("👻 RETAR A UN AMIGO", "👻 CHALLENGE A FRIEND")}
           </BigButton>
         )}
-        <div className={online ? undefined : "dnr-actions"} style={{ display: "flex", gap: 12, marginTop: 18, flexWrap: "wrap", justifyContent: "center" }}>
+        <div className="dnr-actions" style={{ display: "flex", gap: 12, marginTop: 18, flexWrap: "wrap", justifyContent: "center" }}>
           {nextChapter ? (
             <BigButton onClick={() => setNextDialog(nextChapter.id)} color={UI.gold} style={{ flex: "1 1 220px" }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
                 <Play size={26} fill="currentColor" /> {tr("SIGUIENTE CAPÍTULO", "NEXT CHAPTER")}
               </span>
             </BigButton>
-          ) : online ? null : (
+          ) : (
             <BigButton onClick={again} color={UI.gold} style={{ flex: "1 1 220px" }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
                 {gp && !gp.finished ? <Play size={28} fill="currentColor" /> : <RotateCcw size={28} strokeWidth={3} />}{" "}
@@ -389,22 +399,16 @@ export function GameOverScreen() {
             </BigButton>
           )}
           <BigButton
-            onClick={() => {
-              if (online) {
-                settleOnline(); // leaving before the last ones are in still counts
-                room.leave();
-              }
-              restart();
-            }}
+            onClick={restart}
             color={UI.warm}
-            style={{ flex: online ? "1 1 160px" : "0 1 160px" }}
+            style={{ flex: "0 1 160px" }}
           >
             <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-              <Home size={26} strokeWidth={3} /> {online ? tr("SIN REVANCHA, SALIR", "NO REMATCH, LEAVE") : tr("MENÚ", "MENU")}
+              <Home size={26} strokeWidth={3} /> {tr("MENÚ", "MENU")}
             </span>
           </BigButton>
         </div>
-        {!isTouchDevice() && !online && <p style={{ opacity: 0.7, fontWeight: 700, marginTop: 10 }}>{tr("Pulsa Enter para continuar", "Press Enter to continue")}</p>}
+        {!isTouchDevice() && <p style={{ opacity: 0.7, fontWeight: 700, marginTop: 10 }}>{tr("Pulsa Enter para continuar", "Press Enter to continue")}</p>}
 
         {mode === "endless" && (
           <button type="button" onClick={() => setShowBoard((v) => !v)} style={{ marginTop: 6, background: "none", border: "none", color: UI.cyanBright, fontWeight: 800, fontSize: 18, cursor: "pointer", padding: 10 }}>
