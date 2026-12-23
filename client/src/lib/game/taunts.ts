@@ -1,4 +1,5 @@
 import { tr } from "../lang";
+import { isRude, oneLine } from "./words";
 /**
  * What the rivals shout at you. Keyed by rival name; "pass" when they overtake
  * you, "hit" when they get you with an item or a shove, "ouch" when you get them.
@@ -99,9 +100,8 @@ export const TEASES = [
 export const PHRASES = [tr("¡Cómanse mi polvo!", "Eat my dust!"), tr("¡Eso es todo, parce!", "That's how it's done!"), tr("¡Pa' que respeten!", "Show some respect!"), tr("¡Con toda, mi gente!", "Full throttle, everyone!"), tr("¡Mamá, gané!", "Mum, I won!"), tr("¡Nos vemos en la otra!", "See you next race!")];
 export const PHRASE_MAX = 40;
 
-/** Free text, also from friends online: one short line, no control or direction-changing characters. */
+/** Free text, also from friends online: one short line, and nothing rude. */
 export function cleanPhrase(x: unknown): string {
-  if (typeof x !== "string") return "";
-  const line = x.slice(0, 400).replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b\u200c\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, " ").replace(/\s+/g, " ").trim();
-  return Array.from(line).slice(0, PHRASE_MAX).join("").trim();
+  const line = oneLine(x, PHRASE_MAX);
+  return isRude(line) ? "" : line;
 }

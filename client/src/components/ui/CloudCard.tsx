@@ -4,6 +4,8 @@ import { supabase } from "@/lib/db";
 import { deleteOnline, loadWithCode, saveOnlineAgain, useCloud } from "@/lib/cloud";
 import { showPlayerCode } from "@/lib/game/save";
 import { useProfile } from "@/lib/stores/useProfile";
+import { cleanName } from "@/lib/game/words";
+import { isBlocked, setBlocked, useBlocked } from "@/lib/moderation";
 import { BigButton, UI } from "./gameUi";
 
 const link: React.CSSProperties = { all: "unset", cursor: "pointer", minHeight: 44, display: "inline-flex", alignItems: "center", fontWeight: 800, fontSize: 14, textDecoration: "underline" };
@@ -65,7 +67,8 @@ export function CloudCard({ onRestored }: { onRestored: () => void }) {
   const [copied, setCopied] = useState(false);
   const [sure, setSure] = useState(false);
   const [failed, setFailed] = useState(false);
-  const rivals = Object.entries(online.rivals).sort((a, b) => b[1].won + b[1].lost - a[1].won - a[1].lost).slice(0, 5);
+  const blocked = useBlocked((s) => s.names);
+  const rivals = Object.entries(online.rivals).filter(([n]) => !isBlocked(n)).sort((a, b) => b[1].won + b[1].lost - a[1].won - a[1].lost).slice(0, 5);
   return (
     <>
       <div style={box}>
@@ -74,11 +77,22 @@ export function CloudCard({ onRestored }: { onRestored: () => void }) {
         <div style={{ fontWeight: 800 }}>👥 {tr("Con amigos", "With friends")}: {online.races} {online.races === 1 ? tr("carrera", "race") : tr("carreras", "races")} · {online.wins} {online.wins === 1 ? tr("ganada", "won") : tr("ganadas", "won")}</div>
         {rivals.map(([name, r]) => (
           <div key={name} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontWeight: 700, fontSize: 14 }}>
-            <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{tr("Tú contra", "You vs")} {name}</span>
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{tr("Tú contra", "You vs")} {cleanName(name)}</span>
             <span style={{ color: UI.gold, fontWeight: 900, whiteSpace: "nowrap" }}>{r.won} – {r.lost}</span>
           </div>
         ))}
       </div>
+      {blocked.length > 0 && (
+        <div style={box}>
+          <div style={{ fontFamily: UI.display, fontSize: 17, color: UI.cyanBright }}>{tr("Jugadores bloqueados", "Blocked players")}</div>
+          {blocked.map((n) => (
+            <div key={n} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, fontWeight: 700, fontSize: 14 }}>
+              <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{cleanName(n)}</span>
+              <button type="button" style={link} onClick={() => setBlocked(false, n)}>{tr("Desbloquear", "Unblock")}</button>
+            </div>
+          ))}
+        </div>
+      )}
       {supabase && (
         <div style={box}>
           <div style={{ fontFamily: UI.display, fontSize: 17, color: UI.cyanBright }}>{tr("Tu código de jugador", "Your player code")}</div>

@@ -35,7 +35,8 @@ The version comes from `package.json`: raise it before every upload to Google.
 - [ ] Deleting data: the profile already has "Borrar mi perfil en línea". The web page Google
       may want for this is `privacy.html#delete`. Leaderboard scores and achievements are stored
       by name and are not deleted by that button yet
-- [ ] Names and podium phrases are seen by strangers: probably needs report/block and a word filter (check)
+- [x] Word filter, report and block for names and phrases (v2.5.0)
+- [ ] Look at the reports now and then: `docs/DATABASE.md`, "Player reports"
 - [ ] Age group: choose 13+ unless you want the stricter rules for children (check)
 - [ ] Data safety form and content rating questionnaire
 

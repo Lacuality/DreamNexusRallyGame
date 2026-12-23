@@ -11,7 +11,8 @@ import { StoryDialog } from "./menus/StoryDialog";
 import { CHAPTERS, chapterById } from "@/lib/game/story";
 import { avatarOf, driverById } from "@/lib/game/garage";
 import { formatTime, ordinal, race, standings } from "@/lib/game/race";
-import { cleanPhrase } from "@/lib/game/taunts";
+import { shown, useBlocked } from "@/lib/moderation";
+import { ReportPlayer } from "./ReportPlayer";
 import { PodiumCeremony, type PodiumRow } from "./PodiumCeremony";
 import { TeaseBar, TeaseFeed } from "./Tease";
 import { room } from "@/lib/game/net";
@@ -46,6 +47,7 @@ export function GameOverScreen() {
   const wallet = useProfile((s) => s.wallet);
   const driver = useProfile((s) => s.driver);
   const avatar = useProfile((s) => s.avatar);
+  useBlocked();
   const [showBoard, setShowBoard] = useState(false);
   const [showAch, setShowAch] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -77,7 +79,8 @@ export function GameOverScreen() {
     const mine = useProfile.getState();
     return order.map((r) => {
       const look = r.isPlayer ? mine : [...race.racers, ...race.out].find((x) => x.id === r.id);
-      return { id: r.id, name: r.name || tr("Tú", "You"), driver: r.driver, car: look?.car ?? "rally7", paint: look?.paint ?? "dn", isPlayer: r.isPlayer, avatar: r.isPlayer ? mine.avatar : room.peers.get(r.id)?.avatar, phrase: r.isPlayer ? mine.phrase : cleanPhrase(room.peers.get(r.id)?.phrase) };
+      const them = online && !r.isPlayer ? shown(room.peers.get(r.id), r.name) : null;
+      return { id: r.id, name: them?.name ?? (r.name || tr("Tú", "You")), driver: r.driver, car: look?.car ?? "rally7", paint: look?.paint ?? "dn", isPlayer: r.isPlayer, avatar: r.isPlayer ? mine.avatar : them?.avatar, phrase: r.isPlayer ? mine.phrase : them?.phrase };
     });
     // the order is fixed once the ceremony starts
   }, [onPodium]);
@@ -293,7 +296,7 @@ export function GameOverScreen() {
                   key={s.name + i}
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "44px 32px 1fr auto",
+                    gridTemplateColumns: "44px 32px 1fr auto auto",
                     alignItems: "center",
                     gap: 8,
                     padding: "6px 10px",
@@ -304,9 +307,10 @@ export function GameOverScreen() {
                   }}
                 >
                   <span style={{ fontFamily: UI.display, color: i === 0 ? UI.gold : UI.white }}>{i + 1}</span>
-                  <span style={{ fontSize: 22 }}>{avatarOf(s.isPlayer ? avatar : room.peers.get(s.id)?.avatar, s.driver)}</span>
-                  <span style={{ textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</span>
+                  <span style={{ fontSize: 22 }}>{avatarOf(s.isPlayer ? avatar : shown(room.peers.get(s.id)).avatar, s.driver)}</span>
+                  <span style={{ textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{online && !s.isPlayer ? shown(room.peers.get(s.id), s.name).name : s.name}</span>
                   <span style={{ opacity: 0.85 }}>{s.time !== null ? formatTime(s.time) : race.knockout ? (!race.racers.some((r) => r.id === s.id) ? "❌" : race.racers.length > 1 ? tr("corriendo…", "racing…") : "👑") : tr("corriendo…", "racing…")}</span>
+                  {online && !s.isPlayer && <ReportPlayer name={room.peers.get(s.id)?.name ?? s.name} phrase={room.peers.get(s.id)?.phrase} id={s.id} place="room" />}
                 </div>
               ))}
             </div>

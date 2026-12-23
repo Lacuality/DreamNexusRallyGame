@@ -19,6 +19,7 @@ import { useProfile } from "./useProfile";
 import { jumpSpots, lapEventFor } from "@/lib/game/laps";
 import { ghostRun, ghostTimeAt, savedGhost, saveGhost, type Ghost } from "@/lib/game/ghost";
 import { DRIVERS, PAINTS, isUnlocked } from "@/lib/game/garage";
+import { BLOCKED, isBlocked } from "../moderation";
 
 export type RallyPhase = "menu" | "countdown" | "playing" | "paused" | "gameover";
 
@@ -316,7 +317,7 @@ function endRun(completed: boolean) {
     const friends = sess.mode === "online" ? summary.standings.filter((s) => !s.isPlayer) : [];
     if (friends.length) {
       const place = summary.standings.findIndex((s) => s.isPlayer);
-      profile.recordOnline(pos === 1, friends.map((f) => ({ name: f.name, beaten: summary.standings!.indexOf(f) > place })));
+      profile.recordOnline(pos === 1, friends.filter((f) => f.name !== BLOCKED && !isBlocked(f.name, f.id)).map((f) => ({ name: f.name, beaten: summary.standings!.indexOf(f) > place })));
     }
     if (sess.mode === "timetrial" && completed) {
       summary.newBestTime = profile.recordTime(c.id, time);

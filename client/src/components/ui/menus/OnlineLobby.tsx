@@ -8,6 +8,8 @@ import { CIRCUITS, MIRRORED, circuitById } from "@/lib/game/circuits";
 import { avatarOf, driverById, carById } from "@/lib/game/garage";
 import { useProfile } from "@/lib/stores/useProfile";
 import { useRally } from "@/lib/stores/useRally";
+import { shown, useBlocked } from "@/lib/moderation";
+import { ReportPlayer } from "../ReportPlayer";
 import { MenuShell, Card } from "./MenuShell";
 import { DriverSelect } from "./DriverSelect";
 import { CircuitThumb, MirrorToggle } from "./CircuitSelect";
@@ -17,6 +19,7 @@ import { BigButton, UI } from "../gameUi";
 export function OnlineLobby({ onClose }: { onClose: () => void }) {
   const playerName = useRally((s) => s.playerName);
   const profile = useProfile();
+  useBlocked();
   const [code, setCode] = useState(room.code);
   const [joinCode, setJoinCode] = useState("");
   const [peers, setPeers] = useState<Peer[]>(Array.from(room.peers.values()));
@@ -164,11 +167,12 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
             </div>
             {peers.map((p) => (
               <div key={p.id} style={{ display: "flex", gap: 10, alignItems: "center", fontWeight: 800, padding: "4px 0" }}>
-                <span style={{ fontSize: 24 }}>{avatarOf(p.avatar, p.driver)}</span>
-                <span style={{ flex: 1 }}>
-                  {p.name} {p.id === myId && tr("(tú)", "(you)")} {p.host && "👑"}
+                <span style={{ fontSize: 24 }}>{avatarOf(shown(p).avatar, p.driver)}</span>
+                <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
+                  {p.id === myId ? p.name : shown(p).name} {p.id === myId && tr("(tú)", "(you)")} {p.host && "👑"}
                 </span>
                 <span style={{ fontSize: 13, opacity: 0.8 }}>{carById(p.car).name}</span>
+                {p.id !== myId && <ReportPlayer name={p.name} phrase={p.phrase} id={p.id} place="room" />}
               </div>
             ))}
             {peers.length < 2 && <div style={{ opacity: 0.7, fontWeight: 700 }}>{tr("Esperando a que entren tus amigos…", "Waiting for friends to join…")}</div>}

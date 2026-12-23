@@ -1,6 +1,9 @@
 import { tr } from "@/lib/lang";
 import { readLocalBoard } from "@/lib/env";
 import { getTopScores, isOnline } from "@/lib/db";
+import { BLOCKED, isBlocked, useBlocked } from "@/lib/moderation";
+import { cleanName } from "@/lib/game/words";
+import { ReportPlayer } from "./ReportPlayer";
 import { useEffect, useState } from "react";
 import { DREAM_NEXUS_COLORS } from "@/lib/constants";
 import { useRally } from "@/lib/stores/useRally";
@@ -16,6 +19,8 @@ interface LeaderboardEntry {
 
 export function Leaderboard() {
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const playerName = useRally((s) => s.playerName);
+  useBlocked();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const scoreSubmitted = useRally((state) => state.scoreSubmitted);
@@ -118,7 +123,7 @@ export function Leaderboard() {
               key={entry.id}
               style={{
                 display: "grid",
-                gridTemplateColumns: "auto 1fr auto",
+                gridTemplateColumns: "auto 1fr auto auto",
                 gap: "12px",
                 alignItems: "center",
                 padding: "10px 12px",
@@ -159,7 +164,7 @@ export function Leaderboard() {
                   whiteSpace: "nowrap",
                 }}
               >
-                {entry.playerName}
+                {isBlocked(entry.playerName) ? BLOCKED : entry.playerName === playerName ? entry.playerName : cleanName(entry.playerName)}
               </span>
               <span
                 style={{
@@ -170,6 +175,7 @@ export function Leaderboard() {
               >
                 {entry.score}
               </span>
+              {isOnline && entry.playerName !== playerName && <ReportPlayer name={entry.playerName} place="board" />}
             </div>
           ))}
         </div>

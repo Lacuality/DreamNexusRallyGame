@@ -4,6 +4,7 @@ import { asset } from "@/lib/env";
 import { version } from "../../../../package.json";
 import { audioManager } from "@/lib/audio";
 import { PHRASES, PHRASE_MAX } from "@/lib/game/taunts";
+import { isRude } from "@/lib/game/words";
 import { AVATARS, avatarOf } from "@/lib/game/garage";
 import { useProfile } from "@/lib/stores/useProfile";
 import { useRally } from "@/lib/stores/useRally";
@@ -25,8 +26,8 @@ export function ProfileForm({ title, button, required = false, onDone }: { title
   save.current = () => {
     const n = name.trim().slice(0, 20);
     // only what was edited here: the online copy may have arrived in the meantime
-    if (n && n !== start.name) useRally.getState().setPlayerName(n);
-    if (phrase !== start.phrase) useProfile.getState().setPhrase(phrase);
+    if (n && n !== start.name && !isRude(n)) useRally.getState().setPlayerName(n);
+    if (phrase !== start.phrase && !isRude(phrase)) useProfile.getState().setPhrase(phrase);
   };
   const restored = () => {
     const now = { name: useRally.getState().playerName, phrase: useProfile.getState().phrase };
@@ -35,7 +36,10 @@ export function ProfileForm({ title, button, required = false, onDone }: { title
     setStart(now);
   };
   useEffect(() => () => save.current(), []);
-  const ready = !required || !!name.trim();
+  // only new text: an old name must not lock you out of your profile
+  const rudeName = name !== start.name && isRude(name);
+  const rudePhrase = phrase !== start.phrase && isRude(phrase);
+  const ready = (!required || !!name.trim()) && !rudeName && !rudePhrase;
   return (
     <form
       onSubmit={(e) => {
@@ -48,6 +52,7 @@ export function ProfileForm({ title, button, required = false, onDone }: { title
       <label htmlFor="player-name-input" style={label}>{tr("¿Cómo te llamas?", "What's your name?")}</label>
       <div style={{ fontWeight: 700, opacity: 0.85, marginTop: -6 }}>{tr("Tu nombre sale en la tabla de puntajes y lo ven tus amigos en línea.", "Your name shows on the leaderboard and to friends online.")}</div>
       <input id="player-name-input" type="text" autoFocus={!isTouchDevice()} value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("Tu nombre", "Your name")} maxLength={20} autoComplete="off" style={field} />
+      {rudeName && <div role="alert" style={{ fontWeight: 800, color: UI.red, marginTop: -4 }}>{tr("Esa palabra no se puede usar. Prueba otra.", "That word isn't allowed. Try another.")}</div>}
       <div style={label}>{tr("Tu imagen", "Your picture")}</div>
       <div role="group" aria-label={tr("Tu imagen", "Your picture")} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(46px, 1fr))", gap: 6, marginTop: -4 }}>
         {["", ...AVATARS].map((x) => {
@@ -62,6 +67,7 @@ export function ProfileForm({ title, button, required = false, onDone }: { title
       <label htmlFor="podium-phrase" style={label}>{tr("Tu frase en el podio", "Your podium phrase")}</label>
       <div style={{ fontWeight: 700, opacity: 0.85, marginTop: -6 }}>{tr("La dices cuando quedas entre los 3 primeros. Tus amigos en línea también la ven.", "You say this when you finish in the top 3. Friends online see it too.")}</div>
       <input id="podium-phrase" type="text" value={phrase} onChange={(e) => setPhrase(e.target.value)} placeholder={tr("Escribe tu frase…", "Type your phrase…")} maxLength={PHRASE_MAX} autoComplete="off" style={{ ...field, fontSize: 18, borderColor: UI.gold }} />
+      {rudePhrase && <div role="alert" style={{ fontWeight: 800, color: UI.red, marginTop: -4 }}>{tr("Esa palabra no se puede usar. Prueba otra.", "That word isn't allowed. Try another.")}</div>}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, justifyContent: "center" }}>
         {PHRASES.map((x) => (
           <button key={x} type="button" aria-pressed={phrase === x} onClick={() => setPhrase(x)} style={{ minHeight: 44, padding: "0 12px", borderRadius: 999, border: `2px solid ${phrase === x ? UI.gold : "rgba(255,255,255,0.45)"}`, background: "rgba(255,255,255,0.08)", color: UI.white, fontFamily: UI.body, fontWeight: 800, fontSize: 13, cursor: "pointer" }}>

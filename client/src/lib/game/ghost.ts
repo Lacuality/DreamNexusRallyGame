@@ -3,6 +3,7 @@ import { SITE } from "../site";
 import { CARS, DRIVERS, PAINTS } from "./garage";
 import { ALL_CIRCUITS } from "./circuits";
 import { loopData } from "../track";
+import { cleanName } from "./words";
 
 /**
  * Time-trial ghosts: a whole race as a position every STEP seconds, packed
@@ -95,7 +96,7 @@ export function decodeGhost(code: string): Ghost | null {
     }
     // the samples must cover the whole race and end at the flag
     if (z.length < 20 || Math.abs(z.length * STEP - time) > 1 || Math.abs(raceLength(circuitId) - at) > 60) return null;
-    return { circuitId, name: name.trim().slice(0, 20) || tr("Un amigo", "A friend"), car, driver, paint, time, z, lat };
+    return { circuitId, name: cleanName(name, tr("Un amigo", "A friend")), car, driver, paint, time, z, lat };
   } catch {
     return null;
   }

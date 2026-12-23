@@ -4,7 +4,8 @@ import { ALL_CIRCUITS } from "./circuits";
 import { BOX_ROWS, bends, circuitLayout, jumpSpots, lapEventFor, racingLine } from "./laps";
 import { race, referee, resetRace, standings, type Racer } from "./race";
 import { setTrack, lapLength, roadCurvature } from "../track";
-import { PHRASE_MAX, cleanPhrase } from "./taunts";
+import { PHRASES, PHRASE_MAX, TEASES, cleanPhrase } from "./taunts";
+import { cleanName, isRude } from "./words";
 
 for (const c of ALL_CIRCUITS) {
   setTrack({ kind: "circuit", biome: c.biome, shape: c.shape, laps: c.laps });
@@ -55,3 +56,12 @@ console.log("laps ok");
 assert.equal(cleanPhrase("  ¡Hola\n\u202e parce!  "), "¡Hola parce!");
 assert.equal(cleanPhrase("x".repeat(500)).length, PHRASE_MAX);
 assert.equal(cleanPhrase({ toString: () => "no" }), "");
+
+// the word filter: catches the usual tricks, leaves normal Spanish and English alone
+for (const x of ["puta", "PUTA!", "La Puta", "LaPuta", "p.u.t.a", "p u t a", "puuuuta", "put4", "h1jueputa", "Hijueputa99", "malparidos", "maricón", "coño", "fuck", "FUUUCK", "sh1t", "$hit", "xXfuckerXx", "nigger"]) assert(isRude(x), `not caught: ${x}`);
+for (const x of ["Computador", "Disputa", "Reputación", "Putumayo", "El cono", "20 años", "Ana", "Nigeria", "Mona", "Negrita", "Class 1", "Leo455", "Scunthorpe", "Shiitake", "Dick", "¡Qué chimba!", "Parcero", "A B C", "¡Con toda!", ...PHRASES, ...TEASES.map((t) => t.text)]) assert(!isRude(x), `wrongly caught: ${x}`);
+assert.equal(cleanPhrase("eres una puta"), "");
+assert.equal(cleanName("  Ana  "), "Ana");
+assert.equal(cleanName("Puta", "x"), "x");
+assert.equal(cleanName({}, "x"), "x");
+console.log("words ok");

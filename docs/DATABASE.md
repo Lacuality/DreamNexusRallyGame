@@ -31,6 +31,22 @@ player code. The table can't be read or listed; `save_profile`, `load_profile` a
 the code, and only its hash is stored. A lost code can't be recovered. Existing database: run
 `supabase/migrations/20261223150000_player_profiles.sql` once in the SQL Editor.
 
+## Player reports
+
+The flag next to a player saves a report in `reports`. The game can't read that table: look at it in Supabase
+under **Table Editor → reports** (nothing alerts you, so check it now and then). It never says who reported.
+Existing database: run `supabase/migrations/20261223200000_player_reports.sql` once in the SQL Editor.
+
+To remove an offensive name or a cheater, run this with their exact name, then delete the report:
+
+```sql
+delete from leaderboard where player_name = 'NAME';
+delete from player_stats where player_name = 'NAME';
+delete from player_achievements where player_name = 'NAME';
+```
+
+The bad words are in `client/src/lib/game/words.ts`.
+
 ## If online rooms stop working
 
 Supabase pauses free projects after about a week without use. The GitHub job

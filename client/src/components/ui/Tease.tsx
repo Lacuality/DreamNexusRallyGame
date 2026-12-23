@@ -1,8 +1,8 @@
-import { tr } from "@/lib/lang";
 import { useEffect, useRef, useState } from "react";
 import { audioManager } from "@/lib/audio";
 import { avatarOf } from "@/lib/game/garage";
 import { room } from "@/lib/game/net";
+import { shown } from "@/lib/moderation";
 import { TEASES } from "@/lib/game/taunts";
 import { UI } from "./gameUi";
 
@@ -45,8 +45,10 @@ export function TeaseFeed() {
     const add = (id: string, k: number) => {
       const peer = room.peers.get(id);
       if (!peer || !TEASES[k]) return; // ignore strangers and phrases we don't know
+      const look = shown(peer);
+      if (look.blocked) return;
       const key = ++n;
-      setBubbles((b) => [...b.slice(-4), { key, who: peer.name || tr("Amigo", "Friend"), emoji: avatarOf(peer.avatar, peer.driver), mine: id === room.me?.id, k }]);
+      setBubbles((b) => [...b.slice(-4), { key, who: look.name, emoji: avatarOf(look.avatar, peer.driver), mine: id === room.me?.id, k }]);
       audioManager.playClick();
       timers.add(window.setTimeout(() => setBubbles((b) => b.filter((x) => x.key !== key)), 4500));
     };

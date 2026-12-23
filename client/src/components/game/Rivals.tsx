@@ -17,6 +17,7 @@ import { shoveLat } from "@/lib/game/physics";
 import { burst } from "@/lib/game/fx";
 import { racingLine, rampLat } from "@/lib/game/laps";
 import { useProfile } from "@/lib/stores/useProfile";
+import { shown } from "@/lib/moderation";
 
 const tmpV = { x: 0, y: 0, z: 0 };
 /** Rough kart mass (relative): what wins a shoving match. */
@@ -94,7 +95,7 @@ export function Rivals() {
           const peer = room.peers.get(m.id);
           r = {
             id: m.id,
-            name: peer?.name || tr("Amigo", "Friend"),
+            name: peer ? shown(peer).name : tr("Amigo", "Friend"),
             car: peer?.car || "rally7",
             driver: peer?.driver || "pixel",
             paint: peer?.paint || "dn",
