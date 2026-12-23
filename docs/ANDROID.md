@@ -28,8 +28,9 @@ The version comes from `package.json`: raise it before every upload to Google.
 - [x] Full screen confirmed on a real phone (23 December, 2.3.0)
 - [ ] Still to try on a real phone: back,
       sharing, music stopping when you leave the app, online room
-- [ ] Decide the app ID before the first upload: `digital.dreamnexus.rally`. It can never change afterwards
-- [ ] Signing key: make one and keep a backup outside this computer. Then `npm run android release`
+- [x] App ID: `dreamnexus.rally`. It can never change after the first upload
+- [x] Signing key: in `Documents\Dream Nexus Rally - secret key` on the build computer, never in git. `npm run android release` uses it
+- [ ] Keep a backup of that folder outside this computer
 
 ## 3. Rules to be ready for
 - [x] Privacy page written: `client/public/privacy.html`, linked from Credits. Online since v2.4.0

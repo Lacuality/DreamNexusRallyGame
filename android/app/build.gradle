@@ -4,11 +4,17 @@ apply plugin: 'com.android.application'
 def gameVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
 def parts = gameVersion.tokenize('.')*.toInteger()
 
+// the secret key lives outside this public project, see docs/ANDROID.md
+def keyDir = new File(System.getProperty('user.home'), 'Documents/Dream Nexus Rally - secret key')
+def keyFile = new File(keyDir, 'key.properties')
+def key = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { key.load(it) }
+
 android {
     namespace = "digital.dreamnexus.rally"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "digital.dreamnexus.rally"
+        applicationId "dreamnexus.rally"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode parts[0] * 10000 + parts[1] * 100 + parts[2]
@@ -20,8 +26,17 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (keyFile.exists()) release {
+            storeFile new File(keyDir, key.storeFile)
+            storePassword key.password
+            keyAlias key.keyAlias
+            keyPassword key.password
+        }
+    }
     buildTypes {
         release {
+            signingConfig signingConfigs.findByName('release')
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
