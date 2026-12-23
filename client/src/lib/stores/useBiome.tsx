@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { biomeAt, type BiomeType } from "@/lib/track";
+import { mood } from "@/lib/game/laps";
 
 export type { BiomeType };
 
@@ -209,7 +210,30 @@ export const useBiome = create<BiomeState>((set, get) => ({
 }));
 
 /** Blended config for the current moment of a biome transition. */
+/** The region's colours with the race's weather and sunset painted over them. */
 export function blendedBiome(): BiomeConfig {
+  const b = regionColors();
+  // Comuna 13 is night already
+  const dusk = Math.round((useBiome.getState().currentBiome === "comuna_13" ? 0 : mood.dusk) * 50) / 50;
+  const rain = Math.round(mood.rain * 50) / 50;
+  if (!dusk && !rain) return b;
+  if (moodCache && moodCache.b === b && moodCache.dusk === dusk && moodCache.rain === rain) return moodCache.out;
+  const c = (from: string, wet: string, sunset: string) => lerpColor(lerpColor(from, wet, rain * 0.95), sunset, dusk * 0.85);
+  const out = {
+    ...b,
+    skyTop: c(b.skyTop, "#56687c", "#2a1a5e"),
+    skyHorizon: c(b.skyHorizon, "#a3b4c2", "#ff7f4d"),
+    fogColor: c(b.fogColor, "#a3b4c2", "#b5597a"),
+    sunColor: c(b.sunColor, "#cfdcec", "#ff9a5e"),
+    sunIntensity: b.sunIntensity * (1 - rain * 0.5) * (1 - dusk * 0.35),
+    ambientIntensity: b.ambientIntensity * (1 - dusk * 0.2),
+  };
+  moodCache = { b, dusk, rain, out };
+  return out;
+}
+let moodCache: { b: BiomeConfig; dusk: number; rain: number; out: BiomeConfig } | null = null;
+
+function regionColors(): BiomeConfig {
   const s = useBiome.getState();
   const cur = BIOME_CONFIGS[s.currentBiome];
   const prev = s.previousBiome ? BIOME_CONFIGS[s.previousBiome] : null;

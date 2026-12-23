@@ -3,19 +3,20 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { burst, FX } from "@/lib/game/fx";
 import { placeOnTrack, groundHeight } from "@/lib/game/physics";
-import { run, multiplierFor, MAX_HEARTS, NITRO_DURATION, INVULNERABLE_TIME, speedGear, loseCoins, untouchable } from "@/lib/game/run";
+import { run, multiplierFor, MAX_HEARTS, NITRO_DURATION, INVULNERABLE_TIME, speedGear, loseCoins, untouchable, gainFlow, earnBoost } from "@/lib/game/run";
 import { taunt } from "@/lib/game/taunts";
 import { driverById } from "@/lib/game/garage";
-import { input, steerInput, touch } from "@/lib/input";
+import { input, steerInput, touch, pollGamepad } from "@/lib/input";
 import { toWorld, headingAt, frameAt, bendAhead, roadCurvature, roadHalf, lanes, hash, biomeAt, lapLength, isCircuit, roadY, roadVerticalCurve, roadPitch } from "@/lib/track";
 
 const tmpV = { x: 0, y: 0, z: 0 };
 import { ModelPool, animalFor, worldTime, crowdHype, OBSTACLE_SIZE, type ObstacleKind, type PickupKind, makeArch, makeFinishLine } from "@/lib/game/models";
 import { useRally, goalProgress } from "@/lib/stores/useRally";
-import { car, session, classSpeed, sessionCircuit } from "@/lib/game/session";
+import { car, session, classSpeed, sessionCircuit, isBattle } from "@/lib/game/session";
 import { circuitById } from "@/lib/game/circuits";
 import { chapterById } from "@/lib/game/story";
-import { race, playerPosition } from "@/lib/game/race";
+import { race, playerPosition, NEXT_CUT } from "@/lib/game/race";
+import { EVENT_INFO, type LapEvent } from "@/lib/game/laps";
 import { recordGhost } from "@/lib/game/ghost";
 import { currentTerrain } from "@/lib/game/terrain";
 import { room, myId } from "@/lib/game/net";
@@ -103,7 +104,9 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
   const lastCount = useRef(4);
   const arches = useRef<THREE.Object3D[]>([]);
   const netTimer = useRef(0);
-  const lapItems = useMemo(() => circuitLayout(), []);
+  const lapItems = useMemo(() => Array.from({ length: race.active ? race.laps : 1 }, (_, i) => circuitLayout(race.events[i] ?? "none")), []);
+  const lastHits = useRef(0);
+  const superReady = useRef(false);
   if (typeof window !== "undefined") (window as any).__layout = lapItems; // debug
   const circuitNext = useRef({ lap: 0, idx: 0 });
 
@@ -321,6 +324,50 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     return p;
   };
 
+  /** A boost earned by driving well: feeds the super meter, and boosts in a row chain into more speed. */
+  const turbo = (seconds: number, flow: number) => {
+    const n = earnBoost(seconds);
+    gainFlow(flow * (1 + (n - 1) * 0.15));
+    if (n > 1) audioManager.playCombo(n); // the HUD shows the chain
+  };
+
+  const announceLap = () => {
+    const gs = rally.getState();
+    const label = race.lap === race.laps - 1 ? "🏁 ¡ÚLTIMA VUELTA!" : `VUELTA ${race.lap + 1}`;
+    const ev = race.events[race.lap];
+    if (ev && ev !== "none") gs.showBanner(EVENT_INFO[ev].title, EVENT_INFO[ev].hint, label);
+    else gs.popup(label, COLORS.gold, true);
+  };
+
+  /** Elimination: whoever is last when the clock runs out is gone. Returns true when the race is over. */
+  const cutLast = () => {
+    const gs = rally.getState();
+    race.cut = NEXT_CUT;
+    if (playerPosition(run.z, null) > race.racers.length) {
+      run.flash = 1;
+      audioManager.playCrash();
+      gs.syncHud();
+      gs.gameOver();
+      return true;
+    }
+    const last = race.racers.reduce((a, b) => (b.z < a.z ? b : a));
+    race.racers = race.racers.filter((r) => r !== last);
+    race.out.push(last);
+    toWorld(last.z, last.lat, 1, tmpV);
+    burst(tmpV.x, tmpV.y, tmpV.z, FX.hit, 30, 10, 9);
+    audioManager.playBoom();
+    gainFlow(0.1);
+    const line = taunt(last.name, "ouch");
+    gs.popup(`❌ ${driverById(last.driver).emoji} ${last.name} eliminado${line ? ` «${line}»` : ""}`, COLORS.red, true);
+    if (race.racers.length) return false;
+    race.finishedAt = run.time;
+    run.finishing = 1.4;
+    run.timeScale = 0.3;
+    audioManager.playCrowd("roar");
+    gs.popup("👑 ¡ÚLTIMO EN PIE!", COLORS.gold, true);
+    return false;
+  };
+
   const hurt = () => {
     if (run.invulnerable > 0) return;
     if (run.shield) {
@@ -370,6 +417,11 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
 
   /* ---------------- main loop ---------------- */
   useFrame((state, delta) => {
+    if (pollGamepad()) {
+      const gs = rally.getState();
+      if (gs.phase === "paused") gs.resume();
+      else gs.pause();
+    }
     const phase = rally.getState().phase;
     // slow-motion photo finish: everything in the race runs at run.timeScale
     // freeze-frame on big hits: a few hundredths of a second where everything nearly stops
@@ -405,7 +457,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
           if (race.active) audioManager.playCrowd("roar");
           const held = holdStart.current >= 0 ? countdownTimer.current - holdStart.current : -1;
           if (held >= 0 && held < 0.55 && race.active) {
-            run.nitroTime = Math.max(run.nitroTime, 1.4);
+            turbo(1.4, 0.12);
             run.speed = Math.max(run.speed, 12);
             fxCar(FX.nitro, 24, 8, 3);
             audioManager.playNitro();
@@ -464,7 +516,8 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         audioManager.playClick();
       }
       // the turbo only charges while you are steering into the bend
-      run.drift += dt * Math.max(0.001, run.steer * run.driftDir);
+      // (faster on a wet road)
+      run.drift += dt * Math.max(0.001, run.steer * run.driftDir) * (race.events[race.lap] === "lluvia" ? 1.45 : 1);
       const stage = run.drift > 1.6 ? 2 : run.drift > 0.8 ? 1 : 0;
       driftSpark.current -= dt;
       if (driftSpark.current <= 0) {
@@ -480,7 +533,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       if (run.drift > 0.45 && run.spin <= 0 && !braking && !run.offroad) {
         // out of the bend = mini-turbo, bigger the longer you held it
         const stage = run.drift > 1.6 ? 2 : run.drift > 0.8 ? 1 : 0;
-        run.nitroTime = Math.max(run.nitroTime, [0.7, 1.1, 1.7][stage]);
+        turbo([0.7, 1.1, 1.7][stage], [0.05, 0.09, 0.15][stage]);
         run.driftBoosts++;
         run.shake = Math.max(run.shake, 0.25);
         audioManager.playNitro();
@@ -502,7 +555,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       audioManager.playJump();
       fxCar(FX.nitro, 10, 5, 4);
     } else if (wantNitro && run.nitro >= 1 && run.nitroTime <= 0 && !run.airborne) {
-      run.nitroTime = NITRO_DURATION * car.nitroTime;
+      turbo(NITRO_DURATION * car.nitroTime, 0);
       run.nitro = 0;
       run.nitroUses++;
       run.shake = 0.5;
@@ -523,7 +576,11 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     if (run.trick > 0) run.trick -= dt;
     if (run.nitroTime > 0) {
       run.nitroTime -= dt;
-      target = top + 40 / 3.6;
+      target = top + 40 / 3.6 + Math.max(0, run.chain - 1) * 1.4;
+      run.chainTime = 1.6;
+    } else if (run.chainTime > 0) {
+      run.chainTime -= dt;
+      if (run.chainTime <= 0) run.chain = 0;
     }
     if (run.slowTime > 0) {
       run.slowTime -= dt;
@@ -599,7 +656,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       run.yaw = 0;
       run.lat += (0 - run.lat) * Math.min(1, dt * 2.5);
       run.speed += (top * 1.32 - run.speed) * Math.min(1, dt * 4);
-    } else if (run.airborne) {
+    } else if (run.airborne && run.glide <= 0) {
       // in the air you can only twist the kart a little; it keeps flying where it was going
       run.rel += (run.steer * 1.1 - roadTurn * 0.4) * dt;
       run.vdir -= roadTurn * 0.4 * dt;
@@ -679,7 +736,14 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       // in the air the road keeps curving away under you
       if (run.airborne) run.vy -= run.speed * run.speed * vcurve * dt;
     }
-    if (run.airborne) {
+    if (run.glide > 0) {
+      // Vuelo del Cóndor: hang in the air above everybody, steering as usual
+      run.glide -= dt;
+      run.airborne = true;
+      run.vy = 0;
+      run.y += (4.2 - run.y) * Math.min(1, dt * 5);
+      run.airTime += dt;
+    } else if (run.airborne) {
       run.vy -= 24 * dt;
       run.y += run.vy * dt;
       run.airTime += dt;
@@ -690,7 +754,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         run.shake = Math.max(run.shake, 0.35);
         if (run.tricked) {
           run.tricked = false;
-          run.nitroTime = Math.max(run.nitroTime, 1.1);
+          turbo(1.1, 0.13);
           audioManager.playNitro();
           fxCar(FX.nitro, 18, 8, 3);
           rally.getState().popup("🤸 ¡PIRUETA! TURBO", COLORS.orange, true);
@@ -774,7 +838,13 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         }
         audioManager.playMilestone();
         if (race.lap === race.laps - 1) audioManager.setMusicRate(1.12);
-        rally.getState().popup(race.lap === race.laps - 1 ? "🏁 ¡ÚLTIMA VUELTA!" : `VUELTA ${race.lap + 1}/${race.laps}`, COLORS.gold, true);
+        announceLap();
+      }
+      if (race.knockout && race.finishedAt === null) {
+        const before = Math.ceil(race.cut);
+        race.cut -= dt;
+        if (race.cut <= 3 && Math.ceil(race.cut) !== before && race.cut > 0) audioManager.playCountdown(false);
+        if (race.cut <= 0 && cutLast()) return;
       }
       if (run.finishing > 0) {
         run.finishing -= dt / run.timeScale;
@@ -794,7 +864,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         }
         if (run.draft >= 1) {
           run.draft = 0;
-          run.nitroTime = Math.max(run.nitroTime, 1.2);
+          turbo(1.2, 0.09);
           run.shake = Math.max(run.shake, 0.25);
           audioManager.playNitro();
           rally.getState().popup("💨 ¡REBUFO!", COLORS.cyan, true);
@@ -808,6 +878,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
             const passed = race.racers.filter((r) => r.z < run.z && r.z > run.z - 12).sort((a, b) => b.z - a.z)[0];
             rally.getState().popup(passed ? `⬆️ ¡Pasaste a ${passed.name}!` : `⬆️ ${pos}º`, COLORS.gold);
             run.cheer = 1.1;
+            gainFlow(0.06);
             if (pos === 1) audioManager.playMilestone();
           } else {
             const by = race.racers.filter((r) => r.z > run.z && r.z < run.z + 12).sort((a, b) => a.z - b.z)[0];
@@ -818,6 +889,16 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         }
         run.lastPos = pos;
       }
+      if (run.hitsLanded > lastHits.current) gainFlow(0.15 * (run.hitsLanded - lastHits.current));
+      lastHits.current = run.hitsLanded;
+      const ready = isBattle() && run.flow >= 1;
+      if (ready && !superReady.current) {
+        audioManager.playNitroReady();
+        if (navigator.vibrate) navigator.vibrate(40);
+        const p = driverById(useProfile.getState().driver).power;
+        rally.getState().popup(`${p.emoji} ¡SÚPER LISTO!`, "#ff7ad9", true);
+      }
+      superReady.current = ready;
       netTimer.current += dt;
       if (session.mode === "online" && netTimer.current > 0.1) {
         netTimer.current = 0;
@@ -876,6 +957,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         if (Math.abs(dzE) < 1.9 * car.pickupRange && dLat < 1.6 * car.pickupRange && heightOk) collect(e);
         continue;
       }
+      if (e.h > 1.5) continue; // still falling out of the sky
       const [hw, hl] = OBSTACLE_SIZE[e.kind as ObstacleKind];
       if (Math.abs(dzE) < CAR_HALF_L + hl && dLat < CAR_HALF_W + hw) {
         if (e.kind === "hueco") {
@@ -926,7 +1008,8 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
             run.y = 0.05;
             run.jumps++;
             audioManager.playJump();
-            rally.getState().popup("JUMP!", COLORS.cyan);
+            if (circ) run.vy += 3; // mega ramp
+            rally.getState().popup(circ ? "🚀 ¡NITRO = PIRUETA!" : "JUMP!", COLORS.cyan, circ);
           }
           e.done = true;
           continue;
@@ -935,6 +1018,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
           if (!run.airborne) {
             run.speed = Math.min(run.speed + 9, top + 12);
             run.nitro = Math.min(1, run.nitro + 0.15 * car.nitroFill);
+            if (run.chain > 0) run.chainTime = 1.6; // a pad keeps the chain alive
             run.boosts++;
             run.shake = Math.max(run.shake, 0.25);
             audioManager.playNitroReady();
@@ -998,7 +1082,8 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     const n = circuitNext.current;
     for (let guard = 0; guard < 50; guard++) {
       if (n.lap >= race.laps) return;
-      const item = lapItems[n.idx];
+      const items = lapItems[n.lap];
+      const item = items[n.idx];
       const z = n.lap * L + item.off;
       if (z > run.z + 210) return;
       if (item.kind === "jars") for (let i = 0; i < 5; i++) add("jar", z + i * 4, item.lat);
@@ -1010,6 +1095,14 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         for (const lat of lanes()) add("ramp", z, lat);
         for (const lat of lanes()) add("boost", z - 24, lat);
         for (let i = 0; i < 7; i++) add("jar", z + 10 + i * 5, 0, 2.2 + Math.sin((i / 6) * Math.PI) * 2.4);
+      } else if (item.kind === "slide") {
+        // rockslide: two lanes blocked, the open one has a boost
+        for (const lat of lanes()) {
+          if (lat === item.lat) add("boost", z, lat);
+          else add("rock", z, lat, 16);
+        }
+      } else if (item.kind === "jarWall") {
+        for (const lat of lanes()) for (let i = 0; i < 3; i++) add("jar", z + i * 4, lat);
       } else if (item.kind === "boostLine") {
         for (const lat of lanes()) add("boost", z, lat);
       } else if (item.kind === "chicane") {
@@ -1020,7 +1113,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         if (hash(z) > 0.5) add("animal", z + 9, -item.lat);
       } else add(item.kind as Entity["kind"], z, item.lat);
       n.idx++;
-      if (n.idx >= lapItems.length) {
+      if (n.idx >= items.length) {
         n.idx = 0;
         n.lap++;
       }
@@ -1159,6 +1252,15 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         o.rotation.x += e.spin * dt;
         o.rotation.z += e.spin * 0.7 * dt;
         if (e.fly <= 0) o.visible = false;
+      } else if (!e.pickup && !e.done && e.h > 0 && e.z - run.z < 125) {
+        e.vy -= 34 * dt;
+        e.h = Math.max(0, e.h + e.vy * dt);
+        if (e.h === 0) {
+          toWorld(e.z, e.lat, 0.3, tmpV);
+          burst(tmpV.x, tmpV.y, tmpV.z, ["#c9a46a", "#8b6b3e", "#e6d2a8"], 14, 7, 5, 0.25);
+          run.shake = Math.max(run.shake, 0.35);
+          audioManager.playLand();
+        }
       }
       if (e.kind === "limpiavidrios" && !e.done) {
         const sq = o.getObjectByName("squeegee");
@@ -1237,8 +1339,8 @@ function setPieceAt(off: number) {
   return null;
 }
 
-/** The same jars + boost pads every lap (deterministic, so online races match). */
-function circuitLayout() {
+/** Jars, pads and hazards for a lap with this event (deterministic, so online races match). */
+function circuitLayout(event: LapEvent) {
   if (!isCircuit()) return [{ off: 0, kind: "jars", lat: 0 }];
   const L = lapLength();
   const items: { off: number; kind: string; lat: number }[] = [];
@@ -1256,9 +1358,25 @@ function circuitLayout() {
     }
     void frac;
     const clear = off < 230; // the grid and the first sprint stay clean
-    items.push({ off, kind: r < 0.26 ? "boost" : r < 0.32 ? "nitro" : r < 0.6 ? (clear ? "jars" : hash(i * 7.9) < 0.4 ? "animal" : hazard) : "jars", lat });
+    if (event === "salto" && race.jumps.some((j) => off > j - 60 && off < j + 100)) {
+      i++;
+      continue; // clear run-up and landing for the mega ramp
+    }
+    if (event === "derrumbe" && !clear && i % 3 === 1) {
+      items.push({ off, kind: "slide", lat });
+      i++;
+      continue;
+    }
+    if (event === "fiesta" && r >= 0.32) {
+      items.push({ off, kind: "jarWall", lat });
+      i++;
+      continue;
+    }
+    if (event === "lluvia" && r >= 0.6 && !clear) items.push({ off: off + 18, kind: "puddle", lat: lanes()[i % 3] });
+    items.push({ off, kind: event === "fiesta" && r < 0.26 ? "boostLine" : r < 0.26 ? "boost" : r < 0.32 ? "nitro" : r < 0.6 ? (clear ? "jars" : hash(i * 7.9) < 0.4 ? "animal" : hazard) : "jars", lat });
     i++;
   }
+  if (event === "salto") for (const off of race.jumps) items.push({ off, kind: "bigJump", lat: 0 });
   for (const sp of circuitDef()?.setPieces ?? []) {
     const start = Math.round(sp.at * L);
     if (sp.kind === "boostStrip") for (let k = 0; k < sp.length; k += 12) items.push({ off: start + k, kind: "boostLine", lat: 0 });

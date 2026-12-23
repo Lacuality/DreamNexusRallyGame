@@ -46,17 +46,18 @@ export interface Driver {
   species: string;
   emoji: string;
   perk: string;
+  power: { emoji: string; name: string; hint: string }; // the super move, see superMove() in Battle.tsx
   unlock: Unlock | null; // null = available from the start
 }
 
 export const DRIVERS: Driver[] = [
-  { id: "pixel", name: "Pixel", species: "Bunny", emoji: "🐰", perk: "All-rounder. The original Dream Nexus racer.", unlock: null },
+  { id: "pixel", name: "Pixel", species: "Bunny", emoji: "🐰", perk: "All-rounder. The original Dream Nexus racer.", power: { emoji: "🌀", name: "Salto de Pixel", hint: "Te teletransportas 45 m adelante" }, unlock: null },
   {
     id: "chiguiro",
     name: "Chigüi",
     species: "Capybara (chigüiro)",
     emoji: "🦫",
-    perk: "Tranqui: puddles never slow you down.",
+    perk: "Tranqui: puddles never slow you down.", power: { emoji: "😴", name: "Siesta General", hint: "A todos los de adelante les da sueño" },
     unlock: { label: "Achievement: First Steps — finish 1 race", achievement: "First Steps", test: (p) => p.games >= 1 },
   },
   {
@@ -64,7 +65,7 @@ export const DRIVERS: Driver[] = [
     name: "Tuki",
     species: "Toucan",
     emoji: "🦜",
-    perk: "Big beak: grabs pickups from further away.",
+    perk: "Big beak: grabs pickups from further away.", power: { emoji: "🪶", name: "El Gran Robo", hint: "Le quitas el poder a todos y te armas" },
     unlock: { label: "Achievement: Collector — 20 jars in one run", achievement: "Collector", test: (p) => p.bestRunJars >= 20 },
   },
   {
@@ -72,7 +73,7 @@ export const DRIVERS: Driver[] = [
     name: "Dorada",
     species: "Golden poison frog",
     emoji: "🐸",
-    perk: "Turbo frog: nitro fills 35% faster.",
+    perk: "Turbo frog: nitro fills 35% faster.", power: { emoji: "☠️", name: "Nube Dorada", hint: "Trompo para todo el que esté cerca" },
     unlock: { label: "Achievement: Speed Demon — reach 180 km/h", achievement: "Speed Demon", test: (p) => p.maxSpeed >= 180 },
   },
   {
@@ -80,7 +81,7 @@ export const DRIVERS: Driver[] = [
     name: "Anteojos",
     species: "Spectacled bear",
     emoji: "🐻",
-    perk: "Tough: +1 heart.",
+    perk: "Tough: +1 heart.", power: { emoji: "💪", name: "Abrazo de Oso", hint: "Gigante e invencible por 5 s" },
     unlock: { label: "Achievement: Survivor — 2000 m without crashing", achievement: "Survivor", test: (p) => p.bestCleanDistance >= 2000 },
   },
   {
@@ -88,7 +89,7 @@ export const DRIVERS: Driver[] = [
     name: "Yaguar",
     species: "Jaguar",
     emoji: "🐆",
-    perk: "Fast: +6% top speed.",
+    perk: "Fast: +6% top speed.", power: { emoji: "🔥", name: "Zarpazo", hint: "3,5 s a velocidad máxima" },
     unlock: {
       label: "Achievement: Lost City Explorer — reach 2400 m",
       achievement: "Lost City Explorer",
@@ -100,7 +101,7 @@ export const DRIVERS: Driver[] = [
     name: "Titi",
     species: "Cotton-top tamarin",
     emoji: "🐒",
-    perk: "Party animal: combos last 2 s longer.",
+    perk: "Party animal: combos last 2 s longer.", power: { emoji: "🍌", name: "Lluvia de Bananos", hint: "Seis cáscaras a lo ancho de la pista" },
     unlock: { label: "Achievement: Nitro Master — 10 nitros in one run", achievement: "Nitro Master", test: (p) => p.bestNitroUses >= 10 },
   },
   {
@@ -108,7 +109,7 @@ export const DRIVERS: Driver[] = [
     name: "Kuntur",
     species: "Andean condor",
     emoji: "🦅",
-    perk: "Flyer: jumps go higher and air points double.",
+    perk: "Flyer: jumps go higher and air points double.", power: { emoji: "🪽", name: "Vuelo del Cóndor", hint: "Vuelas por encima de todos" },
     unlock: { label: "Achievement: Marathon Runner — 5000 m in one run", achievement: "Marathon Runner", test: (p) => p.bestDistance >= 5000 },
   },
   {
@@ -116,7 +117,7 @@ export const DRIVERS: Driver[] = [
     name: "NEXI",
     species: "Dream Nexus robot",
     emoji: "🤖",
-    perk: "Glitch shield: every race starts with a shield.",
+    perk: "Glitch shield: every race starts with a shield.", power: { emoji: "💻", name: "Hackeo Total", hint: "Apagas a todos los rivales" },
     unlock: { label: "Finish Story Mode (La Ruta de Pixel)", test: (p) => p.storyComplete },
   },
 ];

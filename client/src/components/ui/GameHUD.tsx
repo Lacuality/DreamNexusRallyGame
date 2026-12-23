@@ -9,6 +9,8 @@ import { IconButton, UI, panelStyle, useAudioSettings, inkText } from "./gameUi"
 import { formatTime, ordinal, race } from "@/lib/game/race";
 import { getTrack, outlinePoint, lapLength, type CircuitShape } from "@/lib/track";
 import { ITEMS } from "../game/Battle";
+import { useProfile } from "@/lib/stores/useProfile";
+import { driverById } from "@/lib/game/garage";
 
 /** Small circuit map: a closed loop shaped by the circuit's curves, with every car on it. */
 function MiniMap({ touch }: { touch: boolean }) {
@@ -81,6 +83,19 @@ export function loopPoint(u: number, shape: CircuitShape): [number, number] {
   return outlinePoint(shape, u);
 }
 
+/** The super meter: your driver's power inside a ring that fills up. */
+export function SuperRing({ size, flow }: { size: number; flow: number }) {
+  const driver = useProfile((s) => s.driver);
+  const ready = flow >= 1;
+  return (
+    <div style={{ width: size, height: size, borderRadius: "50%", padding: size * 0.09, boxSizing: "border-box", border: `4px solid ${UI.ink}`, background: `conic-gradient(#ff4fc3 ${flow * 360}deg, rgba(26,33,68,0.85) 0)`, boxShadow: ready ? "0 0 30px #ff4fc3" : "0 5px 0 rgba(10,12,30,0.5)", animation: ready ? "dnrPulse 0.5s ease-in-out infinite" : "none" }}>
+      <div style={{ width: "100%", height: "100%", borderRadius: "50%", background: ready ? "#ffd6f2" : "#1a2144", display: "flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.42, lineHeight: 1, filter: ready ? "none" : "saturate(0.6)" }}>
+        {driverById(driver).power.emoji}
+      </div>
+    </div>
+  );
+}
+
 interface GameHUDProps {
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
@@ -110,6 +125,7 @@ const SPLATS = [[27, 32, 27, 0.8, -12], [68, 28, 24, 0.9, 18], [52, 60, 31, 0.7,
 export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDProps) {
   const hud = useRally((s) => s.hud);
   const phase = useRally((s) => s.phase);
+  const power = driverById(useProfile((s) => s.driver)).power;
   const countdown = useRally((s) => s.countdown);
   const popups = useRally((s) => s.popups);
   const banner = useRally((s) => s.banner);
@@ -362,9 +378,13 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
             }}
           >
             <div style={{ fontFamily: UI.display, fontSize: touch ? 15 : 20, lineHeight: 1.1, color: hud.lap >= hud.laps ? UI.white : UI.gold }}>
-              {hud.lap >= hud.laps && hud.laps > 1 ? "¡ÚLTIMA VUELTA!" : `VUELTA ${hud.lap}/${hud.laps}`}
+              {hud.lap >= hud.laps && hud.laps > 1 ? "¡ÚLTIMA VUELTA!" : hud.cut >= 0 ? (touch ? "FUERA EN" : "ÚLTIMO = FUERA") : `VUELTA ${hud.lap}/${hud.laps}`}
             </div>
-            <div style={{ fontWeight: 900, fontSize: touch ? 13 : 16, fontVariantNumeric: "tabular-nums" }}>{formatTime(hud.lapTime)}</div>
+            {hud.cut >= 0 ? (
+              <div style={{ fontWeight: 900, fontSize: touch ? 14 : 18, fontVariantNumeric: "tabular-nums", color: hud.cut < 4 || hud.position === hud.racers ? UI.red : UI.white }}>❌ {Math.ceil(hud.cut)} s</div>
+            ) : (
+              <div style={{ fontWeight: 900, fontSize: touch ? 13 : 16, fontVariantNumeric: "tabular-nums" }}>{formatTime(hud.lapTime)}</div>
+            )}
             {hud.ghostGap !== null && (
               <div style={{ fontWeight: 900, fontSize: touch ? 13 : 16, fontVariantNumeric: "tabular-nums", color: hud.ghostGap <= 0 ? UI.green : hud.lap >= hud.laps ? UI.white : UI.red }}>
                 👻 {hud.ghostGap <= 0 ? "−" : "+"}{Math.abs(hud.ghostGap).toFixed(2)}
@@ -434,7 +454,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
         </div>
       )}
       {/* ---- Panela Power / Chiva Express timer ---- */}
-      {hud.powered > 0 && (
+      {hud.powered > 0 && !banner && (
         <div style={{ position: "absolute", left: "50%", top: "24%", transform: "translateX(-50%)", fontFamily: UI.display, fontSize: touch ? 20 : 28, color: UI.gold, textShadow: "0 3px 0 rgba(0,0,0,0.5), 0 0 18px rgba(255,210,63,0.9)", animation: "dnrPulse 0.4s ease-in-out infinite", pointerEvents: "none", whiteSpace: "nowrap" }}>
           🌟 {hud.powered.toFixed(1)}s
         </div>
@@ -469,6 +489,25 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
             {Math.abs(hud.corner) === 3 ? "¡DERRAPA!" : "CURVA"} {Math.round(hud.cornerDist / 10) * 10}m
           </span>
           {hud.corner < 0 && <span>{"▶".repeat(Math.abs(hud.corner))}</span>}
+        </div>
+      )}
+
+      {/* ---- super meter (desktop; touch has its own button) ---- */}
+      {hud.battle && !touch && (
+        <div style={{ position: "absolute", left: 20, bottom: 124, display: "flex", alignItems: "center", gap: 12 }}>
+          <SuperRing size={84} flow={hud.flow} />
+          <div style={{ fontWeight: 900, ...inkText(1.5) }}>
+            <div style={{ fontFamily: UI.display, fontSize: 17, color: hud.flow >= 1 ? "#ff7ad9" : UI.white }}>{hud.flow >= 1 ? "¡SÚPER LISTO!" : "SÚPER"}</div>
+            <div style={{ fontSize: 13 }}>
+              {power.name}
+              {hud.flow >= 1 && <> · <span style={{ background: UI.white, color: UI.ink, borderRadius: 6, padding: "0 6px", textShadow: "none", border: `2px solid ${UI.ink}` }}>F</span></>}
+            </div>
+          </div>
+        </div>
+      )}
+      {hud.chain > 1 && (
+        <div key={hud.chain} style={{ position: "absolute", left: "50%", top: "56%", transform: "translateX(-50%)", fontFamily: UI.display, fontSize: touch ? 18 : 24, color: UI.gold, ...inkText(2), whiteSpace: "nowrap" }}>
+          🔗 ×{hud.chain}
         </div>
       )}
 
@@ -720,7 +759,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
       <div
         style={{
           position: "absolute",
-          top: touch ? "calc(max(12px, env(safe-area-inset-top)) + 140px)" : 66,
+          top: touch ? "calc(max(12px, env(safe-area-inset-top)) + 140px)" : racing ? 146 : 66,
           left: "50%",
           transform: "translateX(-50%)",
           display: "flex",
@@ -731,7 +770,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
       >
         {popups
           .filter((p) => p.big)
-          .slice(-2)
+          .slice(banner ? -1 : -2) // leave room for the banner
           .map((p) => (
             <div
               key={p.id}
@@ -755,18 +794,18 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
           key={banner.id}
           style={{
             position: "absolute",
-            top: "16%",
+            top: racing ? "26%" : "16%",
             left: "50%",
             textAlign: "center",
             animation: "dnrBanner 2.6s ease-out forwards",
             whiteSpace: "nowrap",
           }}
         >
-          <div style={{ fontSize: touch ? 13 : 16, fontWeight: 800, letterSpacing: "0.25em", color: UI.warm }}>NOW ENTERING</div>
-          <div style={{ fontFamily: UI.display, fontSize: touch ? 32 : 52, color: UI.white, textShadow: "0 4px 0 rgba(0,0,0,0.45)" }}>
+          <div style={{ fontSize: touch ? 13 : 16, fontWeight: 800, letterSpacing: "0.25em", color: UI.gold, ...inkText(1.5) }}>{banner.kicker ?? "NOW ENTERING"}</div>
+          <div style={{ fontFamily: UI.display, fontSize: touch ? 32 : 52, color: UI.white, ...inkText(3) }}>
             {banner.title}
           </div>
-          {banner.subtitle && <div style={{ fontWeight: 800, fontSize: touch ? 14 : 18, color: UI.cyanBright }}>{banner.subtitle}</div>}
+          {banner.subtitle && <div style={{ fontWeight: 800, fontSize: touch ? 15 : 20, color: UI.cyanBright, ...inkText(1.5) }}>{banner.subtitle}</div>}
         </div>
       )}
 

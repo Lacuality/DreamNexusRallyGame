@@ -27,7 +27,7 @@ interface TitleScreenImmersiveProps {
   isFullscreenSupported: boolean;
 }
 
-type Screen = "credits" | "home" | "garage" | "map" | "story" | "circuits" | "gp" | "timetrial" | "online" | "achievements" | "leaderboard";
+type Screen = "credits" | "home" | "garage" | "map" | "story" | "circuits" | "knockout" | "gp" | "timetrial" | "online" | "achievements" | "leaderboard";
 
 /** Phone in landscape (short) or portrait (narrow)? Updates on rotate/resize. */
 function useViewport() {
@@ -235,6 +235,7 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
   const MENU: MenuItem[] = [
     { id: "gp", title: "GRAND PRIX", sub: "4 copas · 8 karts · poderes", emoji: "🏆", color: UI.gold, badge: trophyCount ? `🏆 ${trophyCount}` : undefined, info: ["Cuatro copas por Colombia contra 7 rivales.", "Puntos 9 · 6 · 3 · 1 por carrera.", "Gana el oro para desbloquear 150cc y karts nuevos."], go: () => open("gp") },
     { id: "circuits", title: "CARRERA", sub: "Una carrera, tu pista, tu cilindraje", emoji: "🏎️", color: UI.cyanBright, info: ["Elige circuito y cilindraje.", "7 rivales, cajas de poderes en la pista.", "Derrapa en las curvas para cargar el turbo."], go: () => open("circuits") },
+    { id: "knockout", title: "ELIMINACIÓN", sub: "El último se va. Queda uno.", emoji: "❌", color: UI.red, info: ["8 karts. Cada 11 segundos el último queda fuera.", "La pista cambia en cada vuelta.", "Maneja con estilo y suelta tu súper."], go: () => open("knockout") },
     { id: "timetrial", title: "CONTRARRELOJ", sub: "Tú contra el reloj", emoji: "⏱️", color: UI.orange, info: ["Sin rivales ni poderes: solo la línea perfecta.", "La curva por dentro es más corta.", "Persigue tu fantasma y reta a tus amigos con un enlace."], go: () => open("timetrial") },
     { id: "online", title: "AMIGOS", sub: "Corre con tus amigos en línea", emoji: "👥", color: UI.pink, info: ["Crea una sala y comparte el código.", "Carreras o Rally Loco con poderes.", "Hasta 8 jugadores."], go: () => open("online") },
     { id: "endless", title: "RALLY INFINITO", sub: highScore > 0 ? `Récord ${highScore.toLocaleString()}` : "Tombos, huecos, fotomultas", emoji: "🚔", color: UI.green, info: ["Una carretera sin fin por toda Colombia.", "Esquiva huecos, el mono de los vidrios y la policía.", "Cada kilómetro, más rápido."], go: startEndless },
@@ -511,6 +512,19 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
             audioManager.unlock();
             const c = circuitById(id);
             start({ mode: "circuit", circuitId: c.id, laps: c.laps, cc });
+          }}
+        />
+      )}
+      {screen === "knockout" && (
+        <CircuitSelect
+          title="❌ Eliminación"
+          intro="8 karts, no finish line. After 18 seconds the last kart is out, then another one every 11 seconds. Be the last one standing."
+          classes
+          onClose={() => setScreen("home")}
+          onRace={(id, cc) => {
+            audioManager.unlock();
+            // it ends on eliminations; nine laps is far more than anyone gets to drive
+            start({ mode: "circuit", circuitId: id, laps: 9, cc, knockout: true });
           }}
         />
       )}

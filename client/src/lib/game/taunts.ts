@@ -57,6 +57,8 @@ export const TIPS = [
   "JARS: each 🍯 makes you faster (max 10). A hit scatters three",
   "ROCKET START: hold accelerate just as the light goes green",
   "Last places get the best items: ⚡ Apagón, 🌟 Panela, 🚌 Chiva Express",
+  "SÚPER: turbos, tricks and overtakes fill the pink ring. Full? Press F (or tap it)",
+  "CADENA: earn a new turbo before the last one ends and they add up",
   "Look behind with B (or ATRÁS) before you drop a banana",
 ];
 

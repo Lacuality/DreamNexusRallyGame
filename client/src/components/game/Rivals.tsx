@@ -77,6 +77,7 @@ export function Rivals() {
         shield: false,
         item: null,
         itemCd: 0,
+        flow: (i * 0.37) % 0.6, // their supers come at different moments
       });
     });
   }, [online]);
@@ -293,7 +294,7 @@ export function Rivals() {
       animateRig(rig, pose, t, dt);
       rig.root.rotation.y += rig.anim.drift * 0.32;
       // struck by an apagón: tiny for a while
-      const size = (r.tiny ?? 0) > 0 ? 0.55 : 1;
+      const size = (r.tiny ?? 0) > 0 ? 0.55 : (r.giant ?? 0) > 0 ? 1.7 : 1;
       if (Math.abs(rig.root.scale.x - size) > 0.005) rig.root.scale.setScalar(THREE.MathUtils.lerp(rig.root.scale.x, size, Math.min(1, dt * 9)));
       rig.flames.visible = pose.nitro;
       // fade remote cars that stopped sending
@@ -321,8 +322,8 @@ export function Rivals() {
     // rivals carry real speed through corners now (they 'drift' too): ~1.35x the plain cornering speed
     const corner = Math.min(1, (Math.sqrt(56 / Math.max(1e-5, Math.abs(bendAhead(r.z, 0, look)))) * (1 + (r.skill - 1) * 2)) / base);
     const diff = r.z - run.z;
-    // rubber band: a leader far ahead eases off so you can catch up; a chaser gets a bit extra
-    const band = diff > 90 ? 0.9 : diff > 40 ? 0.96 : diff < -120 ? 1.14 : diff < -60 ? 1.09 : diff < -20 ? 1.04 : 1;
+    // rubber band: the further from you, the more they ease off or push, so the pack stays in the fight
+    const band = THREE.MathUtils.clamp(1 - diff * (diff > 0 ? 0.0012 : 0.0018), 0.88, 1.32);
     if (r.nitro > 0) r.nitro -= dt;
     else if (r.z > race.length * 0.15 && Math.random() < dt * 0.04) r.nitro = 1.6;
     if (r.spin > 0) r.spin -= dt;
@@ -333,7 +334,14 @@ export function Rivals() {
     const target = base * corner * band * ((r.star ?? 0) > 0 ? 1.28 : r.nitro > 0 ? 1.18 : 1) * hurt;
     r.speed += (target - r.speed) * Math.min(1, dt * (target < r.speed ? 2.2 : 1.2 * c.accel));
     // the inside of a bend is shorter for them too
+    const zBefore = r.z % race.length;
     r.z += (r.speed * dt) / Math.max(0.35, 1 - roadCurvature(r.z) * r.lat);
+    // they take the mega ramps too
+    if (race.events[Math.floor(r.z / race.length)] === "salto" && race.jumps.some((j) => zBefore < j && r.z % race.length >= j)) {
+      r.y = 0.05;
+      r.vy = 13;
+    }
+    if ((r.giant ?? 0) > 0) r.giant! -= dt;
     // hills slow them too, and crests throw them in the air like you
     if (isCircuit()) {
       const vcurve = roadVerticalCurve(r.z);

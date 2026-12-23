@@ -94,6 +94,13 @@ export interface RunState {
   driftDir: number;
   driftBoosts: number;
 
+  // driving with style
+  flow: number; // super meter 0..1: turbos, tricks, slipstream, overtakes and hits fill it
+  chain: number; // boosts linked one after another (0..5): each link is a bit more speed
+  chainTime: number; // seconds left to link the next one
+  glide: number; // seconds of flying left (Vuelo del Cóndor)
+  giant: number; // seconds left as a giant (Abrazo de Oso)
+
   // Rally Loco (items)
   spin: number;
   item: string | null;
@@ -178,6 +185,11 @@ export function freshRun(): RunState {
     drift: 0,
     driftDir: 0,
     driftBoosts: 0,
+    flow: 0,
+    chain: 0,
+    chainTime: 0,
+    glide: 0,
+    giant: 0,
     spin: 0,
     item: null,
     hitsLanded: 0,
@@ -205,9 +217,21 @@ export function loseCoins() {
   return lost;
 }
 
-/** Untouchable right now (Panela Power or Chiva Express)? */
+/** Untouchable right now (Panela Power, Chiva Express or flying)? */
 export function untouchable() {
-  return run.star > 0 || run.bullet > 0;
+  return run.star > 0 || run.bullet > 0 || run.glide > 0;
+}
+
+/** Good driving fills the super meter. */
+export function gainFlow(n: number) {
+  run.flow = Math.min(1, run.flow + n);
+}
+
+/** A boost you earned. Earn the next one before the last wears off and they chain. Returns the chain length. */
+export function earnBoost(seconds: number) {
+  run.chain = run.nitroTime > 0 || run.chainTime > 0 ? Math.min(5, run.chain + 1) : 1;
+  run.nitroTime = Math.max(run.nitroTime, seconds);
+  return run.chain;
 }
 
 // shared live state: a hot patch would leave two copies running, so reload instead

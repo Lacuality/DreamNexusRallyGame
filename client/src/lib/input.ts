@@ -12,6 +12,9 @@ export const input = {
   item: false,
   itemQueued: false,
   touchItem: false,
+  super: false,
+  superQueued: false,
+  touchSuper: false,
   lookBack: false,
   touchLook: false,
   // touch
@@ -34,6 +37,8 @@ const KEYMAP: Record<string, keyof typeof input> = {
   Space: "nitro",
   KeyE: "item",
   KeyQ: "item",
+  KeyF: "super",
+  KeyR: "super",
   KeyB: "lookBack",
   KeyV: "lookBack",
   KeyC: "lookBack",
@@ -50,6 +55,7 @@ export function installKeyboard() {
       (input as any)[k] = true;
       if (k === "nitro") input.nitroQueued = true;
       if (k === "item") input.itemQueued = true;
+      if (k === "super") input.superQueued = true;
       // stop arrows/space from scrolling or pressing focused buttons
       if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
     }
@@ -64,8 +70,34 @@ export function installKeyboard() {
   });
 }
 
+/** Gamepad, standard layout: A / RT go, B / LT brake, X nitro, LB / RB item, Y super, right stick click looks back. */
+const PAD: [number, "up" | "down" | "nitro" | "item" | "super" | "lookBack" | "left" | "right"][] = [
+  [0, "up"], [7, "up"], [1, "down"], [6, "down"], [2, "nitro"], [4, "item"], [5, "item"], [3, "super"], [11, "lookBack"], [14, "left"], [15, "right"],
+];
+const padHeld: Record<string, boolean> = {};
+let padSteer = 0;
+
+/** Read the gamepad once per frame. Returns true on the frame START is pressed. */
+export function pollGamepad() {
+  const p = navigator.getGamepads?.().find((g) => g && g.mapping === "standard");
+  padSteer = p && Math.abs(p.axes[0]) > 0.15 ? -p.axes[0] : 0;
+  const now: Record<string, boolean> = { start: !!p?.buttons[9]?.pressed };
+  for (const [b, k] of PAD) now[k] = now[k] || !!p?.buttons[b]?.pressed;
+  const start = now.start && !padHeld.start;
+  for (const k in now) {
+    if (now[k] === !!padHeld[k]) continue; // only changes, so the keyboard keeps working
+    padHeld[k] = now[k];
+    if (k === "start") continue;
+    input[k as keyof typeof input] = now[k];
+    if (!now[k]) continue;
+    touch.active = false;
+    if (k === "nitro" || k === "item" || k === "super") input[`${k}Queued`] = true;
+  }
+  return start;
+}
+
 export function steerInput() {
-  return (input.left ? 1 : 0) - (input.right ? 1 : 0) || touch.steer;
+  return (input.left ? 1 : 0) - (input.right ? 1 : 0) || padSteer || touch.steer;
 }
 
 export function isTouchDevice() {

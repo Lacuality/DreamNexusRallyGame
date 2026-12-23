@@ -1,3 +1,5 @@
+import type { LapEvent } from "./laps";
+
 /**
  * Circuit race state: laps, lap times and the other cars (AI rivals or
  * friends online). The player's own car is `run` (see run.ts).
@@ -31,6 +33,8 @@ export interface Racer {
   splat?: number; // seconds left blinded by an arepa (weaving about)
   cheer?: number; // seconds of celebrating left
   throwT?: number; // seconds left of the throwing gesture
+  flow?: number; // AI: super meter 0..1
+  giant?: number; // seconds left as a giant
   star?: number; // seconds of Panela Power / Chiva Express left (untouchable and fast)
 }
 
@@ -43,7 +47,15 @@ export const race = {
   lapTimes: [] as number[],
   racers: [] as Racer[],
   finishedAt: null as number | null,
+  events: [] as LapEvent[], // what each lap brings (empty in time trials)
+  jumps: [] as number[], // where the mega ramps stand along the lap (m)
+  knockout: false, // elimination: whoever is last when `cut` runs out is gone
+  cut: 0,
+  out: [] as Racer[], // eliminated, first one first
 };
+
+export const FIRST_CUT = 18; // seconds
+export const NEXT_CUT = 11;
 
 export function resetRace(laps: number, length: number) {
   race.active = true;
@@ -54,6 +66,11 @@ export function resetRace(laps: number, length: number) {
   race.lapTimes = [];
   race.racers = [];
   race.finishedAt = null;
+  race.events = [];
+  race.jumps = [];
+  race.knockout = false;
+  race.cut = FIRST_CUT;
+  race.out = [];
 }
 
 export function endRaceState() {
@@ -82,6 +99,12 @@ export interface Standing {
 
 /** Final order. Cars still racing get a projected time. */
 export function standings(playerName: string, playerDriver: string, playerTime: number, now: number, playerFinished = true): Standing[] {
+  if (race.knockout) {
+    // no finish line: survivors by distance, then the eliminated, last one out first
+    const row = (r: Racer): Standing => ({ id: r.id, name: r.name, time: null, isPlayer: false, driver: r.driver });
+    const me: Standing = { id: "me", name: playerName || "You", time: playerFinished ? playerTime : null, isPlayer: true, driver: playerDriver };
+    return [...[...race.racers].sort((a, b) => b.z - a.z).map(row), me, ...[...race.out].reverse().map(row)];
+  }
   const total = race.laps * race.length;
   const rows: (Standing & { sortKey: number })[] = [
     // a player who didn't finish is classified last, with no time

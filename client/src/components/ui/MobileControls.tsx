@@ -5,8 +5,9 @@ import { useRally } from "@/lib/stores/useRally";
 import { audioManager } from "@/lib/audio";
 import { UI } from "./gameUi";
 import { ITEMS } from "../game/Battle";
+import { SuperRing } from "./GameHUD";
 
-type Key = "touchBrake" | "touchNitro" | "touchItem" | "touchLook";
+type Key = "touchBrake" | "touchNitro" | "touchItem" | "touchSuper" | "touchLook";
 
 /** Big thumb buttons. Pointer events so several fingers work at once. */
 function TouchButton({
@@ -31,6 +32,7 @@ function TouchButton({
     input[k] = v;
     if (v && k === "touchNitro") input.nitroQueued = true;
     if (v && k === "touchItem") input.itemQueued = true;
+    if (v && k === "touchSuper") input.superQueued = true;
     setDown(v);
   };
   useEffect(() => () => {
@@ -128,6 +130,7 @@ export function MobileControls() {
   const battle = useRally((s) => s.hud.battle);
   const item = useRally((s) => s.hud.item);
   const itemCount = useRally((s) => s.hud.itemCount);
+  const flow = useRally((s) => s.hud.flow);
   const nitroActive = useRally((s) => s.hud.nitroActive);
   const [show, setShow] = useState(isTouchDevice());
 
@@ -206,6 +209,10 @@ export function MobileControls() {
         }}
       >
         {battle && (
+          <div style={{ display: "flex", gap: 12 }}>
+          <TouchButton k="touchSuper" size={big * 0.78} label="Super move" color="transparent" border="transparent">
+            <SuperRing size={big * 0.78} flow={flow} />
+          </TouchButton>
           <TouchButton
             k="touchItem"
             size={big * 0.78}
@@ -223,6 +230,7 @@ export function MobileControls() {
               <span style={{ fontFamily: UI.display, fontSize: big * 0.15, opacity: 0.7 }}>ITEM</span>
             )}
           </TouchButton>
+          </div>
         )}
         {/* landscape: brake beside nitro (short screen); portrait: stacked (narrow screen) */}
         <div style={{ display: "flex", flexDirection: window.innerWidth > window.innerHeight ? "row" : "column", alignItems: window.innerWidth > window.innerHeight ? "flex-end" : "center", gap: 12 }}>

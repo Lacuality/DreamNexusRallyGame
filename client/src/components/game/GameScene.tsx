@@ -20,6 +20,7 @@ import { session, isBattle } from "@/lib/game/session";
 import { NitroParticles, DustTrail, ExhaustSmoke } from "./ParticleEffects";
 import { AtmosphericParticles } from "./AtmosphericParticles";
 import { SpeedLines } from "./SpeedLines";
+import { Weather } from "./Weather";
 import { useRally } from "@/lib/stores/useRally";
 import { useSettings } from "@/lib/stores/useSettings";
 import { GameHUD } from "../ui/GameHUD";
@@ -103,6 +104,7 @@ export function GameScene({ isFullscreen = false, onToggleFullscreen }: GameScen
             <Rivals />
             {session.mode === "timetrial" && <GhostCar />}
             {isCircuit() && <StartLine />}
+            {isCircuit() && <Weather />}
             {isBattle() && <Battle />}
             {(session.mode === "endless" || session.mode === "story") && <Police />}
             <RaceSystem carPositionRef={carPositionRef} carSpeedRef={carSpeedRef} />

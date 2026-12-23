@@ -9,7 +9,7 @@ import { CLASS_INFO, type EngineClass } from "./cup";
 /** What kind of race is being played right now. */
 export type Session =
   | { mode: "endless" }
-  | { mode: "circuit"; circuitId: string; laps: number; cc?: EngineClass } // single VS race (items on)
+  | { mode: "circuit"; circuitId: string; laps: number; cc?: EngineClass; knockout?: boolean } // single VS race (items on); knockout = elimination
   | { mode: "gp"; circuitId: string; laps: number; cc: EngineClass; cupId: string; round: number } // Grand Prix round
   | { mode: "timetrial"; circuitId: string; laps: number; rival?: Ghost } // alone, no items; rival = a friend's ghost to beat
   | { mode: "battle"; circuitId: string; laps: number }

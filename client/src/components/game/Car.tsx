@@ -59,7 +59,7 @@ export function Car() {
     }
 
     // shrunk by an apagón
-    const size = run.tiny > 0 ? 0.55 : 1;
+    const size = run.tiny > 0 ? 0.55 : run.giant > 0 ? 1.7 : 1;
     if (Math.abs(rig.root.scale.x - size) > 0.005) rig.root.scale.setScalar(THREE.MathUtils.lerp(rig.root.scale.x, size, Math.min(1, delta * 9)));
     // transformed into a chiva
     const isChiva = !!chiva && run.bullet > 0;

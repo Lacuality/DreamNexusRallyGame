@@ -73,7 +73,7 @@ export function GameOverScreen() {
     const order = summary?.cup?.finished ? summary.cup.table.map((r) => ({ ...r, isPlayer: r.id === "me" })) : rows ?? [];
     const mine = useProfile.getState();
     return order.map((r) => {
-      const look = r.isPlayer ? mine : race.racers.find((x) => x.id === r.id);
+      const look = r.isPlayer ? mine : [...race.racers, ...race.out].find((x) => x.id === r.id);
       return { id: r.id, name: r.name || "Tú", driver: r.driver, car: look?.car ?? "rally7", paint: look?.paint ?? "dn", isPlayer: r.isPlayer };
     });
     // the order is fixed once the ceremony starts
@@ -313,7 +313,7 @@ export function GameOverScreen() {
                   <span style={{ fontFamily: UI.display, color: i === 0 ? UI.gold : UI.white }}>{i + 1}</span>
                   <span style={{ fontSize: 22 }}>{driverById(s.driver).emoji}</span>
                   <span style={{ textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</span>
-                  <span style={{ opacity: 0.85 }}>{s.time !== null ? formatTime(s.time) : "racing…"}</span>
+                  <span style={{ opacity: 0.85 }}>{s.time !== null ? formatTime(s.time) : race.knockout ? "❌" : "racing…"}</span>
                 </div>
               ))}
             </div>

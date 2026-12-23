@@ -18,7 +18,8 @@ import { audioManager } from "@/lib/audio";
 import { room, myId } from "@/lib/game/net";
 import { burst, FX } from "@/lib/game/fx";
 import { cloneModel } from "@/lib/game/assets";
-import { loseCoins, untouchable } from "@/lib/game/run";
+import { loseCoins, untouchable, earnBoost } from "@/lib/game/run";
+import { useProfile } from "@/lib/stores/useProfile";
 import { taunt } from "@/lib/game/taunts";
 import { driverById } from "@/lib/game/garage";
 import { session } from "@/lib/game/session";
@@ -428,8 +429,10 @@ export function Battle() {
         useRally.getState().popup(`¡Le diste a ${r?.name ?? "tu amigo"}!`, COLORS.gold, true);
         return;
       }
-      if (msg.t !== "item" || msg.id === myId || !(msg.item in ITEMS)) return;
+      if (msg.t !== "item" || msg.id === myId) return;
       if (useRally.getState().phase !== "playing") return;
+      if (msg.item === "super") return superMove(msg.id, { z: msg.z, lat: msg.lat });
+      if (!(msg.item in ITEMS)) return;
       const target = msg.target === myId ? "me" : msg.target;
       use(msg.id, msg.item as ItemId, { z: msg.z, lat: msg.lat, speed: msg.speed }, target);
     });
@@ -736,6 +739,117 @@ export function Battle() {
     if (mine && online) room.send({ t: "item", id: myId, item, z: run.z, lat: run.lat, speed: run.speed, target: sentTarget });
   };
 
+  /** The super move: one per driver, yours, the rivals' and your friends'. */
+  const superMove = (ownerId: string, from?: { z: number; lat: number }) => {
+    const mine = ownerId === "me";
+    const owner = mine ? null : racerById(ownerId);
+    const at = from ?? posOf(ownerId);
+    if (!at || (!mine && !owner)) return;
+    const { z, lat } = at;
+    const gs = useRally.getState();
+    const d = driverById(mine ? useProfile.getState().driver : owner!.driver);
+    const near = Math.abs(z - run.z) < 70;
+    boom(z, lat, 1.4, 8, ["#ff7ad9", "#ffffff", "#ffd23f", "#5fd8ff"], false);
+    if (mine) {
+      run.cheer = 1.4;
+      run.shake = Math.max(run.shake, 0.6);
+      run.camFlash = 0.35;
+      gs.showBanner(`${d.power.emoji} ${d.power.name.toUpperCase()}`, d.power.hint, "SÚPER");
+    } else gs.popup(`${d.emoji} ${owner!.name}: ¡${d.power.name.toUpperCase()}!`, "#ff7ad9", true);
+    if (mine || near) {
+      audioManager.playNitro();
+      audioManager.playMilestone();
+    }
+    // everyone this game decides for: you and the AI (friends online decide for themselves)
+    const others = race.racers.filter((r) => r.id !== ownerId && !r.remote);
+    /** Does it get through to you? Your shield or a power of your own stops it. */
+    const reachesMe = () => {
+      if (mine || untouchable() || run.invulnerable > 0) return false;
+      if (!run.shield) return true;
+      run.shield = false;
+      audioManager.playShieldBreak();
+      gs.popup("👒 El sombrero te salvó", COLORS.cyan, true);
+      return false;
+    };
+    switch (d.id) {
+      case "pixel":
+        if (mine) {
+          run.z += 45;
+          earnBoost(1.2);
+          boom(run.z, lat, 1.4, 6, ["#5fd8ff", "#ffffff", "#24A0CE"], false);
+        } else if (!owner!.remote) owner!.z += 45;
+        break;
+      case "jaguar":
+        if (mine) {
+          run.chain = 4;
+          earnBoost(3.5);
+        } else owner!.nitro = 3.5;
+        break;
+      case "condor":
+        if (mine) {
+          run.glide = 3.2;
+          earnBoost(3.2);
+        } else if (!owner!.remote) {
+          owner!.y = 0.05;
+          owner!.vy = 24;
+          owner!.nitro = 3.2;
+        }
+        break;
+      case "oso":
+        if (mine) run.star = run.giant = 5;
+        else {
+          owner!.star = owner!.giant = 5;
+          owner!.nitro = 5;
+        }
+        break;
+      case "titi":
+        [-6, -3.6, -1.2, 1.2, 3.6, 6].forEach((l, i) => {
+          const obj = makePlatano();
+          group.current?.add(obj);
+          traps.current.push({ kind: "platano", owner: ownerId, z, lat: l, life: 14, arm: 0.35, fly: 0.5, flyDur: 0.5, z0: z - 1, z1: z - 6 - (i % 2) * 4, obj });
+        });
+        break;
+      case "rana":
+        boom(z, lat, 1, 20, ["#ffd23f", "#b6e33a", "#ffffff"]);
+        for (const r of others) if (Math.abs(r.z - z) < 24) hit(r.id, ownerId, "");
+        if (!mine && Math.abs(run.z - z) < 24) hit("me", ownerId, "☠️ ¡NUBE DORADA!");
+        break;
+      case "chiguiro":
+        for (const r of others) if (r.z > z && !r.shield) r.slow = 3;
+        if (run.z > z && reachesMe()) {
+          run.slowTime = 3;
+          gs.popup("😴 ¡QUÉ SUEÑO!", COLORS.red, true);
+        }
+        break;
+      case "tucan":
+        for (const r of others) r.item = null;
+        if (run.item && reachesMe()) {
+          run.item = null;
+          gs.popup("🪶 ¡TE ROBARON EL PODER!", COLORS.red, true);
+        }
+        if (mine) {
+          run.item = "aguacate";
+          run.itemCount = 3;
+          run.coins = 10;
+        } else if (!owner!.remote) owner!.item = "panela";
+        break;
+      case "nexi":
+        for (const r of others) {
+          if (r.shield || (r.star ?? 0) > 0) continue;
+          r.item = null;
+          r.slow = r.tiny = 2.5;
+          boom(r.z, r.lat, 1, 3, PAL.zap, false);
+        }
+        if (reachesMe()) {
+          run.item = null;
+          run.slowTime = run.blackout = 2;
+          gs.popup("💻 ¡TE HACKEARON!", COLORS.red, true);
+        }
+        break;
+    }
+    if (mine && online) room.send({ t: "item", id: myId, item: "super", z, lat, speed: run.speed });
+  };
+
   useFrame((state, delta) => {
     if (!race.active) return;
     const real = Math.min(delta, 1 / 20);
@@ -936,6 +1050,24 @@ export function Battle() {
       if (run.itemCount <= 0) run.item = null;
       useCd.current = 0.35; // so a held key doesn't fire all three avocados at once
       use("me", it);
+    }
+
+    // --- supers: yours, and the rivals' about once a race each ---
+    const wantSuper = input.super || input.touchSuper || input.superQueued;
+    input.superQueued = false;
+    if (wantSuper && run.flow >= 1 && run.spin <= 0 && run.bullet <= 0 && race.finishedAt === null) {
+      run.flow = 0;
+      superMove("me");
+    }
+    if (run.giant > 0) run.giant -= dt;
+    for (const r of race.racers) {
+      if (r.remote || r.finishedAt !== null) continue;
+      r.flow = (r.flow ?? 0) + dt / 52;
+      if (r.flow < 1 || r.spin > 0) continue;
+      // the frog waits until somebody is close enough
+      if (r.driver === "rana" && !carsNow().some((c) => c.id !== r.id && Math.abs(c.z - r.z) < 18)) continue;
+      r.flow = 0;
+      superMove(r.id);
     }
 
     // --- AI uses items ---

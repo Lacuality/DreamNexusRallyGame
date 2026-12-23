@@ -13,6 +13,7 @@ import { chapterById, CHAPTERS } from "@/lib/game/story";
 import { cup, recordCupRace, cupPlayerRank, trophyFor, cupById, startCup, clearCup, cupCircuit, type EngineClass } from "@/lib/game/cup";
 import { RIVALS, circuitById } from "@/lib/game/circuits";
 import { useProfile } from "./useProfile";
+import { jumpSpots, lapEventFor } from "@/lib/game/laps";
 import { ghostRun, ghostTimeAt, savedGhost, saveGhost, type Ghost } from "@/lib/game/ghost";
 import { DRIVERS, PAINTS, isUnlocked } from "@/lib/game/garage";
 
@@ -60,6 +61,9 @@ export interface HudSnapshot {
   racers: number;
   raceTime: number;
   lapTime: number;
+  flow: number; // super meter 0..1
+  chain: number; // boosts linked in a row
+  cut: number; // elimination: seconds to the next cut (-1 = other races)
   ghostGap: number | null; // seconds behind (+) or ahead (-) of the ghost
   // story goal
   goalLabel: string;
@@ -164,6 +168,9 @@ const emptyHud: HudSnapshot = {
   racers: 1,
   raceTime: 0,
   lapTime: 0,
+  flow: 0,
+  chain: 0,
+  cut: -1,
   ghostGap: null,
   goalLabel: "",
   goalProgress: 0,
@@ -201,7 +208,7 @@ interface RallyState {
   countdown: number;
   hud: HudSnapshot;
   popups: Popup[];
-  banner: { id: number; title: string; subtitle?: string } | null;
+  banner: { id: number; title: string; subtitle?: string; kicker?: string } | null;
   summary: RunSummary | null;
   highScore: number;
   isNewBest: boolean;
@@ -227,7 +234,7 @@ interface RallyState {
   startCup: (cupId: string, cc: EngineClass) => void;
   nextCupRound: () => void;
   popup: (text: string, color?: string, big?: boolean) => void;
-  showBanner: (title: string, subtitle?: string) => void;
+  showBanner: (title: string, subtitle?: string, kicker?: string) => void;
   loadHighScore: () => void;
   setPlayerName: (name: string) => void;
   loadPlayerName: () => void;
@@ -296,7 +303,7 @@ function endRun(completed: boolean) {
       summary.bestLap = best;
       summary.newBestLap = profile.recordLap(c.id, best);
     }
-    if (completed && sess.mode !== "online" && sess.mode !== "timetrial") {
+    if ((completed || race.knockout) && sess.mode !== "online" && sess.mode !== "timetrial") {
       bonus += [0, 150, 100, 70, 50, 40, 30][Math.min(pos, 6)] ?? 30;
       if (pos === 1) profile.recordWin(c.id);
     }
@@ -429,7 +436,15 @@ export const useRally = create<RallyState>()(
       unlockedAtStart = new Set(unlockedNow());
       resetRun(carLoadout.hearts, carLoadout.startShield);
       const c = sessionCircuit();
-      if (c) resetRace(c.laps, lapLength());
+      if (c) {
+        const L = lapLength();
+        const def = circuitById(c.id);
+        resetRace(c.laps, L);
+        // time trials stay the same every lap, so times can be compared
+        if (next.mode !== "timetrial") race.events = Array.from({ length: c.laps }, (_, i) => lapEventFor(def.biome, i));
+        race.jumps = jumpSpots(L, (off) => !!def.setPieces?.some((s) => off >= s.at * L && off < s.at * L + s.length));
+        race.knockout = next.mode === "circuit" && !!next.knockout;
+      }
       else endRaceState();
       ghostRun.z = [];
       ghostRun.lat = [];
@@ -547,6 +562,9 @@ export const useRally = create<RallyState>()(
         racers: race.active ? race.racers.length + 1 : 1,
         raceTime: run.time,
         lapTime: run.time - race.lapStart,
+        flow: run.flow,
+        chain: run.chain,
+        cut: race.knockout ? Math.max(0, race.cut) : -1,
         ghostGap: ghostRun.rival && run.time > 1 ? run.time - ghostTimeAt(ghostRun.rival, run.z) : null,
         goalLabel: session.mode === "story" ? chapterById(session.chapterId).goal.label : "",
         goalProgress: goalProgress(),
@@ -576,9 +594,9 @@ export const useRally = create<RallyState>()(
       }, 1000);
     },
 
-    showBanner: (title, subtitle) => {
+    showBanner: (title, subtitle, kicker) => {
       const id = ++popupId;
-      set({ banner: { id, title, subtitle } });
+      set({ banner: { id, title, subtitle, kicker } });
       setTimeout(() => {
         if (get().banner?.id === id) set({ banner: null });
       }, 2600);

@@ -119,6 +119,7 @@ export function Garage({ onClose }: { onClose: () => void }) {
                   {active ? <Check color={UI.gold} strokeWidth={3} /> : !ok ? <Lock size={20} /> : null}
                 </div>
                 <div style={{ fontSize: 13, fontWeight: 700, marginTop: 6 }}>{d.perk}</div>
+                <div style={{ fontSize: 13, fontWeight: 900, marginTop: 4, color: "#ff9fe0" }}>{d.power.emoji} {d.power.name}: <span style={{ fontWeight: 700 }}>{d.power.hint}</span></div>
                 {!ok && d.unlock && <div style={{ fontSize: 12, fontWeight: 800, marginTop: 6, color: UI.warm }}>🔒 {d.unlock.label}</div>}
               </Card>
             );
