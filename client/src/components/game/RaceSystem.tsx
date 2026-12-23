@@ -388,7 +388,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     netTimer.current += dt;
     if (session.mode !== "online" || netTimer.current <= 0.1) return;
     netTimer.current = 0;
-    room.send({ t: "pos", id: myId, z: run.z, lat: run.lat, y: run.y, speed: run.speed, sh: run.shield, sp: run.spin > 0 ? run.spin : 0, n: run.nitroTime > 0, h: run.heading, c: race.knockout && refereeId() === myId ? race.cut : undefined });
+    room.send({ t: "pos", id: myId, z: run.z, lat: run.lat, y: run.y, speed: run.speed, at: run.time, sh: run.shield, sp: run.spin > 0 ? run.spin : 0, n: run.nitroTime > 0, h: run.heading, c: race.knockout && refereeId() === myId ? race.cut : undefined });
   };
 
   // elimination with friends: the referee's clock and verdicts

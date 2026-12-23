@@ -26,7 +26,7 @@ export interface Peer extends Voter {
 export type NetMessage =
   | { t: "start"; race: string; by: string; who: string[]; circuitId: string; kind: RaceKind }
   // c = elimination clock (only from the referee), sh = shield on, sp = spinning, n = turbo on (so friends see it)
-  | { t: "pos"; id: string; z: number; lat: number; y: number; speed: number; sh?: boolean; sp?: number; n?: boolean; h?: number; c?: number }
+  | { t: "pos"; id: string; z: number; lat: number; y: number; speed: number; at?: number; sh?: boolean; sp?: number; n?: boolean; h?: number; c?: number }
   // Rally Loco: someone used a power-up
   | { t: "item"; id: string; item: string; z: number; lat: number; speed: number; target?: string }
   // Rally Loco: "I got hit by you" (so the thrower gets the credit)

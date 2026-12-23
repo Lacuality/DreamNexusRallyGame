@@ -83,6 +83,15 @@ export function resetRace(laps: number, length: number) {
 export const GONE_MS = 6000; // a friend we haven't heard from for this long has lost the connection
 export const isGone = (r: Racer) => r.remote && r.finishedAt === null && Date.now() - r.lastSeen > GONE_MS;
 
+/**
+ * How old a friend's position is, by the race clocks (the same ones that decide the result).
+ * shortcut: clocks more than half a second apart (slow start, a pause) can't be compared, send real start times if that matters.
+ */
+export function posAge(mine: number, theirs: number | undefined) {
+  const d = mine - (theirs ?? NaN);
+  return Math.abs(d) < 0.5 ? d : 0;
+}
+
 /** Elimination with friends: a small group gets more time, so two players don't just race for 18 seconds. */
 export function paceKnockout(players: number) {
   race.gap = Math.max(NEXT_CUT, Math.round(50 / Math.max(1, players - 1)));

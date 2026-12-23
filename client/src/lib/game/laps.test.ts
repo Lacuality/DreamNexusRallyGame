@@ -2,7 +2,7 @@
 import assert from "node:assert";
 import { ALL_CIRCUITS } from "./circuits";
 import { BOX_ROWS, bends, circuitLayout, jumpSpots, lapEventFor, racingLine } from "./laps";
-import { race, referee, resetRace, standings, type Racer } from "./race";
+import { race, posAge, referee, resetRace, standings, type Racer } from "./race";
 import { setTrack, lapLength, roadCurvature } from "../track";
 import { PHRASES, PHRASE_MAX, TEASES, cleanPhrase } from "./taunts";
 import { cleanName, isRude } from "./words";
@@ -49,6 +49,9 @@ race.racers = [seen("b", 9000), seen("c", 9000)];
 assert.equal(referee("a", 10000), "a");
 race.racers = [seen("b", 1000), seen("c", 9000)];
 assert.equal(referee("d", 10000), "c");
+// a friend's position is moved on by its age, only when both clocks can be compared
+assert(Math.abs(posAge(10.2, 10.1) - 0.1) < 1e-9 && Math.abs(posAge(10, 10.1) + 0.1) < 1e-9);
+for (const at of [undefined, NaN, Infinity, 3, 99]) assert.equal(posAge(10, at), 0);
 console.log("laps ok");
 
 // podium phrases come from other players: always one short, clean line

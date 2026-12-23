@@ -2,7 +2,7 @@ import { tr } from "@/lib/lang";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { isGone, race, type Racer } from "@/lib/game/race";
+import { isGone, posAge, race, type Racer } from "@/lib/game/race";
 import { run } from "@/lib/game/run";
 import { session, hasRivals, classRivals, classSpeed } from "@/lib/game/session";
 import { RIVALS } from "@/lib/game/circuits";
@@ -123,7 +123,8 @@ export function Rivals() {
         if (m.sp && r.spin <= 0) r.spin = m.sp;
         r.nitro = m.n ? 0.3 : 0;
         if (typeof m.h === "number") r.heading = m.h;
-        targets.current.set(m.id, { z: m.z, lat: m.lat, y: m.y, speed: m.speed });
+        const age = useRally.getState().phase === "playing" ? posAge(run.time, m.at) : 0;
+        targets.current.set(m.id, { z: m.z + m.speed * age, lat: m.lat, y: m.y, speed: m.speed });
       } else if (m.t === "finish") {
         const r = race.racers.find((x) => x.id === m.id);
         if (r) r.finishedAt = m.time;
@@ -180,8 +181,9 @@ export function Rivals() {
         // smooth toward the latest network position (with a little prediction)
         const tg = targets.current.get(r.id);
         if (tg) {
-          if (Date.now() - r.lastSeen < 1500) tg.z += tg.speed * dt; // a friend who dropped out rolls to a stop
-          r.z += (tg.z - r.z) * Math.min(1, dt * 8);
+          const step = Date.now() - r.lastSeen < 1500 ? tg.speed * dt : 0; // a friend who dropped out rolls to a stop
+          tg.z += step;
+          r.z += step + (tg.z - r.z - step) * Math.min(1, dt * 8);
           r.lat += (tg.lat - r.lat) * Math.min(1, dt * 8);
           r.y += (tg.y - r.y) * Math.min(1, dt * 8);
           r.speed = tg.speed;
