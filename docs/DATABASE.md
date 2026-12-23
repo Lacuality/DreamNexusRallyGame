@@ -24,6 +24,13 @@ visitors can only *read* the tables, scores can only be written through `submit_
 (keeps each player's best, rejects silly numbers) and stats through `record_run`
 (only adds one run). Achievements can only be inserted, not edited.
 
+## Player profiles
+
+Progress, results against friends and the avatar are saved in `profiles` under a secret 12-character
+player code. The table can't be read or listed; `save_profile`, `load_profile` and `delete_profile` need
+the code, and only its hash is stored. A lost code can't be recovered. Existing database: run
+`supabase/migrations/20261223150000_player_profiles.sql` once in the SQL Editor.
+
 ## If online rooms stop working
 
 Supabase pauses free projects after about a week without use. The GitHub job

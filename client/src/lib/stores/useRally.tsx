@@ -240,6 +240,7 @@ interface RallyState {
   loadHighScore: () => void;
   setPlayerName: (name: string) => void;
   loadPlayerName: () => void;
+  restoreSave: (name: string, highScore: number) => void; // the online copy
 }
 
 let popupId = 0;
@@ -309,6 +310,12 @@ function endRun(completed: boolean) {
     if ((completed || race.knockout) && sess.mode !== "online" && sess.mode !== "timetrial") {
       bonus += [0, 150, 100, 70, 50, 40, 30][Math.min(pos, 6)] ?? 30;
       if (pos === 1) profile.recordWin(c.id);
+    }
+    // friends still driving when you cross the line are behind you
+    const friends = sess.mode === "online" ? summary.standings.filter((s) => !s.isPlayer) : [];
+    if (friends.length) {
+      const place = summary.standings.findIndex((s) => s.isPlayer);
+      profile.recordOnline(pos === 1, friends.map((f) => ({ name: f.name, beaten: summary.standings!.indexOf(f) > place })));
     }
     if (sess.mode === "timetrial" && completed) {
       summary.newBestTime = profile.recordTime(c.id, time);
@@ -616,6 +623,12 @@ export const useRally = create<RallyState>()(
     setPlayerName: (name: string) => {
       set({ playerName: name });
       safeSet("dreamNexusRallyPlayerName", name);
+    },
+
+    restoreSave: (name, highScore) => {
+      set({ playerName: name, highScore });
+      safeSet("dreamNexusRallyPlayerName", name);
+      safeSet("dreamNexusRallyHighScore", String(highScore));
     },
 
     loadPlayerName: () => {

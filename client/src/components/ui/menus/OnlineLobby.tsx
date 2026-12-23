@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Users, Copy, Play, LogOut, Wifi } from "lucide-react";
 import { room, makeRoomCode, myId, type Peer } from "@/lib/game/net";
 import { CIRCUITS, MIRRORED, circuitById } from "@/lib/game/circuits";
-import { driverById, carById } from "@/lib/game/garage";
+import { avatarOf, driverById, carById } from "@/lib/game/garage";
 import { useProfile } from "@/lib/stores/useProfile";
 import { useRally } from "@/lib/stores/useRally";
 import { MenuShell, Card } from "./MenuShell";
@@ -31,14 +31,15 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
     car: profile.car,
     driver: profile.driver,
     paint: profile.paint,
+    avatar: profile.avatar,
     phrase: profile.phrase,
     host,
   });
 
   // you can change driver while everyone waits: tell the room
   useEffect(() => {
-    room.update({ name: playerName || "Racer", car: profile.car, driver: profile.driver, paint: profile.paint, phrase: profile.phrase });
-  }, [playerName, profile.car, profile.driver, profile.paint, profile.phrase]);
+    room.update({ name: playerName || "Racer", car: profile.car, driver: profile.driver, paint: profile.paint, avatar: profile.avatar, phrase: profile.phrase });
+  }, [playerName, profile.car, profile.driver, profile.paint, profile.avatar, profile.phrase]);
 
   const join = async (c: string, host: boolean) => {
     setBusy(true);
@@ -161,7 +162,7 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
             </div>
             {peers.map((p) => (
               <div key={p.id} style={{ display: "flex", gap: 10, alignItems: "center", fontWeight: 800, padding: "4px 0" }}>
-                <span style={{ fontSize: 24 }}>{driverById(p.driver).emoji}</span>
+                <span style={{ fontSize: 24 }}>{avatarOf(p.avatar, p.driver)}</span>
                 <span style={{ flex: 1 }}>
                   {p.name} {p.id === myId && "(you)"} {p.host && "👑"}
                 </span>

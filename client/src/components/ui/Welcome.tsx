@@ -3,9 +3,11 @@ import { asset } from "@/lib/env";
 import { version } from "../../../../package.json";
 import { audioManager } from "@/lib/audio";
 import { PHRASES, PHRASE_MAX } from "@/lib/game/taunts";
+import { AVATARS, avatarOf } from "@/lib/game/garage";
 import { useProfile } from "@/lib/stores/useProfile";
 import { useRally } from "@/lib/stores/useRally";
 import { isTouchDevice } from "@/lib/input";
+import { CloudCard, EnterCode } from "./CloudCard";
 import { BigButton, Tricolor, UI, inkText, panelStyle } from "./gameUi";
 
 const label: React.CSSProperties = { fontFamily: UI.display, fontSize: 17, color: UI.cyanBright };
@@ -15,11 +17,21 @@ const field: React.CSSProperties = { minHeight: 54, minWidth: 0, fontFamily: UI.
 export function ProfileForm({ title, button, required = false, onDone }: { title: string; button: string; required?: boolean; onDone: () => void }) {
   const [name, setName] = useState(useRally.getState().playerName);
   const [phrase, setPhrase] = useState(useProfile.getState().phrase);
+  const avatar = useProfile((s) => s.avatar);
+  const driver = useProfile((s) => s.driver);
+  const [start, setStart] = useState({ name, phrase });
   const save = useRef(() => {});
   save.current = () => {
     const n = name.trim().slice(0, 20);
-    if (n && n !== useRally.getState().playerName) useRally.getState().setPlayerName(n);
-    useProfile.getState().setPhrase(phrase);
+    // only what was edited here: the online copy may have arrived in the meantime
+    if (n && n !== start.name) useRally.getState().setPlayerName(n);
+    if (phrase !== start.phrase) useProfile.getState().setPhrase(phrase);
+  };
+  const restored = () => {
+    const now = { name: useRally.getState().playerName, phrase: useProfile.getState().phrase };
+    setName(now.name);
+    setPhrase(now.phrase);
+    setStart(now);
   };
   useEffect(() => () => save.current(), []);
   const ready = !required || !!name.trim();
@@ -35,6 +47,17 @@ export function ProfileForm({ title, button, required = false, onDone }: { title
       <label htmlFor="player-name-input" style={label}>¿Cómo te llamas?</label>
       <div style={{ fontWeight: 700, opacity: 0.85, marginTop: -6 }}>Your name shows on the leaderboard and to friends online.</div>
       <input id="player-name-input" type="text" autoFocus={!isTouchDevice()} value={name} onChange={(e) => setName(e.target.value)} placeholder="Tu nombre" maxLength={20} autoComplete="off" style={field} />
+      <div style={label}>Tu imagen</div>
+      <div role="group" aria-label="Tu imagen" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(46px, 1fr))", gap: 6, marginTop: -4 }}>
+        {["", ...AVATARS].map((x) => {
+          const on = avatar === x;
+          return (
+            <button key={x} type="button" aria-label={x || "La cara de tu piloto"} aria-pressed={on} onClick={() => useProfile.getState().setAvatar(x)} style={{ height: 46, padding: 0, fontSize: 26, lineHeight: 1, borderRadius: 12, cursor: "pointer", border: `3px solid ${on ? UI.gold : "transparent"}`, background: on ? "rgba(255,210,63,0.3)" : "rgba(255,255,255,0.1)" }}>
+              {avatarOf(x, driver)}
+            </button>
+          );
+        })}
+      </div>
       <label htmlFor="podium-phrase" style={label}>Tu frase en el podio</label>
       <div style={{ fontWeight: 700, opacity: 0.85, marginTop: -6 }}>You say this when you finish in the top 3. Friends online see it too.</div>
       <input id="podium-phrase" type="text" value={phrase} onChange={(e) => setPhrase(e.target.value)} placeholder="Escribe tu frase…" maxLength={PHRASE_MAX} autoComplete="off" style={{ ...field, fontSize: 18, borderColor: UI.gold }} />
@@ -48,6 +71,7 @@ export function ProfileForm({ title, button, required = false, onDone }: { title
       <BigButton onClick={onDone} disabled={!ready} color={UI.gold}>
         {button}
       </BigButton>
+      {required ? <EnterCode onRestored={restored} /> : <CloudCard onRestored={restored} />}
     </form>
   );
 }

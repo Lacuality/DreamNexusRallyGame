@@ -8,7 +8,7 @@ import { AchievementsPanel } from "./AchievementsPanel";
 import { BigButton, UI, panelStyle } from "./gameUi";
 import { StoryDialog } from "./menus/StoryDialog";
 import { CHAPTERS, chapterById } from "@/lib/game/story";
-import { driverById } from "@/lib/game/garage";
+import { avatarOf, driverById } from "@/lib/game/garage";
 import { formatTime, ordinal, race, standings } from "@/lib/game/race";
 import { cleanPhrase } from "@/lib/game/taunts";
 import { PodiumCeremony, type PodiumRow } from "./PodiumCeremony";
@@ -43,6 +43,7 @@ export function GameOverScreen() {
   const restart = useRally((s) => s.restart);
   const wallet = useProfile((s) => s.wallet);
   const driver = useProfile((s) => s.driver);
+  const avatar = useProfile((s) => s.avatar);
   const [showBoard, setShowBoard] = useState(false);
   const [showAch, setShowAch] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -74,7 +75,7 @@ export function GameOverScreen() {
     const mine = useProfile.getState();
     return order.map((r) => {
       const look = r.isPlayer ? mine : [...race.racers, ...race.out].find((x) => x.id === r.id);
-      return { id: r.id, name: r.name || "Tú", driver: r.driver, car: look?.car ?? "rally7", paint: look?.paint ?? "dn", isPlayer: r.isPlayer, phrase: r.isPlayer ? mine.phrase : cleanPhrase(room.peers.get(r.id)?.phrase) };
+      return { id: r.id, name: r.name || "Tú", driver: r.driver, car: look?.car ?? "rally7", paint: look?.paint ?? "dn", isPlayer: r.isPlayer, avatar: r.isPlayer ? mine.avatar : room.peers.get(r.id)?.avatar, phrase: r.isPlayer ? mine.phrase : cleanPhrase(room.peers.get(r.id)?.phrase) };
     });
     // the order is fixed once the ceremony starts
   }, [onPodium]);
@@ -270,7 +271,7 @@ export function GameOverScreen() {
                     }}
                   >
                     <span style={{ fontFamily: UI.display, color: i === 0 ? UI.gold : UI.white }}>{i + 1}</span>
-                    <span style={{ fontSize: 20 }}>{driverById(r.driver as any).emoji}</span>
+                    <span style={{ fontSize: 20 }}>{avatarOf(r.id === "me" ? avatar : "", r.driver)}</span>
                     <span style={{ textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.name}</span>
                     <span style={{ opacity: 0.7, fontSize: 12 }}>{r.lastPos ? ordinal(r.lastPos) : ""}</span>
                     <span style={{ color: UI.gold }}>{r.points} pts</span>
@@ -303,7 +304,7 @@ export function GameOverScreen() {
                   }}
                 >
                   <span style={{ fontFamily: UI.display, color: i === 0 ? UI.gold : UI.white }}>{i + 1}</span>
-                  <span style={{ fontSize: 22 }}>{driverById(s.driver).emoji}</span>
+                  <span style={{ fontSize: 22 }}>{avatarOf(s.isPlayer ? avatar : room.peers.get(s.id)?.avatar, s.driver)}</span>
                   <span style={{ textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</span>
                   <span style={{ opacity: 0.85 }}>{s.time !== null ? formatTime(s.time) : race.knockout ? (!race.racers.some((r) => r.id === s.id) ? "❌" : race.racers.length > 1 ? "racing…" : "👑") : "racing…"}</span>
                 </div>

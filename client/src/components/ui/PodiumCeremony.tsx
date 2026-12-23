@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { audioManager } from "@/lib/audio";
 import { isTouchDevice } from "@/lib/input";
-import { driverById, type CarId, type DriverId, type PaintId } from "@/lib/game/garage";
+import { avatarOf, type CarId, type DriverId, type PaintId } from "@/lib/game/garage";
 import { animateRig, type RigPose } from "@/lib/game/rigAnim";
 import { ceremonyLine } from "@/lib/game/taunts";
 import { buildVehicle } from "@/lib/game/vehicles";
@@ -17,6 +17,7 @@ export interface PodiumRow {
   car: string;
   paint: string;
   isPlayer: boolean;
+  avatar?: string;
   phrase?: string; // their own words, for the top three
 }
 
@@ -167,7 +168,7 @@ export function PodiumCeremony({ title, rows, online, onDone }: { title: string;
             <Tricolor height={6} />
             <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 16px" }}>
               <span style={{ fontFamily: UI.display, fontSize: 46, lineHeight: 1, color: stop.place === 1 ? UI.gold : UI.white }}>{stop.place}º</span>
-              <span style={{ fontSize: 40, lineHeight: 1 }}>{driverById(stop.row.driver).emoji}</span>
+              <span style={{ fontSize: 40, lineHeight: 1 }}>{avatarOf(stop.row.avatar, stop.row.driver)}</span>
               <span style={{ minWidth: 0, textAlign: "left" }}>
                 <span style={{ display: "block", fontFamily: UI.display, fontSize: 20, color: stop.row.isPlayer ? UI.gold : UI.cyanBright, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{stop.row.name}</span>
                 <span style={{ fontWeight: 800 }}>“{lines[stop.place - 1]}”</span>

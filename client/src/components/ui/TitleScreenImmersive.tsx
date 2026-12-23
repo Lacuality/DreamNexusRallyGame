@@ -20,7 +20,7 @@ import { OnlineLobby } from "./menus/OnlineLobby";
 import { StoryDialog } from "./menus/StoryDialog";
 import { CHAPTERS, chapterById } from "@/lib/game/story";
 import { circuitById } from "@/lib/game/circuits";
-import { driverById } from "@/lib/game/garage";
+import { avatarOf, driverById } from "@/lib/game/garage";
 import { challengeFromUrl } from "@/lib/game/ghost";
 import { formatTime } from "@/lib/game/race";
 
@@ -194,6 +194,7 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
   const wallet = useProfile((s) => s.wallet);
   const story = useProfile((s) => s.story);
   const driver = useProfile((s) => s.driver);
+  const avatar = useProfile((s) => s.avatar);
   const [screen, setScreen] = useState<Screen>("home");
   const [dialog, setDialog] = useState<string | null>(null);
   const [editingName, setEditingName] = useState(false);
@@ -331,9 +332,9 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
           maxWidth: "min(46vw, 320px)",
           animationDelay: "0.05s",
         }}
-        aria-label="Your profile: name, driver and podium phrase"
+        aria-label="Your profile: name, picture, podium phrase and results"
       >
-        <span style={{ fontSize: short ? 26 : 34, lineHeight: 1, background: UI.gold, border: `2px solid ${UI.ink}`, borderRadius: 12, padding: 4 }}>{driverById(driver).emoji}</span>
+        <span style={{ fontSize: short ? 26 : 34, lineHeight: 1, background: UI.gold, border: `2px solid ${UI.ink}`, borderRadius: 12, padding: 4 }}>{avatarOf(avatar, driver)}</span>
         <span style={{ minWidth: 0, textAlign: "left" }}>
           <span style={{ display: "block", fontFamily: UI.display, fontSize: short ? 14 : 17, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {playerName || "Tu nombre"} <Pencil size={13} style={{ display: "inline", verticalAlign: "-1px", opacity: 0.7 }} />

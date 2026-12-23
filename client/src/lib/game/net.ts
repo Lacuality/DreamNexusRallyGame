@@ -14,6 +14,7 @@ export interface Peer {
   driver: string;
   paint: string;
   host: boolean;
+  avatar?: string; // read it through avatarOf()
   phrase?: string; // free text from a friend: always read it through cleanPhrase()
 }
 
@@ -134,7 +135,7 @@ class Room {
     this.emitPeers();
   }
 
-  /** Tell the room you changed driver, kart or phrase. */
+  /** Tell the room you changed driver, kart, picture or phrase. */
   update(p: Partial<Omit<Peer, "id" | "host">>) {
     if (!this.me || !this.connected) return;
     this.me = { ...this.me, ...p };

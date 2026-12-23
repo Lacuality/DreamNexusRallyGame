@@ -251,3 +251,8 @@ export function loadout(carId: string, driverId: string) {
   };
 }
 export type Loadout = ReturnType<typeof loadout>;
+
+/** Pictures for your profile. A fixed set, so nobody has to check uploaded photos. */
+export const AVATARS = ["😎", "🤠", "🥳", "😈", "👻", "💀", "👽", "🦄", "🐶", "🐱", "🦋", "🐊", "☕", "🥑", "🌽", "🥭", "🌺", "🌴", "🎺", "🪇", "⚽", "🏁", "🔥", "👑"];
+/** The chosen picture (also from friends online, so check it), or else the driver's face. */
+export const avatarOf = (avatar: unknown, driver: string) => (AVATARS.includes(avatar as string) ? (avatar as string) : driverById(driver as DriverId).emoji);
