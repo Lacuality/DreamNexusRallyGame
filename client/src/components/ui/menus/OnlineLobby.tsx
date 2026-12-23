@@ -1,9 +1,8 @@
 import { shareText } from "@/lib/native";
-import { SITE } from "@/lib/site";
 import { tr } from "@/lib/lang";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Users, Copy, Play, LogOut, Wifi } from "lucide-react";
-import { room, makeRoomCode, myId, type Peer } from "@/lib/game/net";
+import { room, inviteUrl, makeRoomCode, myId, type Peer } from "@/lib/game/net";
 import { CIRCUITS, MIRRORED, circuitById } from "@/lib/game/circuits";
 import { avatarOf, driverById, carById } from "@/lib/game/garage";
 import { useProfile } from "@/lib/stores/useProfile";
@@ -15,13 +14,14 @@ import { DriverSelect } from "./DriverSelect";
 import { CircuitThumb, MirrorToggle } from "./CircuitSelect";
 import { BigButton, UI } from "../gameUi";
 
-/** Race with friends: create or join a room with a 4-letter code. */
-export function OnlineLobby({ onClose }: { onClose: () => void }) {
+/** Race with friends: create or join a room with a 4-letter code. With an invite it goes straight in. */
+export function OnlineLobby({ invite = "", onClose }: { invite?: string; onClose: () => void }) {
   const playerName = useRally((s) => s.playerName);
   const profile = useProfile();
   useBlocked();
   const [code, setCode] = useState(room.code);
-  const [joinCode, setJoinCode] = useState("");
+  const [joinCode, setJoinCode] = useState(invite);
+  const [copied, setCopied] = useState(false);
   const [peers, setPeers] = useState<Peer[]>(Array.from(room.peers.values()));
   const [circuit, setCircuit] = useState("tocancipa");
   const [kind, setKind] = useState<"race" | "loco" | "knockout">("race");
@@ -60,6 +60,14 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
     }
   };
 
+  const invited = useRef("");
+  useEffect(() => {
+    if (!invite || invited.current === invite || room.code === invite) return;
+    invited.current = invite;
+    setJoinCode(invite);
+    void join(invite, false);
+  }, [invite]);
+
   const start = () => {
     const def = circuitById(circuit);
     // elimination ends when one is left; nine laps is far more than anyone gets to drive
@@ -95,7 +103,7 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
           <Card>
             <div style={{ fontFamily: UI.display, fontSize: 20, marginBottom: 8 }}>{tr("Crear una sala", "Create a room")}</div>
-            <p style={{ margin: "0 0 10px", fontWeight: 700 }}>{tr("Recibes un código para mandar a tus amigos (¡por WhatsApp!). Todos corren en vivo en el mismo circuito.", "You get a code to send to your friends (WhatsApp it!). Everyone races the same circuit live.")}</p>
+            <p style={{ margin: "0 0 10px", fontWeight: 700 }}>{tr("Recibes un enlace para mandar a tus amigos (¡por WhatsApp!). Todos corren en vivo en el mismo circuito.", "You get a link to send to your friends (WhatsApp it!). Everyone races the same circuit live.")}</p>
             <BigButton onClick={() => join(makeRoomCode(), true)} disabled={busy} color={UI.gold} style={{ width: "100%" }}>
               {tr("CREAR SALA", "CREATE ROOM")}
             </BigButton>
@@ -131,6 +139,7 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
               </BigButton>
             </div>
           </Card>
+          {busy && <p role="status" style={{ fontWeight: 800 }}>{tr("Entrando a la sala…", "Joining the room…")}</p>}
           {error && <p style={{ color: UI.red, fontWeight: 800 }}>{error}</p>}
         </div>
       ) : (
@@ -143,14 +152,14 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
               </div>
               <BigButton
                 onClick={() => {
-                  const text = tr(`¡Corre contra mí en Dream Nexus Rally! Código de la sala: ${code} — ${SITE}`, `Race me in Dream Nexus Rally! Room code: ${code} — ${SITE}`);
-                  void shareText(text);
+                  const text = tr(`¡Corre contra mí en Dream Nexus Rally! 🏁 Toca el enlace y entras a mi sala (código ${code}): ${inviteUrl(code)}`, `Race me in Dream Nexus Rally! 🏁 Tap the link to join my room (code ${code}): ${inviteUrl(code)}`);
+                  void shareText(text).then(setCopied, () => {});
                 }}
                 color={UI.cyanBright}
                 style={{ fontSize: 16 }}
               >
                 <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
-                  <Copy size={18} /> {tr("COMPARTIR", "SHARE")}
+                  <Copy size={18} /> {copied ? tr("¡COPIADO!", "COPIED!") : tr("INVITAR", "INVITE")}
                 </span>
               </BigButton>
               <BigButton onClick={() => room.leave().then(() => setCode(""))} color={UI.warm} style={{ fontSize: 16 }}>

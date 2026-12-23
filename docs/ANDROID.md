@@ -22,6 +22,8 @@ The version comes from `package.json`: raise it before every upload to Google.
       since 31 August 2026; API 37 is expected from August 2027
 - [x] Full screen, back button, share menu, vibration, app icon and start screen
 - [x] Challenge and room links always point to the public website (`client/src/lib/site.ts`)
+- [ ] Later: invite links (`#sala=ABCD`) open the website. To open the app instead, Android needs a small proof
+      file (`assetlinks.json`) at the root of the website's domain, and the final signing key
 - [x] Fonts inside the app, so it works offline
 - [x] Full screen confirmed on a real phone (23 December, 2.3.0)
 - [ ] Still to try on a real phone: back,

@@ -1,6 +1,7 @@
 import { tr } from "../lang";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "../db";
+import { SITE } from "../site";
 
 /**
  * "Race with friends": a tiny room system on top of Supabase Realtime
@@ -44,6 +45,10 @@ export function makeRoomCode() {
   for (let i = 0; i < 4; i++) s += letters[Math.floor(Math.random() * letters.length)];
   return s;
 }
+
+/** The room in the page address (#sala=ABCD), "" if there is none. */
+export const inviteFromUrl = () => location.hash.match(/^#sala=([a-z]{4})$/i)?.[1].toUpperCase() ?? "";
+export const inviteUrl = (code: string) => `${SITE}#sala=${code}`;
 
 class Room {
   code = "";

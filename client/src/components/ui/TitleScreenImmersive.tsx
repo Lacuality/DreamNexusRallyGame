@@ -24,6 +24,7 @@ import { CHAPTERS, chapterById } from "@/lib/game/story";
 import { circuitById } from "@/lib/game/circuits";
 import { avatarOf, driverById } from "@/lib/game/garage";
 import { challengeFromUrl } from "@/lib/game/ghost";
+import { inviteFromUrl } from "@/lib/game/net";
 import { formatTime } from "@/lib/game/race";
 
 interface TitleScreenImmersiveProps {
@@ -210,15 +211,29 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
   // the race that starts once you've picked your driver
   const [race, setRace] = useState<{ powers: boolean; go: () => void } | null>(null);
   const [challenge, setChallenge] = useState(challengeFromUrl);
+  const [invite, setInvite] = useState(inviteFromUrl);
   useEffect(() => {
-    const on = () => setChallenge(challengeFromUrl());
+    const on = () => {
+      setChallenge(challengeFromUrl());
+      setInvite(inviteFromUrl());
+    };
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);
+  const clearLink = () => history.replaceState(null, "", location.pathname + location.search);
   const closeChallenge = () => {
-    history.replaceState(null, "", location.pathname + location.search);
+    clearLink();
     setChallenge(null);
   };
+  // invited to a room: straight there, once you have a name
+  useEffect(() => {
+    if (!invite || welcome) return;
+    clearLink(); // so coming back to the menu later doesn't join again
+    setDialog(null);
+    setEditingName(false);
+    setRace(null);
+    setScreen("online");
+  }, [invite, welcome]);
   const { narrow, short } = useViewport();
   const audio = useAudioSettings();
   const touch = isTouchDevice();
@@ -290,7 +305,10 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
         else if (dialog) setDialog(null);
         else if (challenge) closeChallenge();
         else if (race) setRace(null);
-        else if (screen !== "home") setScreen("home");
+        else if (screen !== "home") {
+          setInvite("");
+          setScreen("home");
+        }
         else return; // nothing to close: Android's back button leaves the app
         e.preventDefault();
         return;
@@ -539,7 +557,7 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
           }}
         />
       )}
-      {screen === "online" && <OnlineLobby onClose={() => setScreen("home")} />}
+      {screen === "online" && <OnlineLobby invite={invite} onClose={() => { setInvite(""); setScreen("home"); }} />}
       {race && <DriverSelect powers={race.powers} onClose={() => setRace(null)} onGo={race.go} />}
       {screen === "credits" && (
         <Modal onClose={() => setScreen("home")}>
