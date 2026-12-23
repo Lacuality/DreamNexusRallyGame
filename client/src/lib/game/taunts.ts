@@ -93,3 +93,14 @@ export const TEASES = [
   { emoji: "🔥", text: "¡Revancha ya!" },
   { emoji: "👏", text: "¡Bien corrida!" },
 ];
+
+/** Ideas for your own podium phrase. */
+export const PHRASES = ["¡Cómanse mi polvo!", "¡Eso es todo, parce!", "¡Pa' que respeten!", "¡Con toda, mi gente!", "¡Mamá, gané!", "¡Nos vemos en la otra!"];
+export const PHRASE_MAX = 40;
+
+/** Free text, also from friends online: one short line, no control or direction-changing characters. */
+export function cleanPhrase(x: unknown): string {
+  if (typeof x !== "string") return "";
+  const line = x.slice(0, 400).replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b\u200c\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, " ").replace(/\s+/g, " ").trim();
+  return Array.from(line).slice(0, PHRASE_MAX).join("").trim();
+}

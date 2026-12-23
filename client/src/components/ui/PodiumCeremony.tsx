@@ -17,6 +17,7 @@ export interface PodiumRow {
   car: string;
   paint: string;
   isPlayer: boolean;
+  phrase?: string; // their own words, for the top three
 }
 
 interface Spot {
@@ -52,7 +53,7 @@ function PodiumCar({ spot, active }: { spot: Spot; active: boolean }) {
   const pose = useMemo<RigPose>(() => ({ speed: 0, steer: 0, pitch: 0, air: false, vy: 0, offroad: false, nitro: false, drift: 0, dizzy: false, star: false, cheer: 0, throwing: 0 }), []);
   useFrame((st, dt) => {
     pose.cheer = spot.place <= 3 && (active || spot.place === 1) ? 1 : 0;
-    pose.dizzy = active && spot.place > 3;
+    pose.sad = spot.place > 3;
     animateRig(rig, pose, st.clock.elapsedTime, Math.min(dt, 0.05));
   });
   return <primitive object={rig.root} position={[spot.x, spot.y, spot.z]} rotation={[0, -spot.x * 0.05, 0]} />;
@@ -96,7 +97,7 @@ export function PodiumCeremony({ title, rows, online, onDone }: { title: string;
     const me = spots.find((s) => s.row.isPlayer && s.place > 3);
     return [...(me ? [me] : []), ...top, null];
   }, [spots]);
-  const lines = useMemo(() => spots.map((s) => ceremonyLine(s.row.name, s.place, s.row.isPlayer)), [spots]);
+  const lines = useMemo(() => spots.map((s) => (s.place <= 3 && s.row.phrase) || ceremonyLine(s.row.name, s.place, s.row.isPlayer)), [spots]);
   const [i, setI] = useState(0);
   const stop = stops[i];
 
@@ -109,7 +110,14 @@ export function PodiumCeremony({ title, rows, online, onDone }: { title: string;
     const t = setTimeout(() => setI(i + 1), STOP_MS + (s?.place === 1 ? 1200 : 0));
     return () => clearTimeout(t);
   }, [i, stops]);
-  useEffect(() => () => audioManager.playCrowd("stop"), []);
+  useEffect(() => {
+    audioManager.setMusicTheme("merengue"); // the party track
+    audioManager.duckMusic(0.9);
+    return () => {
+      audioManager.playCrowd("stop");
+      audioManager.duckMusic(0.5);
+    };
+  }, []);
 
   const done = useRef(onDone);
   done.current = onDone;

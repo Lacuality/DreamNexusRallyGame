@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { cloneModel, type ModelName } from "./assets";
-import { toonMat, addOutline } from "./toon";
+import { toonMat, addOutline, look } from "./toon";
+import { buildCaribePalm, buildCityWall, buildClockTower, buildColonial } from "./caribe";
+import { RICH_BUILDERS } from "./flora";
 import type { BiomeType } from "../track";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
@@ -1284,7 +1286,8 @@ export const crowdHype = { value: 1 };
 const fanMats = new Map<string, THREE.Material>();
 /** A material whose meshes jump up and down; each fan's rhythm is stored in its uv.x. */
 function fanMat(color: string) {
-  let m = fanMats.get(color);
+  const key = color + look.rich;
+  let m = fanMats.get(key);
   if (!m) {
     const mm = toonMat({ color });
     mm.onBeforeCompile = (shader) => {
@@ -1301,7 +1304,7 @@ function fanMat(color: string) {
     };
     mm.customProgramCacheKey = () => "fan";
     m = mm;
-    fanMats.set(color, m);
+    fanMats.set(key, m);
   }
   return m;
 }
@@ -1418,62 +1421,6 @@ function buildObservatory() {
 }
 
 /* ---------- Cartagena ---------- */
-function buildCityWall() {
-  // old stone city wall with battlements
-  const g = new THREE.Group();
-  const stone = mat("#c9b48a", { roughness: 1, flatShading: true });
-  const wall = mesh(new THREE.BoxGeometry(2.2, 3.2, 10), stone);
-  wall.position.y = 1.6;
-  g.add(wall);
-  for (let i = 0; i < 5; i++) {
-    const m = mesh(new THREE.BoxGeometry(2.2, 0.6, 1.0), stone);
-    m.position.set(0, 3.5, -4 + i * 2);
-    g.add(m);
-  }
-  return g;
-}
-
-const BALCONY_COLORS = ["#ffd23f", "#ff6b6b", "#4ecdc4", "#ff9f43", "#a06cd5", "#5fa8ff", "#f7f1e3"];
-function buildColonial(variant: number) {
-  // two-storey colonial house with a wooden balcony and bougainvillea
-  const g = new THREE.Group();
-  const wall = mat(BALCONY_COLORS[variant % BALCONY_COLORS.length], { roughness: 0.95 });
-  const wood = mat("#6b3f1f");
-  const w = 7;
-  const h = 6.2;
-  const body = mesh(new THREE.BoxGeometry(5, h, w), wall);
-  body.position.set(2.5, h / 2, 0);
-  g.add(body);
-  const roof = mesh(new THREE.BoxGeometry(5.4, 0.3, w + 0.4), mat("#b5532f"));
-  roof.position.set(2.5, h + 0.15, 0);
-  g.add(roof);
-  // balcony on the road side (-x)
-  const balcony = mesh(new THREE.BoxGeometry(0.9, 0.15, w - 1), wood);
-  balcony.position.set(-0.4, 3.4, 0);
-  g.add(balcony);
-  const rail = mesh(new THREE.BoxGeometry(0.1, 0.9, w - 1), wood);
-  rail.position.set(-0.8, 3.9, 0);
-  g.add(rail);
-  const roofB = mesh(new THREE.BoxGeometry(1.2, 0.1, w - 0.6), wood);
-  roofB.position.set(-0.45, 5.0, 0);
-  roofB.rotation.z = 0.25;
-  g.add(roofB);
-  for (let i = 0; i < 3; i++) {
-    const door = mesh(new THREE.BoxGeometry(0.1, 2.2, 1.0), wood, false);
-    door.position.set(-0.03, 1.1, -2 + i * 2);
-    g.add(door);
-  }
-  // bougainvillea clusters
-  const pink = mat("#e8336b", { flatShading: true });
-  for (let i = 0; i < 4; i++) {
-    const f = mesh(new THREE.IcosahedronGeometry(0.6, 0), pink);
-    f.position.set(-0.7, 4.5 + hashV(variant + i) * 0.8, -2.6 + i * 1.7);
-    f.scale.set(0.8, 0.6, 1.2);
-    g.add(f);
-  }
-  return g;
-}
-
 function buildCoconutPalm() {
   const g = new THREE.Group();
   const trunkMat = mat("#8a6a4a");
@@ -1500,27 +1447,6 @@ function buildCoconutPalm() {
     pivot.add(nut);
   });
   g.add(pivot);
-  return g;
-}
-
-function buildClockTower() {
-  // Torre del Reloj style gate tower
-  const g = new THREE.Group();
-  const yellow = mat("#f2c94c", { roughness: 0.9 });
-  const white = mat("#f7f1e3");
-  const base = mesh(new THREE.BoxGeometry(4, 6, 6), yellow);
-  base.position.y = 3;
-  const arch = mesh(new THREE.BoxGeometry(4.1, 3, 2), mat("#2a2420"), false);
-  arch.position.set(0, 1.5, 0);
-  const tower = mesh(new THREE.BoxGeometry(2.6, 4, 2.6), white);
-  tower.position.y = 8;
-  const clock = mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.1, 20), mat("#ffffff", { emissive: "#ffffee", emissiveIntensity: 0.4 }), false);
-  clock.rotation.z = Math.PI / 2;
-  clock.position.set(-1.33, 8.4, 0);
-  const top = mesh(new THREE.ConeGeometry(1.6, 2.4, 4), mat("#b5532f"));
-  top.rotation.y = Math.PI / 4;
-  top.position.y = 11.2;
-  g.add(base, arch, tower, clock, top);
   return g;
 }
 
@@ -1678,15 +1604,16 @@ function buildTunnelSeg(neon = false) {
   const g = new THREE.Group();
   const w = 7 + 4.5; // half width: track + gravel
   const h = 6.5;
+  const len = 14.5; // sections are 12 m apart; the overlap closes the gaps in bends
   const wall = mat(neon ? "#1a0b2e" : "#6e6a62", { roughness: 1 });
-  const geo = new THREE.BoxGeometry(1, h, 12);
+  const geo = new THREE.BoxGeometry(1, h, len);
   [-1, 1].forEach((s) => {
     const m = mesh(geo, wall);
     m.position.set(s * w, h / 2, 0);
     g.add(m);
   });
   // vaulted roof as a half cylinder
-  const roof = mesh(new THREE.CylinderGeometry(w + 0.5, w + 0.5, 12, 24, 1, true, 0, Math.PI), wall);
+  const roof = mesh(new THREE.CylinderGeometry(w + 0.5, w + 0.5, len, 24, 1, true, 0, Math.PI), wall);
   roof.rotation.z = Math.PI / 2;
   roof.rotation.y = Math.PI / 2;
   roof.position.y = h;
@@ -1814,7 +1741,9 @@ const BUILDERS: Record<string, Builder> = {
   grandstand: buildGrandstand,
   tireWall: buildTireWall,
   observatory: buildObservatory,
-  cityWall: buildCityWall,
+  cityWall: () => buildCityWall(),
+  garita: () => buildCityWall(true),
+  caribePalm: buildCaribePalm,
   clockTower: buildClockTower,
   sea: buildSea,
   sugarcane: buildSugarcane,
@@ -1943,9 +1872,10 @@ export class ModelPool {
   acquire(kind: string): THREE.Object3D {
     const list = this.free.get(kind);
     if (list && list.length) return list.pop()!;
-    let t = templates.get(kind);
+    const key = kind + look.rich; // the two looks have their own materials
+    let t = templates.get(key);
     if (!t) {
-      const b = BUILDERS[kind];
+      const b = (look.rich && RICH_BUILDERS[kind]) || BUILDERS[kind];
       t = b ? b() : new THREE.Group();
       const type = ANIMAL_MODELS.has(kind) ? "animal" : kind; // every animal is the same obstacle
       if ((SOLID_KINDS as readonly string[]).includes(type)) {
@@ -1954,7 +1884,7 @@ export class ModelPool {
       }
       if (!NO_MERGE.has(kind)) t = mergeStatic(t);
       if (type in OBSTACLE_SIZE || PICKUP_KINDS.has(kind)) addOutline(t, 0.05);
-      templates.set(kind, t);
+      templates.set(key, t);
     }
     const o = t.clone(true);
     o.userData.kind = kind;

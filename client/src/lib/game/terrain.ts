@@ -238,7 +238,7 @@ function build(def: Circuit, loop: LoopData): TerrainField {
       const popaX = cx - hx - 230, popaZ = cz + hz * 0.1;
       landmarks.push({ kind: "popa", x: popaX, z: popaZ });
       natural = (x, z) => {
-        const sea = sstep(cx + hx + 20, cx + hx + 110, x) + sstep(cz - hz - 30, cz - hz - 140, z) * 0.8;
+        const sea = sstep(cx + hx + 2, cx + hx + 62, x) + sstep(cz - hz - 30, cz - hz - 140, z) * 0.8;
         let h = base + 0.8 + 2.2 * fbm(x / 60, z / 60, 31) - 14 * Math.min(1, sea);
         const r = Math.hypot(x - popaX, z - popaZ);
         h += 150 * Math.pow(Math.max(0, 1 - r / 260), 1.6) * (0.85 + 0.15 * fbm(x / 40, z / 40, 32));
@@ -348,11 +348,9 @@ function build(def: Circuit, loop: LoopData): TerrainField {
       break;
     }
     case "tatacoa": {
-      const bands = [C("#d9783f"), C("#c55a33"), C("#e8a25c"), C("#b8503a"), C("#a39a92")];
-      const floor = C("#e3aa6c"), grey = C("#9c958e");
-      color = (hh, sl, x, z, out) => {
-        const b = bands[((Math.floor((hh - base) / 3.5) % bands.length) + bands.length) % bands.length];
-        out.copy(floor).lerp(b, sstep(0.25, 0.6, sl) * 0.9 + sstep(4, 12, hh - base) * 0.3);
+      const floor = C("#dca873"), grey = C("#b0a498");
+      color = (_h, _sl, x, z, out) => {
+        out.copy(floor); // the stripes on the cliffs are painted in Terrain.tsx
         // the grey zone of the desert (Los Hoyos)
         return out.lerp(grey, sstep(0.55, 0.7, fbm(x / 260, z / 260, 74)) * 0.75);
       };
@@ -381,11 +379,11 @@ function build(def: Circuit, loop: LoopData): TerrainField {
       break;
     }
     case "comuna_13": {
-      const low = C("#3d2f66"), mid = C("#2e2752"), high = C("#221c3e");
+      const low = C("#5c6a78"), mid = C("#46506e"), high = C("#30355c");
       color = (hh, _sl, x, z, out) => {
         const rel = hh - base;
         out.copy(low).lerp(mid, sstep(10, 80, rel)).lerp(high, sstep(120, 300, rel));
-        return out.lerp(tmp.set("#4a3d7a"), fbm(x / 40, z / 40, 75) * 0.3);
+        return out.lerp(tmp.set("#5a7a6a"), fbm(x / 40, z / 40, 75) * 0.3);
       };
       break;
     }

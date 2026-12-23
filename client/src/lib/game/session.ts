@@ -14,7 +14,7 @@ export type Session =
   | { mode: "timetrial"; circuitId: string; laps: number; rival?: Ghost } // alone, no items; rival = a friend's ghost to beat
   | { mode: "battle"; circuitId: string; laps: number }
   | { mode: "story"; chapterId: string }
-  | { mode: "online"; circuitId: string; laps: number; room: string; battle?: boolean };
+  | { mode: "online"; circuitId: string; laps: number; room: string; battle?: boolean; knockout?: boolean };
 
 export let session: Session = { mode: "endless" };
 export let car: Loadout = loadout("rally7", "pixel");

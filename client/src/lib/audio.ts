@@ -38,6 +38,17 @@ const TRACKS: Record<MusicTheme, string> = {
   synthwave: "neon",
 };
 
+/** The recordings differ up to 16 dB, and end in seconds of silence: level them, and jump back before the silence. */
+const MASTERING: Record<string, { gain: number; end: number }> = {
+  cumbia_suave: { gain: 1.27, end: 229.5 },
+  cumbia: { gain: 1.3, end: 200.9 },
+  salsa: { gain: 1.9, end: 165.2 },
+  merengue: { gain: 1.46, end: 177.8 },
+  arroz: { gain: 0.76, end: 154 },
+  pepe: { gain: 2.88, end: 156.3 },
+  neon: { gain: 0.47, end: 198.7 },
+};
+
 /** Sound-effect samples (Kenney, CC0) layered with the synthesized effects. */
 const SAMPLES = ["coin", "gem", "hit", "hurt", "impact", "kill", "big_kill", "land", "dash", "shoot", "level_up", "revive", "downed", "boss", "ui", "confirm", "step"] as const;
 type SampleName = (typeof SAMPLES)[number];
@@ -51,6 +62,8 @@ export class AudioManager {
 
   private music: HTMLAudioElement | null = null;
   private mp3Gain: GainNode | null = null;
+  private musicTone: { low: BiquadFilterNode; bass: BiquadFilterNode } | null = null;
+  private musicMood = "clear";
   private theme: MusicTheme = "default";
   private synth: { out: GainNode; timer: number; step: number; next: number } | null = null;
   private musicRouted = false;
@@ -74,6 +87,10 @@ export class AudioManager {
     this.music.loop = true;
     this.music.preload = "auto";
     this.music.crossOrigin = "anonymous";
+    this.music.addEventListener("timeupdate", () => {
+      const el = this.music!;
+      if (el.currentTime > MASTERING[TRACKS[this.theme]].end && el.src.includes(`/${TRACKS[this.theme]}.mp3`)) el.currentTime = 0.3;
+    });
     this.applyVolumes();
 
     document.addEventListener("visibilitychange", () => {
@@ -113,7 +130,18 @@ export class AudioManager {
         try {
           const src = this.ctx.createMediaElementSource(this.music);
           this.mp3Gain = this.ctx.createGain();
-          src.connect(this.mp3Gain).connect(this.musicGain);
+          this.mp3Gain.gain.value = MASTERING[TRACKS[this.theme]].gain;
+          const low = this.ctx.createBiquadFilter();
+          low.type = "lowpass";
+          low.frequency.value = 20000;
+          const bass = this.ctx.createBiquadFilter();
+          bass.type = "lowshelf";
+          bass.frequency.value = 140;
+          const limit = this.ctx.createDynamicsCompressor(); // the quiet tracks are turned up a lot: catch their peaks
+          limit.threshold.value = -6;
+          limit.ratio.value = 12;
+          src.connect(this.mp3Gain).connect(low).connect(bass).connect(limit).connect(this.musicGain);
+          this.musicTone = { low, bass };
           this.musicRouted = true;
         } catch {
           this.musicRouted = false;
@@ -208,9 +236,19 @@ export class AudioManager {
     }
   }
 
+  /** The music follows the race: extra bass on a turbo, as if underwater when you're hit, asleep or paused. */
+  setMusicMood(mood: "clear" | "turbo" | "muffled") {
+    if (mood === this.musicMood || !this.musicTone || !this.ctx) return;
+    this.musicMood = mood;
+    const t = this.ctx.currentTime;
+    this.musicTone.low.frequency.setTargetAtTime(mood === "muffled" ? 650 : 20000, t, mood === "muffled" ? 0.06 : 0.25);
+    this.musicTone.bass.gain.setTargetAtTime(mood === "turbo" ? 7 : 0, t, 0.12);
+  }
+
   /** Lower the music (pause menu, game over) without stopping it. */
   duckMusic(amount: number) {
     this.musicDuck = amount;
+    this.setMusicMood(amount <= 0.4 ? "muffled" : "clear");
     this.applyVolumes();
   }
 
@@ -241,7 +279,7 @@ export class AudioManager {
       if (this.mp3Gain && this.ctx) {
         this.mp3Gain.gain.cancelScheduledValues(this.ctx.currentTime);
         this.mp3Gain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
-        this.mp3Gain.gain.linearRampToValueAtTime(1, this.ctx.currentTime + 0.6);
+        this.mp3Gain.gain.linearRampToValueAtTime(MASTERING[TRACKS[this.theme]].gain, this.ctx.currentTime + 0.6);
       }
       if (this.wantMusic) this.tryPlayMusic();
     };

@@ -1,10 +1,14 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { sessionCircuit } from "@/lib/game/session";
 import { circuitById } from "@/lib/game/circuits";
 import { terrainFor, setCurrentTerrain, type TerrainField } from "@/lib/game/terrain";
-import { toonMat } from "@/lib/game/toon";
+import { toonMat, NOISE_GLSL } from "@/lib/game/toon";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { firCrown, leafyCrown, cactusColumn } from "@/lib/game/flora";
+import { palmCrown, buildSkyline, buildBoats } from "@/lib/game/caribe";
+import { mood } from "@/lib/game/laps";
 import { worldTime } from "@/lib/game/models";
 import { blendedBiome } from "@/lib/stores/useBiome";
 import { useSettings } from "@/lib/stores/useSettings";
@@ -40,27 +44,58 @@ function rng(seed: number) {
   };
 }
 
-/** Terrain material: cel shaded, with a valley haze so low ground fades like the road and peaks stand out. */
-function terrainMaterial(field: TerrainField) {
-  const m = toonMat({ vertexColors: true });
-  const uBase = { value: field.base };
+/** Valley haze: low ground fades like the road, peaks stand out. Needs `vHazeY` (world height) and `uBase`. */
+const HAZE = `#ifdef USE_FOG
+  float lowF = smoothstep(fogNear, fogFar, vFogDepth) * (1.0 - smoothstep(uBase + 6.0, uBase + 110.0, vHazeY)) * 0.8;
+  float farF = smoothstep(250.0, 2400.0, vFogDepth) * 0.8;
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, max(lowF, farF));
+#endif`;
+
+/** Trees and houses on the slopes fade exactly like the ground they stand on. */
+function hazed<T extends THREE.Material>(m: T, field: TerrainField): T {
   m.onBeforeCompile = (shader) => {
-    shader.uniforms.uBase = uBase;
+    shader.uniforms.uBase = { value: field.base };
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying float vTerrY;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvTerrY = (modelMatrix * vec4(transformed, 1.0)).y;");
+      .replace("#include <common>", "#include <common>\nvarying float vHazeY;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvHazeY = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).y;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying float vTerrY;\nuniform float uBase;")
-      .replace(
-        "#include <fog_fragment>",
-        `#ifdef USE_FOG
-          float lowF = smoothstep(fogNear, fogFar, vFogDepth) * (1.0 - smoothstep(uBase + 6.0, uBase + 110.0, vTerrY));
-          float farF = smoothstep(250.0, 2400.0, vFogDepth) * 0.8;
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, max(lowF, farF));
-        #endif`,
-      );
+      .replace("#include <common>", "#include <common>\nvarying float vHazeY;\nuniform float uBase;")
+      .replace("#include <fog_fragment>", HAZE);
   };
-  m.customProgramCacheKey = () => "terrain";
+  m.customProgramCacheKey = () => "hazed";
+  return m;
+}
+
+/** The ground: blotches and grain, wet sand at the waterline, and the desert's stripes on steep cliffs. */
+function terrainMaterial(field: TerrainField) {
+  const m = toonMat({ vertexColors: true, roughness: 1 });
+  const desert = field.biome === "tatacoa";
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uBase = { value: field.base };
+    shader.uniforms.uSea = { value: field.water ?? -999 };
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying float vHazeY;\nvarying vec2 vTerrXZ;\nvarying float vUp;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvec4 terrW = modelMatrix * vec4(transformed, 1.0);\nvHazeY = terrW.y;\nvTerrXZ = terrW.xz;\nvUp = normal.y;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>\nvarying float vHazeY;\nvarying vec2 vTerrXZ;\nvarying float vUp;\nuniform float uBase;\nuniform float uSea;\n${NOISE_GLSL}`)
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+         ${desert ? `
+         float sy = (vHazeY - uBase) / 2.6 + vNoise(vTerrXZ * 0.05) * 1.6 + vNoise(vTerrXZ * 0.4) * 0.25;
+         float sf = fract(sy), si = floor(sy);
+         vec3 sa = mix(vec3(0.52, 0.12, 0.05), vec3(0.76, 0.36, 0.14), nHash(vec2(si, 3.7)));
+         vec3 sb = mix(vec3(0.52, 0.12, 0.05), vec3(0.76, 0.36, 0.14), nHash(vec2(si + 1.0, 3.7)));
+         diffuseColor.rgb = mix(diffuseColor.rgb, mix(sa, sb, smoothstep(0.8, 1.0, sf)), smoothstep(0.985, 0.88, vUp) * 0.85);` : ""}
+         float ground = vNoise(vTerrXZ * 0.12) * 0.55 + vNoise(vTerrXZ * 0.9) * 0.3 + vNoise(vTerrXZ * 5.0) * 0.15;
+         diffuseColor.rgb *= 0.74 + 0.5 * ground;
+         float wetSand = 1.0 - smoothstep(0.1, 0.75, vHazeY - uSea);
+         diffuseColor.rgb *= mix(1.0, 0.62, wetSand);`,
+      )
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(1.0, 0.3, wetSand);")
+      .replace("#include <fog_fragment>", HAZE);
+  };
+  m.customProgramCacheKey = () => (desert ? "terrain-desert" : "terrain");
   return m;
 }
 
@@ -120,7 +155,82 @@ function buildMesh(field: TerrainField) {
     return u + v <= 1 ? a + (b - a) * u + (d - a) * v : e + (d - e) * (1 - u) + (b - e) * (1 - v);
   };
   (window as any).__meshH = meshHeight;
-  return { geo, extentX: xs[nx - 1] - xs[0], extentZ: zs[nz - 1] - zs[0] };
+  return geo;
+}
+
+/** shallow, middle and deep water, and how much surf there is */
+const WATER: Record<string, [string, string, string, number]> = {
+  cartagena: ["0.16, 0.78, 0.72", "0.01, 0.42, 0.55", "0.005, 0.13, 0.32", 1],
+  pueblo: ["0.16, 0.50, 0.40", "0.03, 0.30, 0.34", "0.01, 0.15, 0.25", 0.3], // the calm green reservoir of Guatapé
+};
+
+/** Sea or lake: clear over the shallows, darker further out, foam on the shore, sun on the ripples. */
+function buildWater(field: TerrainField, land: THREE.BufferGeometry) {
+  // same grid as the land, so the depth (and the foam) follows the shoreline exactly
+  const sea = field.water!;
+  const [shallow, mid, deep, surf] = WATER[field.biome] ?? WATER.pueblo;
+  const src = land.attributes.position;
+  const pos = new Float32Array(src.count * 3), depth = new Float32Array(src.count);
+  const nor = new Float32Array(src.count * 3);
+  for (let i = 0; i < src.count; i++) {
+    pos[i * 3] = src.getX(i);
+    pos[i * 3 + 1] = sea;
+    pos[i * 3 + 2] = src.getZ(i);
+    nor[i * 3 + 1] = 1;
+    depth[i] = sea - src.getY(i);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+  geo.setAttribute("aDepth", new THREE.BufferAttribute(depth, 1));
+  // only the squares that touch water
+  const idx = land.index!, keep: number[] = [];
+  for (let i = 0; i < idx.count; i += 3) {
+    const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2);
+    if (Math.max(depth[a], depth[b], depth[c]) > -0.1) keep.push(a, b, c);
+  }
+  geo.setIndex(keep);
+  const m = toonMat({ color: "#ffffff", transparent: true, roughness: 0.12 });
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = worldTime;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute float aDepth;\nvarying float vDepth;\nvarying vec2 vSea;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvDepth = aDepth;\nvSea = position.xz;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>\nvarying float vDepth;\nvarying vec2 vSea;\nuniform float uTime;\n${NOISE_GLSL}`)
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+         float patches = vNoise(vSea * 0.02) * 2.0;
+         vec3 shallow = vec3(${shallow}), mid = vec3(${mid}), deep = vec3(${deep});
+         diffuseColor.rgb = mix(mix(shallow, mid, smoothstep(0.4, 3.5, vDepth + patches * 0.5)), deep, smoothstep(4.0, 11.0, vDepth + patches));
+         // waves roll in: lines of foam that move towards the beach and break up
+         float wob = vNoise(vSea * 0.22 + uTime * 0.15) * 1.1;
+         float swash = smoothstep(0.34 + 0.16 * sin(uTime * 0.9), 0.0, vDepth + wob * 0.18);
+         float roll = smoothstep(0.86, 0.98, sin(vDepth * 5.0 + uTime * 1.3 + wob * 2.4)) * smoothstep(2.4, 0.3, vDepth) * smoothstep(0.35, 0.6, vNoise(vSea * 0.6));
+         float foam = clamp(swash + roll * 0.8, 0.0, 1.0) * ${surf.toFixed(2)};
+         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), foam);
+         diffuseColor.a = max(foam, smoothstep(-0.05, 1.6, vDepth) * 0.55 + 0.4);`,
+      )
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.9, foam);")
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+         float calm = 1.0 / (1.0 + length(vViewPosition) * 0.012);
+         vec2 s1 = vSea * 0.35 + vec2(uTime * 0.5, uTime * 0.3), s2 = vSea.yx * 1.3 - vec2(uTime * 0.7, uTime * 0.4);
+         vec2 slope = (vec2(vNoise(s1), vNoise(s1 + 31.7)) - 0.5) * 0.24 + (vec2(vNoise(s2), vNoise(s2 + 17.3)) - 0.5) * 0.2;
+         normal = normalize((viewMatrix * vec4(normalize(vec3(slope.x * calm, 1.0, slope.y * calm)), 0.0)).xyz);`,
+      )
+      .replace(
+        "#include <fog_fragment>",
+        "gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(200.0, 1900.0, vFogDepth) * 0.85);",
+      );
+  };
+  m.customProgramCacheKey = () => "water" + field.biome;
+  const mesh = new THREE.Mesh(geo, m);
+  mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  return mesh;
 }
 
 /* ---------- forests, cacti, houses ---------- */
@@ -138,16 +248,14 @@ function partsFor(style: Style) {
   const m = (geo: THREE.BufferGeometry, y: number) => geo.translate(0, y, 0);
   switch (style) {
     case "pine":
-      return { a: m(new THREE.CylinderGeometry(0.25, 0.35, 1.6, 5), 0.8), b: m(new THREE.ConeGeometry(1.9, 5.5, 7), 4.1), ca: "#6b4a2e", cb: ["#2f6b3a", "#3a7a40", "#28603a"] };
+      return { a: m(new THREE.CylinderGeometry(0.25, 0.35, 1.6, 5), 0.8), b: m(firCrown(3, 6, 2, 5.6), 1), ca: "#6b4a2e", cb: ["#3d7a45", "#4a8a4c", "#34693f"] };
     case "round":
-      return { a: m(new THREE.CylinderGeometry(0.28, 0.38, 2.4, 5), 1.2), b: m(new THREE.IcosahedronGeometry(2.3, 0), 3.8), ca: "#6b4a2e", cb: ["#3f9a35", "#4fae3a", "#2f8a3a", "#5aa83a"] };
+      return { a: m(new THREE.CylinderGeometry(0.28, 0.38, 2.4, 5), 1.2), b: m(leafyCrown(6, 2.5), 3.8), ca: "#7a5a3c", cb: ["#4f9a3c", "#64ad42", "#3f8a3c", "#7ab548"] };
     case "palm": {
-      const crown = new THREE.ConeGeometry(2.8, 1.3, 7);
-      crown.rotateX(Math.PI);
-      return { a: m(new THREE.CylinderGeometry(0.18, 0.28, 7, 5), 3.5), b: m(crown, 7.3), ca: "#a07c52", cb: ["#3f8a3a", "#4f9a3a", "#5aa03a"] };
+      return { a: m(new THREE.CylinderGeometry(0.15, 0.26, 7, 5), 3.5), b: m(palmCrown(8, 5, 3.2), 7), ca: "#a58460", cb: ["#4d9e35", "#5cab3c", "#3f8c33"] };
     }
     case "cactus":
-      return { a: m(new THREE.CylinderGeometry(0.42, 0.5, 3.4, 7), 1.7), b: m(new THREE.CylinderGeometry(0.28, 0.32, 1.6, 6).rotateZ(Math.PI / 2), 2.2), ca: "#4f8a3a", cb: ["#5a9a42", "#4f8a3a"] };
+      return { a: m(cactusColumn(0.42, 3.4, 5), 0), b: m(mergeGeometries([cactusColumn(0.26, 1.5, 4).translate(0.8, 1.2, 0), cactusColumn(0.26, 1.2, 4).translate(-0.8, 1.6, 0), new THREE.CylinderGeometry(0.2, 0.2, 1.6, 5).toNonIndexed().rotateZ(Math.PI / 2).translate(0, 1.5, 0)].map((g) => (g.index ? g.toNonIndexed() : g)))!, 0), ca: "#4f8a3a", cb: ["#5a9a42", "#4f8a3a"] };
     case "house": {
       const roof = new THREE.ConeGeometry(0.78, 0.45, 4);
       roof.rotateY(Math.PI / 4);
@@ -173,8 +281,8 @@ function buildScatter(field: TerrainField, high: boolean) {
     const n = Math.sin(x * 0.013 + Math.sin(z * 0.009) * 2) * Math.sin(z * 0.011 + Math.cos(x * 0.007) * 2);
     return 0.5 + 0.5 * n;
   };
-  for (let z = z0; z < z1 && items.length < max; z += spec.step) {
-    for (let x = x0; x < x1 && items.length < max; x += spec.step) {
+  for (let z = z0; z < z1; z += spec.step) {
+    for (let x = x0; x < x1; x += spec.step) {
       if (rand() > spec.keep) continue;
       const px = x + (rand() - 0.5) * spec.step, pz = z + (rand() - 0.5) * spec.step;
       if (keepF(px, pz) < (spec.style === "house" ? 0.15 : 0.42)) continue;
@@ -195,10 +303,17 @@ function buildScatter(field: TerrainField, high: boolean) {
       items.push({ x: px, y: h - (spec.style === "house" ? 1 : 0.2), z: pz, s, sy, r: rand() * Math.PI * 2 });
     }
   }
+  if (items.length > max) {
+    // too many for the graphics card: thin them out evenly, keeping more of the ones close to the track
+    const far = (i: { x: number; z: number }) => Math.hypot(Math.max(0, Math.abs(i.x - field.cx) - field.hx), Math.max(0, Math.abs(i.z - field.cz) - field.hz));
+    const order = items.map((it) => ({ it, k: rand() * (1 + far(it) / 220) })).sort((a, b) => a.k - b.k);
+    items.length = 0;
+    for (let i = 0; i < max; i++) items.push(order[i].it);
+  }
   const n = items.length;
   if (!n) return null;
-  const matA = toonMat({ color: "#ffffff" });
-  const matB = toonMat({ color: "#ffffff" });
+  const matA = hazed(toonMat({ color: "#ffffff", roughness: 0.95 }), field);
+  const matB = hazed(toonMat({ color: "#ffffff", roughness: 0.85, side: THREE.DoubleSide }), field);
   const a = new THREE.InstancedMesh(parts.a, matA, n);
   const b = new THREE.InstancedMesh(parts.b, matB, n);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
@@ -206,7 +321,7 @@ function buildScatter(field: TerrainField, high: boolean) {
   let windows: THREE.InstancedMesh | null = null;
   if (spec.style === "house") {
     const wg = new THREE.BoxGeometry(0.34, 0.24, 0.02);
-    windows = new THREE.InstancedMesh(wg, new THREE.MeshBasicMaterial({ color: "#ffffff", fog: true }), n * 2);
+    windows = new THREE.InstancedMesh(wg, hazed(new THREE.MeshBasicMaterial({ color: "#ffffff", fog: true }), field), n * 2);
   }
   let wi = 0;
   items.forEach((it, i) => {
@@ -305,7 +420,8 @@ export function Terrain() {
     (window as any).__terrMs = performance.now() - t0;
     return f;
   }, []);
-  useEffect(() => {
+  // before the first frame: the roadside scenery is placed on this ground then
+  useLayoutEffect(() => {
     setCurrentTerrain(field);
     (window as any).__terrain = field;
     (window as any).__THREE_Color = THREE.Color;
@@ -314,44 +430,30 @@ export function Terrain() {
   const built = useMemo(() => {
     if (!field) return null;
     const t0 = performance.now();
-    const { geo, extentX, extentZ } = buildMesh(field);
+    const geo = buildMesh(field);
     const mat = terrainMaterial(field);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
-    let water: THREE.Mesh | null = null;
-    if (field.water !== null) {
-      water = new THREE.Mesh(
-        new THREE.PlaneGeometry(extentX, extentZ, 1, 1),
-        toonMat({ color: field.biome === "cartagena" ? "#18b3c9" : "#2f8fbf", transparent: true, opacity: 0.9, depthWrite: true }),
-      );
-      water.rotation.x = -Math.PI / 2;
-      water.position.set(field.cx, field.water, field.cz);
-      // ripples and glints drifting across the surface
-      const wm = water.material as THREE.Material;
-      wm.onBeforeCompile = (shader) => {
-        shader.uniforms.uTime = worldTime;
-        shader.vertexShader = shader.vertexShader
-          .replace("#include <common>", "#include <common>\nvarying vec2 vWXZ;")
-          .replace("#include <begin_vertex>", "#include <begin_vertex>\nvWXZ = (modelMatrix * vec4(transformed, 1.0)).xz;");
-        shader.fragmentShader = shader.fragmentShader
-          .replace("#include <common>", "#include <common>\nvarying vec2 vWXZ;\nuniform float uTime;")
-          .replace(
-            "#include <fog_fragment>",
-            `float w1 = sin(vWXZ.x * 0.09 + uTime * 0.8 + sin(vWXZ.y * 0.05) * 2.0);
-             float w2 = sin(vWXZ.y * 0.11 - uTime * 0.6 + sin(vWXZ.x * 0.04) * 2.0);
-             float glint = smoothstep(0.86, 0.97, w1 * w2);
-             gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0), glint * 0.55);
-             gl_FragColor.rgb *= 0.94 + 0.06 * w1;
-             #include <fog_fragment>`,
-          );
-      };
-      wm.customProgramCacheKey = () => "water";
-      water.receiveShadow = true;
-    }
+    const water = field.water !== null ? buildWater(field, geo) : null;
     const lm = buildLandmarks(field);
+    let skyline: THREE.MeshStandardMaterial | null = null;
+    if (field.biome === "cartagena" && field.water !== null) {
+      const far = buildSkyline(field.cx + field.hx + 620, field.cz + 60, field.water);
+      const haze = new THREE.Color();
+      far.material.fog = false;
+      far.material.onBeforeCompile = (shader) => {
+        shader.uniforms.uHaze = { value: haze };
+        shader.fragmentShader = shader.fragmentShader
+          .replace("#include <common>", "#include <common>\nuniform vec3 uHaze;")
+          .replace("#include <opaque_fragment>", "#include <opaque_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, 0.3);");
+      };
+      far.material.userData.haze = haze;
+      skyline = far.material;
+      lm.add(far.group, buildBoats(field.cx + field.hx + 130, field.cz, field.water));
+    }
     (window as any).__terrMs += performance.now() - t0;
-    return { mesh, water, landmarks: lm };
+    return { mesh, water, landmarks: lm, skyline };
   }, [field]);
   const scatter = useMemo(() => {
     const t0 = performance.now();
@@ -376,13 +478,11 @@ export function Terrain() {
     };
   }, [camera, field]);
 
-  // the water picks up the sky's colour a little
-  const tmp = useMemo(() => new THREE.Color(), []);
-  useFrame((state) => {
-    if (!built?.water) return;
-    const m = built.water.material as THREE.MeshToonMaterial;
-    const base = field?.biome === "cartagena" ? "#18b3c9" : "#2f8fbf";
-    m.color.set(base).lerp(tmp.set(blendedBiome().skyTop), 0.18 + Math.sin(state.clock.elapsedTime * 0.7) * 0.03);
+  useFrame(() => {
+    if (built?.skyline) {
+      built.skyline.userData.haze.set(blendedBiome().skyHorizon);
+      built.skyline.emissiveIntensity = mood.dusk * 1.3; // the lights come on as the sun goes down
+    }
   });
 
   if (!built) return null;

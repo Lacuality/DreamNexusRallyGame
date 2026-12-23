@@ -31,6 +31,7 @@ import { run } from "@/lib/game/run";
 import { race } from "@/lib/game/race";
 import { placeOnTrack } from "@/lib/game/physics";
 import { isCircuit } from "@/lib/track";
+import { look } from "@/lib/game/toon";
 
 interface GameSceneProps {
   isFullscreen?: boolean;
@@ -111,7 +112,7 @@ export function GameScene({ isFullscreen = false, onToggleFullscreen }: GameScen
             <NitroFx carPositionRef={carPositionRef} />
             <DustTrail carPositionRef={carPositionRef} speedRef={carSpeedRef} />
             <ExhaustSmoke carPositionRef={carPositionRef} speedRef={carSpeedRef} />
-            <AtmosphericParticles carPositionRef={carPositionRef} />
+            {!look.rich && <AtmosphericParticles carPositionRef={carPositionRef} />}
             <SpeedLines carPositionRef={carPositionRef} speedRef={carSpeedRef} />
             <Bursts />
             <Camera />

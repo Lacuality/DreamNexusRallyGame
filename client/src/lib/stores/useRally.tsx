@@ -1,3 +1,4 @@
+import { look } from "@/lib/game/toon";
 import { submitScore } from "@/lib/db";
 import { saveBests } from "@/lib/env";
 import { create } from "zustand";
@@ -8,7 +9,8 @@ import { run, resetRun, multiplierFor, MAX_HEARTS, speedGear } from "@/lib/game/
 import type { BiomeType } from "@/lib/track";
 import { lapLength, roadCurvature, cornerSpeed } from "@/lib/track";
 import { applySession, car as carLoadout, session, sessionCircuit, isBattle, type Session } from "@/lib/game/session";
-import { race, resetRace, endRaceState, playerPosition, standings, type Standing } from "@/lib/game/race";
+import { room } from "@/lib/game/net";
+import { race, resetRace, paceKnockout, endRaceState, playerPosition, standings, type Standing } from "@/lib/game/race";
 import { chapterById, CHAPTERS } from "@/lib/game/story";
 import { cup, recordCupRace, cupPlayerRank, trophyFor, cupById, startCup, clearCup, cupCircuit, type EngineClass } from "@/lib/game/cup";
 import { RIVALS, circuitById } from "@/lib/game/circuits";
@@ -267,6 +269,7 @@ function endRun(completed: boolean) {
   const sess = session;
   const finalScore = Math.floor(run.score);
   const profile = useProfile.getState();
+  look.rich = false; // the podium and the garage keep the classic look for now
 
   audioManager.stopEngineSound();
   audioManager.duckMusic(0.5);
@@ -436,6 +439,7 @@ export const useRally = create<RallyState>()(
       unlockedAtStart = new Set(unlockedNow());
       resetRun(carLoadout.hearts, carLoadout.startShield);
       const c = sessionCircuit();
+      look.rich = !!c;
       if (c) {
         const L = lapLength();
         const def = circuitById(c.id);
@@ -443,7 +447,8 @@ export const useRally = create<RallyState>()(
         // time trials stay the same every lap, so times can be compared
         if (next.mode !== "timetrial") race.events = Array.from({ length: c.laps }, (_, i) => lapEventFor(def.biome, i));
         race.jumps = jumpSpots(L, (off) => !!def.setPieces?.some((s) => off >= s.at * L && off < s.at * L + s.length));
-        race.knockout = next.mode === "circuit" && !!next.knockout;
+        race.knockout = (next.mode === "circuit" || next.mode === "online") && !!next.knockout;
+        if (race.knockout && next.mode === "online") paceKnockout(room.peers.size);
       }
       else endRaceState();
       ghostRun.z = [];
@@ -523,6 +528,7 @@ export const useRally = create<RallyState>()(
     },
 
     restart: () => {
+      look.rich = false;
       endRaceState();
       audioManager.setMusicRate(1);
       run.timeScale = 1;

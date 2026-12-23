@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { cloneModel, tintModel, type ModelName } from "./assets";
-import { toonMat, addOutline } from "./toon";
+import { toonMat, addOutline, look } from "./toon";
 import { paintById, type CarId, type DriverId, type PaintId } from "./garage";
 
 /**
@@ -23,6 +23,10 @@ export interface RigAnim {
   wasNitro: boolean;
   driverY: number;
   seed: number;
+  sad: number;
+  look: number;
+  roll: number; // head tilt, on a spring so it swings past and settles
+  rollV: number;
 }
 
 export interface CarRig {
@@ -33,6 +37,9 @@ export interface CarRig {
   wobble: THREE.Object3D[]; // ears / crests / antennas that flap with speed
   driver: THREE.Group; // the driver (head), for leaning and bouncing
   hands: THREE.Object3D[]; // [left, right] gloves
+  arms: THREE.Mesh[]; // shoulder to glove, stretched every frame
+  eyes: THREE.Object3D[]; // for blinking
+  driverId: DriverId;
   stars: THREE.Group; // dizzy stars that circle the head after a hit
   anim: RigAnim;
   flames: THREE.Object3D;
@@ -168,6 +175,14 @@ function bodyFromModel(carId: CarId, paintId: PaintId): BodyResult | null {
       return false;
     });
   }
+  g.traverse((o) => {
+    const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+    if (!m?.isMeshStandardMaterial) return;
+    let x: THREE.Object3D | null = o;
+    while (x && !(x.name || "").toLowerCase().startsWith("wheel")) x = x.parent;
+    m.roughness = x ? 0.75 : 0.24;
+    m.metalness = x ? 0 : 0.12;
+  });
   const box = new THREE.Box3().setFromObject(g);
   const top = box.max.y;
   const width = box.max.x - box.min.x;
@@ -175,7 +190,7 @@ function bodyFromModel(carId: CarId, paintId: PaintId): BodyResult | null {
   const open = spec.model.startsWith("kart") || spec.model.startsWith("race_car");
   return {
     group: g,
-    mount: new THREE.Vector3(0, open ? top * 0.55 : top - 0.35, carId === "chiva" ? 0.9 : carId === "dn" ? -0.3 : open ? -0.35 : -0.25),
+    mount: new THREE.Vector3(0, open ? top * 0.55 + 0.22 : top - 0.35, carId === "chiva" ? 0.9 : carId === "dn" ? -0.3 : open ? -0.35 : -0.25),
     wheels: [[width / 2, spec.length * 0.32], [-width / 2, spec.length * 0.32], [width / 2, -spec.length * 0.32], [-width / 2, -spec.length * 0.32]],
     wheelR: 0.38,
     length: spec.length,
@@ -421,9 +436,14 @@ interface DriverResult {
 
 function eyes(g: THREE.Group, y: number, z: number, spread = 0.14, r = 0.05) {
   const eye = mat("#111111", { roughness: 0.3 });
+  const glint = new THREE.MeshBasicMaterial({ color: "#ffffff" });
   [-spread, spread].forEach((x) => {
     const e = mesh(new THREE.SphereGeometry(r, 8, 6), eye, false);
     e.position.set(x, y, z);
+    e.name = "eye";
+    const spark = new THREE.Mesh(new THREE.SphereGeometry(r * 0.36, 6, 5), glint);
+    spark.position.set(r * 0.3, r * 0.4, r * 0.78);
+    e.add(spark);
     g.add(e);
   });
 }
@@ -499,16 +519,21 @@ function driverChiguiro(): DriverResult {
   // capybara: brown, square-ish head, big snout, tiny ears
   const g = new THREE.Group();
   const brown = mat("#8a5a3b", { roughness: 0.95 });
-  const head = mesh(new THREE.BoxGeometry(0.55, 0.5, 0.65), brown);
-  head.position.y = 0.32;
+  const head = mesh(new THREE.SphereGeometry(0.36, 18, 14), brown);
+  head.scale.set(0.9, 0.86, 1);
+  head.position.y = 0.34;
   g.add(head);
-  const snout = mesh(new THREE.BoxGeometry(0.45, 0.32, 0.25), mat("#6f4730"));
-  snout.position.set(0, 0.25, 0.4);
+  // the long, blunt capybara nose
+  const snout = mesh(new THREE.CapsuleGeometry(0.17, 0.12, 6, 14), mat("#a8744e"));
+  snout.rotation.z = Math.PI / 2;
+  snout.scale.z = 1.35;
+  snout.position.set(0, 0.24, 0.32);
   g.add(snout);
-  const nose = mesh(new THREE.BoxGeometry(0.3, 0.08, 0.05), mat("#2a1a10"), false);
-  nose.position.set(0, 0.33, 0.53);
+  const nose = mesh(new THREE.CapsuleGeometry(0.05, 0.1, 4, 10), mat("#2a1a10"), false);
+  nose.rotation.z = Math.PI / 2;
+  nose.position.set(0, 0.33, 0.5);
   g.add(nose);
-  eyes(g, 0.45, 0.25, 0.18, 0.045);
+  eyes(g, 0.47, 0.29, 0.15, 0.05);
   const w = [ear(g, 0.2, 0.55, 0.05, 0.06, brown), ear(g, -0.2, 0.55, 0.05, 0.06, brown)];
   scarf(g, "#7bd389");
   return { group: g, wobble: w };
@@ -557,6 +582,7 @@ function driverRana(): DriverResult {
     const ball = mesh(new THREE.SphereGeometry(0.13, 12, 10), gold);
     const pupil = mesh(new THREE.SphereGeometry(0.07, 8, 6), mat("#111"), false);
     pupil.position.set(0, 0.02, 0.1);
+    pupil.name = "eye";
     pivot.add(ball, pupil);
     g.add(pivot);
     eyeBalls.push(pivot);
@@ -676,7 +702,12 @@ function driverTiti(): DriverResult {
   const body = mesh(new THREE.SphereGeometry(0.28, 12, 10), mat("#7a5a3a"));
   body.position.y = 0.0;
   g.add(body);
-  eyes(g, 0.36, 0.23, 0.1, 0.045);
+  [-0.1, 0.1].forEach((x) => {
+    const white = mesh(new THREE.SphereGeometry(0.075, 10, 8), mat("#fff3dc"), false);
+    white.position.set(x, 0.36, 0.2);
+    g.add(white);
+  });
+  eyes(g, 0.36, 0.26, 0.1, 0.045);
   const crest = new THREE.Group();
   crest.position.set(0, 0.5, -0.05);
   const white = mat("#ffffff", { roughness: 1 });
@@ -699,6 +730,7 @@ function driverNexi(): DriverResult {
   g.add(head);
   const visor = mesh(new THREE.BoxGeometry(0.5, 0.16, 0.05), mat("#5fd8ff", { emissive: "#24c8ff", emissiveIntensity: 2 }), false);
   visor.position.set(0, 0.36, 0.28);
+  visor.name = "eye";
   g.add(visor);
   const mouth = mesh(new THREE.BoxGeometry(0.2, 0.04, 0.04), mat("#FDC6B5", { emissive: "#FDC6B5", emissiveIntensity: 1.2 }), false);
   mouth.position.set(0, 0.2, 0.28);
@@ -726,7 +758,27 @@ const DRIVER_BUILDERS: Record<DriverId, () => DriverResult> = {
   nexi: driverNexi,
 };
 
+/** Fur, feathers or skin on the arms. */
+const ARM_COLOR: Record<DriverId, string> = {
+  pixel: "#fbfbfb", chiguiro: "#8a5a3b", tucan: "#111111", rana: "#ffcc00", oso: "#1c1c1c",
+  jaguar: "#e8a23a", condor: "#111111", titi: "#7a5a3a", nexi: "#c8d6e0",
+};
+const armGeo = new THREE.CylinderGeometry(0.065, 0.055, 1, 8);
+armGeo.translate(0, 0.5, 0);
+
 /* ---------------- assemble ---------------- */
+
+let blobTex: THREE.Texture | null = null;
+/** Round, soft-edged shadow under a kart. */
+function softBlob() {
+  return (blobTex ??= canvasTex(64, 64, (ctx) => {
+    const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 32);
+    g.addColorStop(0, "#fff");
+    g.addColorStop(1, "#000");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+  }));
+}
 
 export function buildVehicle(carId: CarId = "rally7", paintId: PaintId = "dn", driverId: DriverId = "pixel"): CarRig {
   const root = new THREE.Group();
@@ -750,6 +802,21 @@ export function buildVehicle(carId: CarId = "rally7", paintId: PaintId = "dn", d
     d.group.add(h);
     return h as THREE.Object3D;
   });
+  // a racing suit in the kart's colour, and arms that reach for the gloves
+  const suit = mesh(new THREE.CapsuleGeometry(0.24, 0.16, 4, 12), c.main);
+  suit.position.y = -0.24;
+  suit.scale.z = 0.8;
+  d.group.add(suit);
+  const skin = mat(ARM_COLOR[driverId] ?? "#fbfbfb");
+  const arms = [1, -1].map((side) => {
+    const arm = mesh(armGeo, skin, false);
+    arm.position.set(side * 0.22, -0.1, 0.06);
+    arm.userData.outline = true; // stretched every frame, an outline would stretch with it
+    d.group.add(arm);
+    return arm;
+  });
+  const eyeList: THREE.Object3D[] = [];
+  d.group.traverse((o) => o.name === "eye" && eyeList.push(o));
   // dizzy stars
   const stars = new THREE.Group();
   const starMat = new THREE.MeshBasicMaterial({ color: "#ffd23f" });
@@ -819,7 +886,7 @@ export function buildVehicle(carId: CarId = "rally7", paintId: PaintId = "dn", d
 
   const blob = new THREE.Mesh(
     new THREE.PlaneGeometry(2.4, b.length + 0.5),
-    new THREE.MeshBasicMaterial({ color: "#000", transparent: true, opacity: 0.25, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ color: "#000", transparent: true, opacity: look.rich ? 0.45 : 0.25, depthWrite: false, alphaMap: look.rich ? softBlob() : null }),
   );
   blob.rotation.x = -Math.PI / 2;
   blob.position.y = 0.03;
@@ -830,6 +897,7 @@ export function buildVehicle(carId: CarId = "rally7", paintId: PaintId = "dn", d
   const anim: RigAnim = {
     prevSpeed: 0, pitch: 0, steer: 0, drift: 0, squash: 0, kick: 0, cheer: 0, dizzy: 0,
     wasAir: false, wasDizzy: false, wasNitro: false, driverY: d.group.position.y, seed: Math.random() * 10,
+    sad: 0, look: 0, roll: 0, rollV: 0,
   };
-  return { root, body, wheels, frontWheels, wobble: d.wobble, driver: d.group, hands, stars, anim, flames, shield, length: b.length };
+  return { root, body, wheels, frontWheels, wobble: d.wobble, driver: d.group, hands, arms, eyes: eyeList, driverId, stars, anim, flames, shield, length: b.length };
 }

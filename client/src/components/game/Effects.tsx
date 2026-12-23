@@ -1,8 +1,9 @@
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { EffectComposer, Bloom, Vignette, HueSaturation, SMAA, ChromaticAberration } from "@react-three/postprocessing";
-import { BlendFunction } from "postprocessing";
+import { EffectComposer, Bloom, Vignette, HueSaturation, SMAA, ChromaticAberration, N8AO, ToneMapping } from "@react-three/postprocessing";
+import { BlendFunction, ToneMappingMode } from "postprocessing";
+import { look } from "@/lib/game/toon";
 import { useSettings } from "@/lib/stores/useSettings";
 import { run } from "@/lib/game/run";
 
@@ -24,6 +25,19 @@ export function Effects() {
     if (vig.current) vig.current.darkness = 0.34 + (run.nitroTime > 0 ? 0.18 : 0);
   });
   if (graphics !== "high") return null;
+  if (look.rich)
+    return (
+      <EffectComposer multisampling={0}>
+        {/* soft contact shadows where things meet, then a film-like roll-off so bright paint keeps its colour */}
+        <N8AO halfRes aoRadius={1.6} distanceFalloff={1} intensity={2.2} quality="performance" />
+        <Bloom mipmapBlur intensity={0.55} luminanceThreshold={1.15} luminanceSmoothing={0.3} radius={0.72} />
+        <ToneMapping mode={ToneMappingMode.NEUTRAL} />
+        <HueSaturation saturation={0.06} />
+        <ChromaticAberration blendFunction={BlendFunction.NORMAL} offset={offset.current} radialModulation modulationOffset={0.25} />
+        <Vignette ref={vig} offset={0.32} darkness={0.34} />
+        <SMAA />
+      </EffectComposer>
+    );
   return (
     <EffectComposer multisampling={0}>
       <Bloom mipmapBlur intensity={0.5} luminanceThreshold={1.02} luminanceSmoothing={0.2} radius={0.7} />

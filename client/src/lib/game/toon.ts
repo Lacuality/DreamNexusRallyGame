@@ -18,8 +18,32 @@ function gradient() {
 
 type Params = THREE.MeshStandardMaterialParameters;
 
-/** A cel-shaded material. Takes the usual parameters; ignores the PBR-only ones. */
+/**
+ * The new look (shiny paint, real reflections, no ink lines), used on the circuits.
+ * Set before a race is built; `sun` is where the sun is in the sky right now.
+ */
+export const look = { rich: false, sun: new THREE.Vector3(-0.5, 0.42, 1).normalize() };
+
+/** Smooth noise for shaders. */
+export const NOISE_GLSL = `
+  float nHash(vec2 p) { p = fract(p * vec2(0.1031, 0.1097)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+  float vNoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(nHash(i), nHash(i + vec2(1, 0)), f.x), mix(nHash(i + vec2(0, 1)), nHash(i + vec2(1, 1)), f.x), f.y);
+  }`;
+
+/** A model material redone for the new look. */
+export function enrich(mat: THREE.Material, roughness = 0.7): THREE.Material {
+  if (!look.rich || !(mat as any).isMeshToonMaterial) return mat;
+  const m = toonify(mat, roughness);
+  mat.dispose();
+  return m;
+}
+
+/** A cel-shaded material (it ignores the PBR-only parameters), or a real one in the new look. */
 export function toonMat(p: Params = {}): THREE.MeshStandardMaterial {
+  if (look.rich) return new THREE.MeshStandardMaterial({ roughness: 0.7, ...p });
   const { roughness, metalness, flatShading, envMapIntensity, ...rest } = p as any;
   void roughness, void metalness, void flatShading, void envMapIntensity;
   const m = new THREE.MeshToonMaterial({ ...rest, gradientMap: gradient() });
@@ -28,11 +52,12 @@ export function toonMat(p: Params = {}): THREE.MeshStandardMaterial {
 }
 
 /** Convert a loaded model's material to the cel-shaded look. */
-export function toonify(mat: THREE.Material): THREE.Material {
+export function toonify(mat: THREE.Material, roughness?: number): THREE.Material {
   const s = mat as THREE.MeshStandardMaterial;
-  if ((mat as any).isMeshToonMaterial) return mat;
-  if (!(s.isMeshStandardMaterial || (mat as any).isMeshBasicMaterial || (mat as any).isMeshLambertMaterial || (mat as any).isMeshPhongMaterial)) return mat;
+  if ((mat as any).isMeshToonMaterial && !look.rich) return mat;
+  if (!((mat as any).isMeshToonMaterial || s.isMeshStandardMaterial || (mat as any).isMeshBasicMaterial || (mat as any).isMeshLambertMaterial || (mat as any).isMeshPhongMaterial)) return mat;
   return toonMat({
+    ...(roughness !== undefined && { roughness }),
     color: s.color,
     map: s.map,
     emissive: s.emissive,
@@ -73,6 +98,7 @@ function outlineMat(thickness: number, color: string) {
 
 /** Ink outline: a slightly bigger, inside-out black copy behind every solid mesh. */
 export function addOutline(root: THREE.Object3D, thickness = 0.045, color = "#10141c") {
+  if (look.rich) return root;
   const targets: THREE.Mesh[] = [];
   root.traverse((o) => {
     const m = o as THREE.Mesh;

@@ -1,4 +1,5 @@
 import { asset } from "@/lib/env";
+import { version } from "../../../../package.json";
 import { useEffect, useState } from "react";
 import { Volume2, VolumeX, Trophy, Maximize, Minimize, X, Medal, Car, Map as MapIcon, Pencil, Play, Music } from "lucide-react";
 import { AchievementsPanel } from "./AchievementsPanel";
@@ -13,6 +14,8 @@ import { Garage } from "./menus/Garage";
 import { ColombiaMap } from "./menus/ColombiaMap";
 import { CircuitSelect, CircuitThumb } from "./menus/CircuitSelect";
 import { CupSelect } from "./menus/CupSelect";
+import { DriverSelect } from "./menus/DriverSelect";
+import { ProfileForm, Welcome } from "./Welcome";
 import { OnlineLobby } from "./menus/OnlineLobby";
 import { StoryDialog } from "./menus/StoryDialog";
 import { CHAPTERS, chapterById } from "@/lib/game/story";
@@ -110,7 +113,7 @@ function Credits() {
   return (
     <div style={{ ...panelStyle, padding: 18, color: UI.white, maxHeight: "min(78vh, 620px)", overflowY: "auto", fontWeight: 700, fontSize: 14, lineHeight: 1.45 }}>
       <Tricolor height={8} radius={4} />
-      <div style={{ fontFamily: UI.display, fontSize: 24, marginTop: 10 }}>CRÉDITOS</div>
+      <div style={{ fontFamily: UI.display, fontSize: 24, marginTop: 10 }}>CRÉDITOS <span style={{ fontFamily: UI.body, fontWeight: 800, fontSize: 14, opacity: 0.8 }}>v{version}</span></div>
       <div style={h}>EL JUEGO</div>
       <div>
         Dream Nexus Rally, hecho con cariño por{" "}
@@ -172,20 +175,31 @@ function Modal({ children, onClose }: { children: React.ReactNode; onClose: () =
   );
 }
 
+/** Nobody has given a name on this device yet. */
+function firstStart() {
+  if (useRally.getState().playerName) return false;
+  try {
+    return !localStorage.getItem("dreamNexusRallyPlayerName");
+  } catch {
+    return true;
+  }
+}
+
 export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFullscreenSupported }: TitleScreenImmersiveProps) {
   const start = useRally((s) => s.start);
   const highScore = useRally((s) => s.highScore);
   const loadHighScore = useRally((s) => s.loadHighScore);
   const playerName = useRally((s) => s.playerName);
-  const setPlayerName = useRally((s) => s.setPlayerName);
   const loadPlayerName = useRally((s) => s.loadPlayerName);
   const wallet = useProfile((s) => s.wallet);
   const story = useProfile((s) => s.story);
   const driver = useProfile((s) => s.driver);
-  const [nameInput, setNameInput] = useState("");
   const [screen, setScreen] = useState<Screen>("home");
   const [dialog, setDialog] = useState<string | null>(null);
   const [editingName, setEditingName] = useState(false);
+  const [welcome, setWelcome] = useState(firstStart);
+  // the race that starts once you've picked your driver
+  const [race, setRace] = useState<{ powers: boolean; go: () => void } | null>(null);
   const [challenge, setChallenge] = useState(challengeFromUrl);
   useEffect(() => {
     const on = () => setChallenge(challengeFromUrl());
@@ -203,25 +217,23 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
   useEffect(() => {
     loadHighScore();
     loadPlayerName();
-    audioManager.setMusicTheme("default");
     audioManager.playBackgroundMusic();
   }, [loadHighScore, loadPlayerName]);
 
-  useEffect(() => {
-    if (playerName) setNameInput(playerName);
-  }, [playerName]);
 
-  const saveName = () => {
-    const trimmed = nameInput.trim().slice(0, 20);
-    if (trimmed && trimmed !== playerName) setPlayerName(trimmed);
+  const pickDriver = (go: () => void, powers = true) => {
+    audioManager.unlock();
+    audioManager.playClick();
+    setRace({ go, powers });
   };
+  useEffect(() => {
+    audioManager.setMusicTheme(race ? "pepe" : "default");
+  }, [race]);
   const open = (s: Screen) => {
-    saveName();
     setScreen(s);
   };
 
   const startEndless = () => {
-    saveName();
     audioManager.unlock();
     start({ mode: "endless" });
   };
@@ -237,9 +249,9 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
     { id: "circuits", title: "CARRERA", sub: "Una carrera, tu pista, tu cilindraje", emoji: "🏎️", color: UI.cyanBright, info: ["Elige circuito y cilindraje.", "7 rivales, cajas de poderes en la pista.", "Derrapa en las curvas para cargar el turbo."], go: () => open("circuits") },
     { id: "knockout", title: "ELIMINACIÓN", sub: "El último se va. Queda uno.", emoji: "❌", color: UI.red, info: ["8 karts. Cada 11 segundos el último queda fuera.", "La pista cambia en cada vuelta.", "Maneja con estilo y suelta tu súper."], go: () => open("knockout") },
     { id: "timetrial", title: "CONTRARRELOJ", sub: "Tú contra el reloj", emoji: "⏱️", color: UI.orange, info: ["Sin rivales ni poderes: solo la línea perfecta.", "La curva por dentro es más corta.", "Persigue tu fantasma y reta a tus amigos con un enlace."], go: () => open("timetrial") },
-    { id: "online", title: "AMIGOS", sub: "Corre con tus amigos en línea", emoji: "👥", color: UI.pink, info: ["Crea una sala y comparte el código.", "Carreras o Rally Loco con poderes.", "Hasta 8 jugadores."], go: () => open("online") },
+    { id: "online", title: "AMIGOS", sub: "Corre con tus amigos en línea", emoji: "👥", color: UI.pink, info: ["Crea una sala y comparte el código.", "Carreras, Rally Loco o Eliminación.", "Hasta 8 jugadores."], go: () => open("online") },
     { id: "endless", title: "RALLY INFINITO", sub: highScore > 0 ? `Récord ${highScore.toLocaleString()}` : "Tombos, huecos, fotomultas", emoji: "🚔", color: UI.green, info: ["Una carretera sin fin por toda Colombia.", "Esquiva huecos, el mono de los vidrios y la policía.", "Cada kilómetro, más rápido."], go: startEndless },
-    { id: "story", title: "HISTORIA", sub: `${chaptersDone}/${CHAPTERS.length} capítulos · ⭐ ${starCount}`, emoji: "📖", color: "#8fa8ff", info: [`${CHAPTERS.length} capítulos por las regiones de Colombia.`, "Retos con estrellas en cada uno.", "Pixel y sus amigos te cuentan la historia."], go: () => open("story") },
+    { id: "story", title: "HISTORIA", sub: `${chaptersDone}/${CHAPTERS.length} capítulos · ⭐ ${starCount}`, emoji: "📖", color: "#8fa8ff", info: [`${CHAPTERS.length} capítulos por las regiones de Colombia.`, "Retos con estrellas en cada uno.", "Los pilotos te cuentan la historia."], go: () => open("story") },
     { id: "garage", title: "GARAJE", sub: "Karts, pilotos y pinturas", emoji: "🔧", color: "#ffb38a", info: ["Cambia de kart, piloto y pintura.", "Gasta tus tarros de arequipe.", "Los trofeos desbloquean la chiva y el DN."], go: () => open("garage") },
   ];
   const [sel, setSel] = useState(0);
@@ -257,8 +269,10 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && screen !== "home") setScreen("home");
-      if (screen !== "home" || dialog || editingName || challenge) return;
+      if (e.key === "Escape" && editingName) setEditingName(false);
+      else if (e.key === "Escape" && race) setRace(null);
+      else if (e.key === "Escape" && screen !== "home") setScreen("home");
+      if (screen !== "home" || dialog || editingName || challenge || race || welcome) return;
       if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") move(1);
       else if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") move(-1);
       else if (e.key === "Enter" || e.key === " ") go(item);
@@ -317,7 +331,7 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
           maxWidth: "min(46vw, 320px)",
           animationDelay: "0.05s",
         }}
-        aria-label="Change your racer name"
+        aria-label="Your profile: name, driver and podium phrase"
       >
         <span style={{ fontSize: short ? 26 : 34, lineHeight: 1, background: UI.gold, border: `2px solid ${UI.ink}`, borderRadius: 12, padding: 4 }}>{driverById(driver).emoji}</span>
         <span style={{ minWidth: 0, textAlign: "left" }}>
@@ -353,7 +367,7 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
             <Tricolor height={short ? 6 : 9} radius={6} style={{ width: short ? 170 : "min(330px, 30vw)", border: `3px solid ${UI.ink}`, marginTop: 6, boxShadow: `0 4px 0 ${UI.ink}` }} />
           </div>
         )}
-        <div style={{ display: "flex", flexDirection: "column", gap: narrow ? 4 : short ? 3 : 5, overflowY: "auto", maxHeight: narrow ? "52vh" : undefined, paddingRight: 26, paddingBottom: 6 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: narrow ? 4 : short ? 3 : 5, overflowY: "auto", scrollbarWidth: "none", maxHeight: narrow ? "52vh" : undefined, paddingRight: 26, paddingBottom: 6 }}>
           {MENU.map((it, i) => (
             <MenuRow key={it.id} item={it} i={i} compact={narrow || short} active={i === sel} onHover={() => sel !== i && setSel(i)} onGo={() => (narrow || i === sel ? go(it) : setSel(i))} />
           ))}
@@ -369,6 +383,8 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
           </div>
         </div>
       )}
+
+      <div style={{ position: "absolute", right: 12, bottom: "max(8px, env(safe-area-inset-bottom))", zIndex: 10, fontWeight: 800, fontSize: 13, opacity: 0.75, pointerEvents: "none" }}>v{version}</div>
 
       {/* right: what the selected mode is */}
       {!narrow && !short && (
@@ -412,45 +428,8 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
       )}
 
       {editingName && (
-        <Modal onClose={() => { saveName(); setEditingName(false); }}>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              saveName();
-              setEditingName(false);
-            }}
-            style={{ ...panelStyle, padding: 18, display: "flex", flexDirection: "column", gap: 12, color: UI.white }}
-          >
-            <div style={{ fontFamily: UI.display, fontSize: 22, color: UI.cyanBright }}>¿Cómo te llamas?</div>
-            <div style={{ fontWeight: 700, opacity: 0.85 }}>Your name shows on the leaderboard and to friends online.</div>
-            <input
-              id="player-name-input"
-              type="text"
-              autoFocus
-              value={nameInput}
-              onChange={(e) => setNameInput(e.target.value)}
-              placeholder="Your racer name"
-              maxLength={20}
-              aria-label="Your racer name"
-              autoComplete="off"
-              style={{
-                minHeight: 56,
-                fontFamily: UI.body,
-                fontWeight: 800,
-                fontSize: 22,
-                padding: "0 14px",
-                background: "rgba(255,255,255,0.1)",
-                border: `3px solid ${UI.cyanBright}`,
-                borderRadius: 14,
-                color: UI.white,
-                outline: "none",
-                textAlign: "center",
-              }}
-            />
-            <BigButton onClick={() => { saveName(); setEditingName(false); }} color={UI.gold}>
-              ¡LISTO!
-            </BigButton>
-          </form>
+        <Modal onClose={() => setEditingName(false)}>
+          <ProfileForm title="TU PERFIL" button="¡LISTO!" onDone={() => setEditingName(false)} />
         </Modal>
       )}
 
@@ -472,8 +451,7 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
                   onClick={() => {
                     const c = circuitById(challenge.circuitId);
                     closeChallenge();
-                    audioManager.unlock();
-                    start({ mode: "timetrial", circuitId: c.id, laps: c.laps, rival: challenge });
+                    pickDriver(() => start({ mode: "timetrial", circuitId: c.id, laps: c.laps, rival: challenge }), false);
                   }}
                 >
                   ¡ACEPTO!
@@ -498,9 +476,7 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
         <CupSelect
           onClose={() => setScreen("home")}
           onStart={(cupId, cc) => {
-            saveName();
-            audioManager.unlock();
-            startCup(cupId, cc);
+            pickDriver(() => startCup(cupId, cc));
           }}
         />
       )}
@@ -509,9 +485,8 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
           classes
           onClose={() => setScreen("home")}
           onRace={(id, cc) => {
-            audioManager.unlock();
             const c = circuitById(id);
-            start({ mode: "circuit", circuitId: c.id, laps: c.laps, cc });
+            pickDriver(() => start({ mode: "circuit", circuitId: c.id, laps: c.laps, cc }));
           }}
         />
       )}
@@ -522,9 +497,8 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
           classes
           onClose={() => setScreen("home")}
           onRace={(id, cc) => {
-            audioManager.unlock();
             // it ends on eliminations; nine laps is far more than anyone gets to drive
-            start({ mode: "circuit", circuitId: id, laps: 9, cc, knockout: true });
+            pickDriver(() => start({ mode: "circuit", circuitId: id, laps: 9, cc, knockout: true }));
           }}
         />
       )}
@@ -534,13 +508,13 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
           timeTrial
           onClose={() => setScreen("home")}
           onRace={(id) => {
-            audioManager.unlock();
             const c = circuitById(id);
-            start({ mode: "timetrial", circuitId: c.id, laps: c.laps });
+            pickDriver(() => start({ mode: "timetrial", circuitId: c.id, laps: c.laps }), false);
           }}
         />
       )}
       {screen === "online" && <OnlineLobby onClose={() => setScreen("home")} />}
+      {race && <DriverSelect powers={race.powers} onClose={() => setRace(null)} onGo={race.go} />}
       {screen === "credits" && (
         <Modal onClose={() => setScreen("home")}>
           <Credits />
@@ -556,6 +530,7 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
           <Leaderboard />
         </Modal>
       )}
+      {welcome && <Welcome onDone={() => setWelcome(false)} />}
       {dialog && (
         <StoryDialog
           title={chapterById(dialog).title}

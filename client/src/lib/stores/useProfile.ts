@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { BiomeType } from "../track";
+import { cleanPhrase } from "../game/taunts";
 import {
   CARS,
   DRIVERS,
@@ -23,6 +24,7 @@ export interface ProfileData {
   car: CarId;
   driver: DriverId;
   paint: PaintId;
+  phrase: string; // what you say on the podium ("" = a random line)
   progress: Omit<Progress, "onlineAchievements" | "trophies">;
   story: Record<string, number>; // chapter id -> stars (0..3)
   bestLaps: Record<string, number>; // circuit id -> seconds
@@ -38,8 +40,9 @@ const fresh = (): ProfileData => ({
   totalJarsEver: 0,
   ownedCars: ["rally7"],
   car: "rally7",
-  driver: "pixel",
+  driver: "chiguiro",
   paint: "dn",
+  phrase: "",
   progress: {
     games: 0,
     bestRunJars: 0,
@@ -63,7 +66,9 @@ function load(): ProfileData {
     if (raw) {
       const d = JSON.parse(raw);
       const base = fresh();
-      return { ...base, ...d, progress: { ...base.progress, ...(d.progress || {}) } };
+      // saves from before you could pick a driver first: the bunny was only the default
+      if (d.phrase === undefined && d.driver === "pixel") d.driver = base.driver;
+      return { ...base, ...d, phrase: cleanPhrase(d.phrase), progress: { ...base.progress, ...(d.progress || {}) } };
     }
   } catch {
     /* ignore */
@@ -88,6 +93,7 @@ interface ProfileState extends ProfileData {
   visitRegion: (b: BiomeType) => boolean; // true if new
   buyCar: (id: CarId) => boolean;
   select: (p: Partial<Pick<ProfileData, "car" | "driver" | "paint">>) => void;
+  setPhrase: (text: string) => void;
   setStoryStars: (chapter: string, stars: number, isFinal: boolean) => void;
   recordLap: (circuit: string, seconds: number) => boolean; // true if new best
   recordWin: (circuit: string) => void;
@@ -105,6 +111,7 @@ export const useProfile = create<ProfileState>((set, get) => {
       car: s.car,
       driver: s.driver,
       paint: s.paint,
+      phrase: s.phrase,
       progress: s.progress,
       story: s.story,
       bestLaps: s.bestLaps,
@@ -179,6 +186,11 @@ export const useProfile = create<ProfileState>((set, get) => {
         if (pt && isUnlocked(pt.unlock, prog)) next.paint = p.paint;
       }
       set(next);
+      save();
+    },
+
+    setPhrase: (text) => {
+      set({ phrase: cleanPhrase(text) });
       save();
     },
 

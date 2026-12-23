@@ -19,6 +19,7 @@ import { room, myId } from "@/lib/game/net";
 import { burst, FX } from "@/lib/game/fx";
 import { cloneModel } from "@/lib/game/assets";
 import { loseCoins, untouchable, earnBoost } from "@/lib/game/run";
+import { BOX_ROWS } from "@/lib/game/laps";
 import { useProfile } from "@/lib/stores/useProfile";
 import { taunt } from "@/lib/game/taunts";
 import { driverById } from "@/lib/game/garage";
@@ -359,7 +360,7 @@ function itemBubble(item: ItemId) {
 export function Battle() {
   const group = useRef<THREE.Group>(null);
   const tex = useMemo(boxTexture, []);
-  const boxes = useMemo(() => Array.from({ length: 36 }, () => makeBox(tex)), [tex]);
+  const boxes = useMemo(() => Array.from({ length: 24 }, () => makeBox(tex)), [tex]);
   const projectiles = useRef<Projectile[]>([]);
   const traps = useRef<Trap[]>([]);
   const clouds = useRef<Cloud[]>([]);
@@ -395,10 +396,10 @@ export function Battle() {
   const hats = useRef(new Map<string, THREE.Object3D>());
   const bubbles = useRef(new Map<string, THREE.Sprite>());
 
-  // 6 rows of 3 boxes per lap: you're never far from your next weapon
+  // 4 rows of 3 boxes per lap: time to use what you got before the next one
   const rows = useMemo(() => {
     const L = lapLength();
-    return [0.12, 0.28, 0.44, 0.6, 0.76, 0.92].map((f) => Math.round(L * f));
+    return BOX_ROWS.map((f) => Math.round(L * f));
   }, []);
 
   useEffect(() => {
@@ -483,8 +484,8 @@ export function Battle() {
         return false;
       }
       boom(run.z, run.lat, 1.2, 4, PAL.fire, false);
-      run.spin = 1.0;
-      run.invulnerable = 2.6;
+      run.spin = 0.8;
+      run.invulnerable = 3;
       run.speed *= 0.4;
       run.shake = 1;
       run.flash = 0.6;

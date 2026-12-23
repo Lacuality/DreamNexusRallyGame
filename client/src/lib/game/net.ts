@@ -14,17 +14,20 @@ export interface Peer {
   driver: string;
   paint: string;
   host: boolean;
+  phrase?: string; // free text from a friend: always read it through cleanPhrase()
 }
 
 export type NetMessage =
-  | { t: "start"; circuitId: string; laps: number; at: number; battle?: boolean }
-  // sh = shield on, sp = spinning, n = turbo on (so friends see it)
-  | { t: "pos"; id: string; z: number; lat: number; y: number; speed: number; sh?: boolean; sp?: number; n?: boolean; h?: number }
+  | { t: "start"; circuitId: string; laps: number; at: number; battle?: boolean; knockout?: boolean }
+  // c = elimination clock (only from the referee), sh = shield on, sp = spinning, n = turbo on (so friends see it)
+  | { t: "pos"; id: string; z: number; lat: number; y: number; speed: number; sh?: boolean; sp?: number; n?: boolean; h?: number; c?: number }
   // Rally Loco: someone used a power-up
   | { t: "item"; id: string; item: string; z: number; lat: number; speed: number; target?: string }
   // Rally Loco: "I got hit by you" (so the thrower gets the credit)
   | { t: "hit"; id: string; by: string }
   | { t: "finish"; id: string; time: number }
+  // elimination: the referee says who is out
+  | { t: "out"; id: string }
   // after the race: tease number k (see TEASES)
   | { t: "tease"; id: string; k: number }
   | { t: "leave"; id: string };
@@ -128,6 +131,16 @@ class Room {
       this.heartbeat = window.setInterval(() => this.me && bc.postMessage({ kind: "here", peer: this.me }), 3000);
       this.bc = bc;
     }
+    this.emitPeers();
+  }
+
+  /** Tell the room you changed driver, kart or phrase. */
+  update(p: Partial<Omit<Peer, "id" | "host">>) {
+    if (!this.me || !this.connected) return;
+    this.me = { ...this.me, ...p };
+    this.peers.set(this.me.id, this.me);
+    if (this.channel) this.channel.track(this.me).catch(() => {});
+    else this.bc?.postMessage({ kind: "here", peer: this.me });
     this.emitPeers();
   }
 

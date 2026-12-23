@@ -1,4 +1,3 @@
-import { asset } from "@/lib/env";
 import { useEffect, useMemo, useState } from "react";
 import { RotateCcw, Home, Trophy, Star, Play, Timer } from "lucide-react";
 import { useRally } from "@/lib/stores/useRally";
@@ -11,6 +10,7 @@ import { StoryDialog } from "./menus/StoryDialog";
 import { CHAPTERS, chapterById } from "@/lib/game/story";
 import { driverById } from "@/lib/game/garage";
 import { formatTime, ordinal, race, standings } from "@/lib/game/race";
+import { cleanPhrase } from "@/lib/game/taunts";
 import { PodiumCeremony, type PodiumRow } from "./PodiumCeremony";
 import { TeaseBar, TeaseFeed } from "./Tease";
 import { room } from "@/lib/game/net";
@@ -58,7 +58,7 @@ export function GameOverScreen() {
 
   // online, friends are still driving when you finish: follow them in, then hold the podium together
   const [, tick] = useState(0);
-  const waiting = online && race.racers.some((r) => r.finishedAt === null && Date.now() - r.lastSeen < 15000);
+  const waiting = online && (!race.knockout || race.racers.length > 1) && race.racers.some((r) => r.finishedAt === null && Date.now() - r.lastSeen < 15000);
   const playerName = useRally((s) => s.playerName);
   const rows = online && summary?.standings ? standings(playerName, driver, summary.raceTime ?? 0, summary.raceTime ?? 0, summary.standings.some((s) => s.isPlayer && s.time !== null)) : summary?.standings;
   const [podium, setPodium] = useState(() => mode !== "timetrial" && (rows?.length ?? 0) > 1);
@@ -74,7 +74,7 @@ export function GameOverScreen() {
     const mine = useProfile.getState();
     return order.map((r) => {
       const look = r.isPlayer ? mine : [...race.racers, ...race.out].find((x) => x.id === r.id);
-      return { id: r.id, name: r.name || "Tú", driver: r.driver, car: look?.car ?? "rally7", paint: look?.paint ?? "dn", isPlayer: r.isPlayer };
+      return { id: r.id, name: r.name || "Tú", driver: r.driver, car: look?.car ?? "rally7", paint: look?.paint ?? "dn", isPlayer: r.isPlayer, phrase: r.isPlayer ? mine.phrase : cleanPhrase(room.peers.get(r.id)?.phrase) };
     });
     // the order is fixed once the ceremony starts
   }, [onPodium]);
@@ -91,9 +91,9 @@ export function GameOverScreen() {
       return;
     }
     if (online) {
-      if (!isHost || session.mode !== "online") return;
+      if (!isHost || session.mode !== "online" || (waiting && race.knockout)) return; // let the last ones finish
       const c = circuitById(session.circuitId);
-      room.send({ t: "start", circuitId: c.id, laps: c.laps, at: Date.now(), battle: !!session.battle });
+      room.send({ t: "start", circuitId: c.id, laps: session.laps, at: Date.now(), battle: !!session.battle, knockout: !!session.knockout });
     }
     start();
   };
@@ -203,15 +203,7 @@ export function GameOverScreen() {
       {online && <TeaseFeed />}
       {(isNewBest || (summary.position === 1 && (!rival || beatRival)) || (chapter && summary.success) || gp?.trophy || summary.newBestTime) && <ConfettiRain />}
       <div style={{ width: "min(540px, 100%)", textAlign: "center", animation: "dnrFadeIn 0.35s ease-out", margin: "auto 0", position: "relative" }}>
-        {d.id === "pixel" ? (
-          <img
-            src={asset("/pixel-bunny.png")}
-            alt="Pixel the Bunny"
-            style={{ display: "block", margin: "0 auto", width: 88, height: 88, objectFit: "cover", objectPosition: "50% 20%", borderRadius: "50%", border: "4px solid #5fd8ff", boxShadow: "0 0 24px rgba(95,216,255,0.5)", animation: "dnrFloat 2s ease-in-out infinite" }}
-          />
-        ) : (
-          <div style={{ fontSize: 72, lineHeight: 1, animation: "dnrFloat 2s ease-in-out infinite" }}>{d.emoji}</div>
-        )}
+        <div style={{ fontSize: 72, lineHeight: 1, animation: "dnrFloat 2s ease-in-out infinite" }}>{d.emoji}</div>
         {chapter && <div style={{ fontWeight: 800, color: UI.warm, marginTop: 6 }}>CHAPTER {chapter.num} · {chapter.title}</div>}
         <h1 style={{ fontFamily: UI.display, fontSize: "clamp(34px, 8vw, 60px)", color: summary.success === false ? UI.warm : UI.cyanBright, margin: "4px 0 6px", textShadow: "0 5px 0 rgba(0,0,0,0.4)" }}>
           {headline}
@@ -313,7 +305,7 @@ export function GameOverScreen() {
                   <span style={{ fontFamily: UI.display, color: i === 0 ? UI.gold : UI.white }}>{i + 1}</span>
                   <span style={{ fontSize: 22 }}>{driverById(s.driver).emoji}</span>
                   <span style={{ textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</span>
-                  <span style={{ opacity: 0.85 }}>{s.time !== null ? formatTime(s.time) : race.knockout ? "❌" : "racing…"}</span>
+                  <span style={{ opacity: 0.85 }}>{s.time !== null ? formatTime(s.time) : race.knockout ? (!race.racers.some((r) => r.id === s.id) ? "❌" : race.racers.length > 1 ? "racing…" : "👑") : "racing…"}</span>
                 </div>
               ))}
             </div>
@@ -379,7 +371,7 @@ export function GameOverScreen() {
           ) : online && !isHost ? (
             <div style={{ ...panelStyle, padding: "14px 18px", fontWeight: 800, flex: "1 1 220px" }}>Waiting for the host to start the next race…</div>
           ) : (
-            <BigButton onClick={again} color={UI.gold} style={{ flex: "1 1 220px" }}>
+            <BigButton onClick={again} disabled={waiting && race.knockout} color={UI.gold} style={{ flex: "1 1 220px" }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
                 {gp && !gp.finished ? <Play size={28} fill="currentColor" /> : <RotateCcw size={28} strokeWidth={3} />}{" "}
                 {gp && !gp.finished ? `NEXT: ${circuitById(cupById(gp.cupId).circuits[gp.round + 1]).name.split(" ").slice(-1)[0].toUpperCase()}` : gp ? "RACE CUP AGAIN" : online ? "NEXT RACE" : chapter && !summary.success ? "TRY AGAIN" : "RACE AGAIN"}

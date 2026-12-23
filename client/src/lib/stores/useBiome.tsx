@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { biomeAt, type BiomeType } from "@/lib/track";
 import { mood } from "@/lib/game/laps";
+import { look } from "@/lib/game/toon";
 
 export type { BiomeType };
 
@@ -156,6 +157,13 @@ export const BIOME_CONFIGS: Record<BiomeType, BiomeConfig> = {
   },
 };
 
+/** New-look skies: Guatapé gets a clear morning over the reservoir, Medellín a moonlit blue night. */
+const RICH: Partial<Record<BiomeType, BiomeConfig>> = {
+  pueblo: { ...BIOME_CONFIGS.pueblo, skyTop: "#2b86e2", skyHorizon: "#d8eefa", fogColor: "#cfe6ee", fogNear: 70, fogFar: 250, sunIntensity: 1.65, sunColor: "#fff0d2" },
+  andes_highland: { ...BIOME_CONFIGS.andes_highland, fogNear: 65, fogFar: 240, sunIntensity: 1.6, sunColor: "#fff6e6" },
+  comuna_13: { ...BIOME_CONFIGS.comuna_13, skyTop: "#0c1340", skyHorizon: "#8a4aa8", fogColor: "#3a2f68", fogNear: 70, fogFar: 250, sunIntensity: 1, sunColor: "#b4c2ff", terrainColor: "#6a72a8" },
+};
+
 interface BiomeState {
   currentBiome: BiomeType;
   previousBiome: BiomeType | null;
@@ -235,7 +243,7 @@ let moodCache: { b: BiomeConfig; dusk: number; rain: number; out: BiomeConfig } 
 
 function regionColors(): BiomeConfig {
   const s = useBiome.getState();
-  const cur = BIOME_CONFIGS[s.currentBiome];
+  const cur = (look.rich && RICH[s.currentBiome]) || BIOME_CONFIGS[s.currentBiome];
   const prev = s.previousBiome ? BIOME_CONFIGS[s.previousBiome] : null;
   if (!prev || !s.isTransitioning) return cur;
   const t = s.transitionProgress;

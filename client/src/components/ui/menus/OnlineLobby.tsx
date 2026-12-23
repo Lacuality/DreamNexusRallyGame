@@ -6,6 +6,7 @@ import { driverById, carById } from "@/lib/game/garage";
 import { useProfile } from "@/lib/stores/useProfile";
 import { useRally } from "@/lib/stores/useRally";
 import { MenuShell, Card } from "./MenuShell";
+import { DriverSelect } from "./DriverSelect";
 import { CircuitThumb, MirrorToggle } from "./CircuitSelect";
 import { BigButton, UI } from "../gameUi";
 
@@ -17,9 +18,10 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
   const [joinCode, setJoinCode] = useState("");
   const [peers, setPeers] = useState<Peer[]>(Array.from(room.peers.values()));
   const [circuit, setCircuit] = useState("tocancipa");
-  const [battle, setBattle] = useState(false);
+  const [kind, setKind] = useState<"race" | "loco" | "knockout">("race");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
 
   useEffect(() => room.onPeers(() => setPeers(Array.from(room.peers.values()))), []);
 
@@ -29,8 +31,14 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
     car: profile.car,
     driver: profile.driver,
     paint: profile.paint,
+    phrase: profile.phrase,
     host,
   });
+
+  // you can change driver while everyone waits: tell the room
+  useEffect(() => {
+    room.update({ name: playerName || "Racer", car: profile.car, driver: profile.driver, paint: profile.paint, phrase: profile.phrase });
+  }, [playerName, profile.car, profile.driver, profile.paint, profile.phrase]);
 
   const join = async (c: string, host: boolean) => {
     setBusy(true);
@@ -47,11 +55,14 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
 
   const start = () => {
     const def = circuitById(circuit);
-    room.send({ t: "start", circuitId: def.id, laps: def.laps, at: Date.now(), battle });
-    useRally.getState().start({ mode: "online", circuitId: def.id, laps: def.laps, room: room.code, battle });
+    // elimination ends when one is left; nine laps is far more than anyone gets to drive
+    const how = { circuitId: def.id, laps: kind === "knockout" ? 9 : def.laps, battle: kind !== "race", knockout: kind === "knockout" };
+    room.send({ t: "start", at: Date.now(), ...how });
+    useRally.getState().start({ mode: "online", room: room.code, ...how });
   };
 
   const isHost = room.isHost();
+  if (picking) return <DriverSelect go="¡LISTO!" onClose={() => setPicking(false)} onGo={() => setPicking(false)} />;
 
   return (
     <MenuShell title="👥 Race with Friends" onClose={onClose}>
@@ -61,6 +72,17 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
           <Wifi size={16} style={{ flexShrink: 0 }} /> Online database not connected — rooms only work between tabs on this device.
         </p>
       )}
+
+      <Card onClick={() => setPicking(true)} style={{ marginBottom: 12 }}>
+        <button type="button" style={{ all: "unset", cursor: "pointer", display: "flex", gap: 12, alignItems: "center", width: "100%" }}>
+          <span style={{ fontSize: 36, lineHeight: 1 }}>{driverById(profile.driver).emoji}</span>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: "block", fontFamily: UI.display, fontSize: 17 }}>{driverById(profile.driver).name}</span>
+            <span style={{ display: "block", fontWeight: 700, fontSize: 13, opacity: 0.85 }}>{driverById(profile.driver).power.emoji} {driverById(profile.driver).power.how}</span>
+          </span>
+          <span style={{ fontFamily: UI.display, fontSize: 14, color: UI.gold }}>CAMBIAR</span>
+        </button>
+      </Card>
 
       {!code ? (
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
@@ -151,12 +173,13 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
 
           {isHost ? (
             <>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8 }}>
                 {[
-                  { on: false, icon: "🏁", title: "Carrera", text: "Clean racing. Fastest driver wins." },
-                  { on: true, icon: "🥑", title: "Rally Loco", text: "Power-ups on! Avocados, bananas, voladores…" },
+                  { on: "race" as const, icon: "🏁", title: "Carrera", text: "Clean racing. Fastest driver wins." },
+                  { on: "loco" as const, icon: "🥑", title: "Rally Loco", text: "Power-ups on! Avocados, bananas, voladores…" },
+                  { on: "knockout" as const, icon: "❌", title: "Eliminación", text: "Power-ups on. When the clock hits zero, last place is out. One wins." },
                 ].map((o) => (
-                  <Card key={o.title} active={battle === o.on} onClick={() => setBattle(o.on)} style={{ padding: 10 }}>
+                  <Card key={o.title} active={kind === o.on} onClick={() => setKind(o.on)} style={{ padding: 10 }}>
                     <div style={{ fontFamily: UI.display, fontSize: 18 }}>
                       {o.icon} {o.title}
                     </div>
@@ -178,9 +201,9 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
                   </Card>
                 ))}
               </div>
-              <BigButton onClick={start} color={UI.gold}>
+              <BigButton onClick={start} disabled={kind === "knockout" && peers.length < 2} color={UI.gold}>
                 <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
-                  <Play size={24} fill="currentColor" /> {battle ? "START RALLY LOCO" : "START RACE FOR EVERYONE"}
+                  <Play size={24} fill="currentColor" /> {kind === "loco" ? "START RALLY LOCO" : kind === "race" ? "START RACE FOR EVERYONE" : peers.length < 2 ? "YOU NEED A FRIEND FOR THIS ONE" : "START ELIMINACIÓN"}
                 </span>
               </BigButton>
             </>

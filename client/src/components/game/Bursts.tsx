@@ -26,7 +26,7 @@ export function Bursts() {
   const geo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
   const mat = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.4, emissive: "#ffffff", emissiveIntensity: 0.25 }), []);
 
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     const m = mesh.current;
     if (!m) return;
     const dt = Math.min(delta, 1 / 20);
@@ -68,7 +68,8 @@ export function Bursts() {
       pt.r.y += dt * 7;
       dummy.position.copy(pt.p);
       dummy.rotation.copy(pt.r);
-      dummy.scale.setScalar(pt.size * Math.min(1, (pt.life / pt.max) * 2.5));
+      // shrink near the lens, so a hit never blocks the view
+      dummy.scale.setScalar(pt.size * Math.min(1, (pt.life / pt.max) * 2.5) * THREE.MathUtils.smoothstep(pt.p.distanceTo(camera.position), 2, 7));
       dummy.updateMatrix();
       m.setMatrixAt(i, dummy.matrix);
     }

@@ -72,7 +72,7 @@ export function Grass() {
       }
     }
     void headingAt;
-    const mat = toonMat({ color: "#ffffff", side: THREE.DoubleSide });
+    const mat = toonMat({ color: "#ffffff", roughness: 0.9, side: THREE.DoubleSide });
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = worldTime;
       shader.vertexShader = shader.vertexShader

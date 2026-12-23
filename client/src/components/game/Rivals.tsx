@@ -14,6 +14,7 @@ import { audioManager } from "@/lib/audio";
 import { animateRig, type RigPose } from "@/lib/game/rigAnim";
 import { shoveLat } from "@/lib/game/physics";
 import { burst } from "@/lib/game/fx";
+import { racingLine, rampLat } from "@/lib/game/laps";
 import { useProfile } from "@/lib/stores/useProfile";
 
 const tmpV = { x: 0, y: 0, z: 0 };
@@ -86,7 +87,7 @@ export function Rivals() {
   useEffect(() => {
     if (!online) return;
     return room.onMessage((m) => {
-      if (m.t === "pos" && m.id !== myId) {
+      if (m.t === "pos" && m.id !== myId && !race.out.some((r) => r.id === m.id)) {
         let r = race.racers.find((x) => x.id === m.id);
         if (!r) {
           const peer = room.peers.get(m.id);
@@ -124,7 +125,9 @@ export function Rivals() {
         const r = race.racers.find((x) => x.id === m.id);
         if (r) r.finishedAt = m.time;
       } else if (m.t === "leave") {
-        race.racers = race.racers.filter((x) => x.id !== m.id);
+        const gone = race.racers.find((x) => x.id === m.id);
+        race.racers = race.racers.filter((x) => x !== gone);
+        if (gone && race.knockout) race.out.push(gone);
       }
     });
   }, [online]);
@@ -151,7 +154,7 @@ export function Rivals() {
         // smooth toward the latest network position (with a little prediction)
         const tg = targets.current.get(r.id);
         if (tg) {
-          tg.z += tg.speed * dt;
+          if (Date.now() - r.lastSeen < 1500) tg.z += tg.speed * dt; // a friend who dropped out rolls to a stop
           r.z += (tg.z - r.z) * Math.min(1, dt * 8);
           r.lat += (tg.lat - r.lat) * Math.min(1, dt * 8);
           r.y += (tg.y - r.y) * Math.min(1, dt * 8);
@@ -210,16 +213,16 @@ export function Rivals() {
               }
             } else if ((r.star ?? 0) > 0) {
               if (run.spin <= 0 && run.invulnerable <= 0 && !run.shield) {
-                run.spin = 0.9;
-                run.invulnerable = 2.4;
+                run.spin = 0.75;
+                run.invulnerable = 3;
                 run.speed *= 0.5;
                 run.hitStop = 0.07;
                 useRally.getState().popup(`🌟 ¡${r.name} venía con panela!`, "#ff5a5f", true);
               }
             } else if (hard && !rearEnd) {
               if (mR > mP * 1.15 && run.spin <= 0 && run.invulnerable <= 0 && !run.shield) {
-                run.spin = 0.8;
-                run.invulnerable = 2.4;
+                run.spin = 0.65;
+                run.invulnerable = 3;
                 run.speed *= 0.6;
                 useRally.getState().popup(`💥 ¡${r.name} te mandó a volar!`, "#ff9f43", true);
               } else if (mP >= mR && r.spin <= 0 && (r.immune ?? 0) <= 0 && !r.shield) {
@@ -291,6 +294,7 @@ export function Rivals() {
       pose.star = (r.star ?? 0) > 0;
       pose.cheer = r.finishedAt !== null && race.racers.filter((o) => o.finishedAt !== null && o.finishedAt < r.finishedAt!).length < 3 ? 1 : r.cheer ?? 0;
       pose.throwing = r.throwT ?? 0;
+      pose.look = Math.abs(run.z - z) < 4 ? Math.sign(run.lat - r.lat) : 0; // they look at you when you're side by side
       animateRig(rig, pose, t, dt);
       rig.root.rotation.y += rig.anim.drift * 0.32;
       // struck by an apagón: tiny for a while
@@ -337,16 +341,16 @@ export function Rivals() {
     const zBefore = r.z % race.length;
     r.z += (r.speed * dt) / Math.max(0.35, 1 - roadCurvature(r.z) * r.lat);
     // they take the mega ramps too
-    if (race.events[Math.floor(r.z / race.length)] === "salto" && race.jumps.some((j) => zBefore < j && r.z % race.length >= j)) {
+    if (race.events[Math.floor(r.z / race.length)] === "salto" && race.jumps.some((j, i) => zBefore < j && r.z % race.length >= j && Math.abs(r.lat - rampLat(i)) < 1.8)) {
       r.y = 0.05;
-      r.vy = 13;
+      r.vy = 13; // same flight as yours
     }
     if ((r.giant ?? 0) > 0) r.giant! -= dt;
-    // hills slow them too, and crests throw them in the air like you
+    // hills slow them too, and on a turbo the crests throw them in the air like you
     if (isCircuit()) {
       const vcurve = roadVerticalCurve(r.z);
       r.speed -= Math.sin(roadPitch(r.z)) * 9.8 * 0.45 * dt;
-      if (r.y <= 0 && r.speed * r.speed * vcurve < -27 && r.speed > 22) {
+      if (r.y <= 0 && r.nitro > 0 && r.speed * r.speed * vcurve < -27) {
         r.y = 0.02;
         r.vy = 0.6;
       }
@@ -362,7 +366,7 @@ export function Rivals() {
 
     // racing line: hug the inside of bends, dodge whoever is ahead
     const edge = roadHalf() - 2.2;
-    let line = THREE.MathUtils.clamp(-roadCurvature(r.z + 25) * 450, -edge, edge) + Math.sin(r.z * 0.01 + r.seed) * 0.9;
+    let line = racingLine(r.z + 25) + Math.sin(r.z * 0.01 + r.seed) * 0.9;
     // cheese in the eyes: they weave all over the road
     if ((r.splat ?? 0) > 0) line += Math.sin(run.time * 5 + r.seed) * 3.2;
     const others = [{ z: run.z, lat: run.lat }, ...race.racers.filter((o) => o !== r)];

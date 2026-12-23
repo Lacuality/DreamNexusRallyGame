@@ -52,6 +52,8 @@ export const race = {
   knockout: false, // elimination: whoever is last when `cut` runs out is gone
   cut: 0,
   out: [] as Racer[], // eliminated, first one first
+  gap: 11, // seconds between eliminations
+  outAt: null as number | null, // how many were out before you were
 };
 
 export const FIRST_CUT = 18; // seconds
@@ -71,6 +73,23 @@ export function resetRace(laps: number, length: number) {
   race.knockout = false;
   race.cut = FIRST_CUT;
   race.out = [];
+  race.gap = NEXT_CUT;
+  race.outAt = null;
+}
+
+/** Elimination with friends: a small group gets more time, so two players don't just race for 18 seconds. */
+export function paceKnockout(players: number) {
+  race.gap = Math.max(NEXT_CUT, Math.round(50 / Math.max(1, players - 1)));
+  race.cut = race.gap + FIRST_CUT - NEXT_CUT;
+}
+
+/**
+ * Elimination with friends: one game keeps the clock and says who is out. The host, or whoever
+ * comes first by id once the host is eliminated or hasn't been heard from.
+ */
+export function referee(me: string, host: string | undefined, now: number) {
+  const ids = [me, ...race.racers.filter((r) => now - r.lastSeen < 3000).map((r) => r.id)];
+  return host && ids.includes(host) ? host : ids.sort()[0];
 }
 
 export function endRaceState() {
@@ -103,7 +122,8 @@ export function standings(playerName: string, playerDriver: string, playerTime: 
     // no finish line: survivors by distance, then the eliminated, last one out first
     const row = (r: Racer): Standing => ({ id: r.id, name: r.name, time: null, isPlayer: false, driver: r.driver });
     const me: Standing = { id: "me", name: playerName || "You", time: playerFinished ? playerTime : null, isPlayer: true, driver: playerDriver };
-    return [...[...race.racers].sort((a, b) => b.z - a.z).map(row), me, ...[...race.out].reverse().map(row)];
+    const mine = race.outAt ?? race.out.length; // online you keep watching: those who went after you rank above you
+    return [...[...race.racers].sort((a, b) => b.z - a.z), ...race.out.slice(mine).reverse()].map(row).concat(me, race.out.slice(0, mine).reverse().map(row));
   }
   const total = race.laps * race.length;
   const rows: (Standing & { sortKey: number })[] = [

@@ -1,25 +1,10 @@
-import { asset } from "@/lib/env";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useGLTF, Float, MeshReflectorMaterial } from "@react-three/drei";
-import { Component, Suspense, useMemo, useRef, type ReactNode } from "react";
+import { MeshReflectorMaterial } from "@react-three/drei";
+import { useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { ShowcaseCar } from "../game/Car";
 import { isTouchDevice } from "@/lib/input";
 import { RIVALS } from "@/lib/game/circuits";
-
-/** If the 3D bunny ever fails to load, just skip it instead of crashing. */
-class SafeBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  componentDidCatch(err: unknown) {
-    console.warn("Title model failed to load:", err);
-  }
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
 
 /** Slow cinematic drift around the showroom; framed so the menu has room on the left. */
 function CameraRig() {
@@ -157,28 +142,6 @@ function Podium() {
   );
 }
 
-function PixelBunny() {
-  const { size } = useThree();
-  const narrow = size.width / size.height < 1;
-  const { scene } = useGLTF(asset("/pixel-bunny-3d.glb"));
-  const model = useMemo(() => {
-    const s = scene.clone(true);
-    s.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (m.isMesh) {
-        if (!m.geometry.attributes.normal) m.geometry.computeVertexNormals();
-        m.castShadow = true;
-      }
-    });
-    return s;
-  }, [scene]);
-  return (
-    <Float speed={2} rotationIntensity={0.25} floatIntensity={0.6}>
-      <primitive object={model} scale={2.1} position={narrow ? [-2.6, 1.05, 2.4] : [2.2, 1.05, 3.6]} rotation={[0, narrow ? 0.35 : -0.3, 0]} />
-    </Float>
-  );
-}
-
 function Turntable({ children }: { children: ReactNode }) {
   const ref = useRef<THREE.Group>(null);
   useFrame((_, dt) => {
@@ -230,16 +193,10 @@ export function TitleScene3D() {
         <Podium />
         <Turntable>
           <group scale={1.25} position={[0, 0.24, 0]}>
-            <ShowcaseCar position={[0, 0, 0]} />
+            <ShowcaseCar demo />
           </group>
         </Turntable>
         <Lineup />
-
-        <SafeBoundary>
-          <Suspense fallback={null}>
-            <PixelBunny />
-          </Suspense>
-        </SafeBoundary>
 
         <Glitter />
       </Canvas>

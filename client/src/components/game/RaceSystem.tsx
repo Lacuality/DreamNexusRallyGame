@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { burst, FX } from "@/lib/game/fx";
@@ -15,8 +15,8 @@ import { useRally, goalProgress } from "@/lib/stores/useRally";
 import { car, session, classSpeed, sessionCircuit, isBattle } from "@/lib/game/session";
 import { circuitById } from "@/lib/game/circuits";
 import { chapterById } from "@/lib/game/story";
-import { race, playerPosition, NEXT_CUT } from "@/lib/game/race";
-import { EVENT_INFO, type LapEvent } from "@/lib/game/laps";
+import { race, playerPosition, referee, type Racer } from "@/lib/game/race";
+import { EVENT_INFO, type LapEvent, circuitLayout, racingLine } from "@/lib/game/laps";
 import { recordGhost } from "@/lib/game/ghost";
 import { currentTerrain } from "@/lib/game/terrain";
 import { room, myId } from "@/lib/game/net";
@@ -98,13 +98,14 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
   const prevSpeed = useRef(0);
   const lastDt = useRef(1 / 60);
   const driftSpark = useRef(0);
-  const driftStage = useRef(0);
+  const driftStage = useRef(-1);
   const countdownTimer = useRef(0);
   const holdStart = useRef(-1);
   const lastCount = useRef(4);
   const arches = useRef<THREE.Object3D[]>([]);
   const netTimer = useRef(0);
-  const lapItems = useMemo(() => Array.from({ length: race.active ? race.laps : 1 }, (_, i) => circuitLayout(race.events[i] ?? "none")), []);
+  const lapItems = useMemo(() => Array.from({ length: race.active ? race.laps : 1 }, (_, i) =>
+    race.active ? circuitLayout(lapLength(), race.events[i] ?? "none", biomeAt(0), race.jumps, circuitDef()?.setPieces) : []), []);
   const lastHits = useRef(0);
   const superReady = useRef(false);
   if (typeof window !== "undefined") (window as any).__layout = lapItems; // debug
@@ -113,7 +114,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
   const rally = useRally;
 
   // biome change banner
-  useEffect(() => {
+  useLayoutEffect(() => {
     useBiome.getState().reset(biomeAt(0));
     audioManager.setMusicTheme(themeFor(biomeAt(0)));
     useProfile.getState().visitRegion(biomeAt(0));
@@ -340,33 +341,61 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
   };
 
   /** Elimination: whoever is last when the clock runs out is gone. Returns true when the race is over. */
-  const cutLast = () => {
-    const gs = rally.getState();
-    race.cut = NEXT_CUT;
-    if (playerPosition(run.z, null) > race.racers.length) {
-      run.flash = 1;
-      audioManager.playCrash();
-      gs.syncHud();
-      gs.gameOver();
-      return true;
-    }
-    const last = race.racers.reduce((a, b) => (b.z < a.z ? b : a));
+  const lastStanding = () => {
+    if (race.racers.length || race.finishedAt !== null) return;
+    race.finishedAt = run.time;
+    run.finishing = 1.4;
+    run.timeScale = 0.3;
+    audioManager.playCrowd("roar");
+    rally.getState().popup("👑 ¡ÚLTIMO EN PIE!", COLORS.gold, true);
+  };
+  const knockOut = (last: Racer) => {
     race.racers = race.racers.filter((r) => r !== last);
     race.out.push(last);
+    race.cut = race.gap;
+    if (rally.getState().phase !== "playing") return; // you're out already, just keep the order right
     toWorld(last.z, last.lat, 1, tmpV);
     burst(tmpV.x, tmpV.y, tmpV.z, FX.hit, 30, 10, 9);
     audioManager.playBoom();
     gainFlow(0.1);
     const line = taunt(last.name, "ouch");
-    gs.popup(`❌ ${driverById(last.driver).emoji} ${last.name} eliminado${line ? ` «${line}»` : ""}`, COLORS.red, true);
-    if (race.racers.length) return false;
-    race.finishedAt = run.time;
-    run.finishing = 1.4;
-    run.timeScale = 0.3;
-    audioManager.playCrowd("roar");
-    gs.popup("👑 ¡ÚLTIMO EN PIE!", COLORS.gold, true);
-    return false;
+    rally.getState().popup(`❌ ${driverById(last.driver).emoji} ${last.name} eliminado${line ? ` «${line}»` : ""}`, COLORS.red, true);
+    lastStanding();
   };
+  const imOut = () => {
+    race.outAt = race.out.length;
+    run.flash = 1;
+    audioManager.playCrash();
+    rally.getState().syncHud();
+    rally.getState().gameOver();
+  };
+  /** Time's up: the last kart is out. True when that's you. */
+  const cutLast = () => {
+    const online = session.mode === "online";
+    race.cut = race.gap;
+    if (!race.racers.length) return false; // friends still loading
+    const me = playerPosition(run.z, null) > race.racers.length;
+    const last = race.racers.reduce((a, b) => (b.z < a.z ? b : a));
+    if (online) room.send({ t: "out", id: me ? myId : last.id });
+    if (me) imOut();
+    else knockOut(last);
+    return me;
+  };
+  const refereeId = () => referee(myId, Array.from(room.peers.values()).find((p) => p.host)?.id, Date.now());
+
+  // elimination with friends: the referee's clock and verdicts
+  const verdict = useRef(false);
+  useEffect(() => {
+    if (session.mode !== "online" || !race.knockout) return;
+    return room.onMessage((m) => {
+      if (m.t === "out") {
+        if (m.id === myId) verdict.current = true; // handled in the next frame you're driving
+        const r = race.racers.find((x) => x.id === m.id);
+        if (r) knockOut(r);
+      } else if (m.t === "pos" && Number.isFinite(m.c) && m.id === refereeId()) race.cut = m.c!;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const hurt = () => {
     if (run.invulnerable > 0) return;
@@ -384,9 +413,9 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       fxCar(FX.hit, 22, 8, 6);
       if (loseCoins()) fxCar(FX.jar, 14, 7, 7);
       run.hitStop = 0.07;
-      run.spin = 0.85;
-      run.speed *= 0.45;
-      run.invulnerable = 2.4;
+      run.spin = 0.7;
+      run.speed *= 0.55;
+      run.invulnerable = 3;
       run.combo = 0;
       run.shake = 1;
       run.flash = 0.5;
@@ -515,24 +544,24 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         run.driftDir = bendSide;
         audioManager.playClick();
       }
-      // the turbo only charges while you are steering into the bend
-      // (faster on a wet road)
-      run.drift += dt * Math.max(0.001, run.steer * run.driftDir) * (race.events[race.lap] === "lluvia" ? 1.45 : 1);
-      const stage = run.drift > 1.6 ? 2 : run.drift > 0.8 ? 1 : 0;
+      // holding the inside of the bend charges the turbo; out wide it hardly does (faster on a wet road)
+      const inside = THREE.MathUtils.clamp(0.45 + run.lat * run.driftDir * 0.2, 0.1, 1.25);
+      run.drift += dt * inside * (race.events[race.lap] === "lluvia" ? 1.3 : 1);
+      const stage = driftTier(run.drift);
       driftSpark.current -= dt;
       if (driftSpark.current <= 0) {
         driftSpark.current = 0.07;
         toWorld(run.z - 1.6, run.lat - run.driftDir * 0.9, 0.25, tmpV);
-        burst(tmpV.x, tmpV.y, tmpV.z, [["#5fd8ff", "#ffffff"], ["#ff9f43", "#ffd23f"], ["#c84bff", "#ff4f9a"]][stage], 4, 3, 2.5, 0.12);
+        burst(tmpV.x, tmpV.y, tmpV.z, [["#e8e0d0", "#ffffff"], ["#5fd8ff", "#ffffff"], ["#ff9f43", "#ffd23f"], ["#c84bff", "#ff4f9a"]][stage + 1], 4, 3, 2.5, 0.12);
       }
       if (stage !== driftStage.current) {
         driftStage.current = stage;
-        if (stage > 0) audioManager.playClick();
+        if (stage >= 0) audioManager.playClick();
       }
     } else {
-      if (run.drift > 0.45 && run.spin <= 0 && !braking && !run.offroad) {
-        // out of the bend = mini-turbo, bigger the longer you held it
-        const stage = run.drift > 1.6 ? 2 : run.drift > 0.8 ? 1 : 0;
+      const stage = driftTier(run.drift);
+      if (stage >= 0 && run.spin <= 0 && !braking && !run.offroad) {
+        // out of the bend = mini-turbo, bigger the longer you held the inside
         turbo([0.7, 1.1, 1.7][stage], [0.05, 0.09, 0.15][stage]);
         run.driftBoosts++;
         run.shake = Math.max(run.shake, 0.25);
@@ -541,7 +570,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         fxCar(FX.nitro, 10 + stage * 8, 7, 3);
       }
       run.drift = 0;
-      driftStage.current = 0;
+      driftStage.current = -1;
       if (braking) target = 40 / 3.6;
     }
 
@@ -576,7 +605,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     if (run.trick > 0) run.trick -= dt;
     if (run.nitroTime > 0) {
       run.nitroTime -= dt;
-      target = top + 40 / 3.6 + Math.max(0, run.chain - 1) * 1.4;
+      target = top + (circ ? 50 : 40) / 3.6 + Math.max(0, run.chain - 1) * 1.4;
       run.chainTime = 1.6;
     } else if (run.chainTime > 0) {
       run.chainTime -= dt;
@@ -630,7 +659,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       easing = safe < run.speed && safe < target;
       target = Math.min(target, safe);
     }
-    const rate = easing ? 3.5 : target > run.speed ? (run.nitroTime > 0 ? 2.5 : 0.75 * car.accel) : 2.2;
+    const rate = easing ? 3.5 : target > run.speed ? (run.nitroTime > 0 ? (circ ? 3.5 : 2.5) : 0.75 * car.accel) : 2.2;
     run.speed += (target - run.speed) * Math.min(1, rate * dt);
 
     /* --- handling ---
@@ -716,12 +745,12 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     run.offroad = Math.abs(run.lat) > roadHalf() + 0.2;
 
     /* --- jump physics --- */
-    // the land: uphill costs speed, downhill gives it back; a crest taken fast throws you into the air
+    // the land: uphill costs speed, downhill gives it back; a crest taken on a turbo throws you into the air
     if (circ) {
       const vcurve = roadVerticalCurve(run.z);
       if (!run.airborne && run.bullet <= 0) {
         run.speed -= Math.sin(roadPitch(run.z)) * 9.8 * 0.45 * dt;
-        if (run.speed * run.speed * vcurve < -27 && run.speed > 22) {
+        if (run.nitroTime > 0 && run.speed * run.speed * vcurve < -27) {
           run.airborne = true;
           run.vy = 0.6;
           run.y = 0.02;
@@ -729,7 +758,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
           audioManager.playJump();
           if (run.time - crestMsg.current > 3) {
             crestMsg.current = run.time;
-            rally.getState().popup("⛰️ ¡A VOLAR!", COLORS.cyan);
+            rally.getState().popup("⛰️ ¡A VOLAR! NITRO = PIRUETA", COLORS.cyan);
           }
         }
       }
@@ -842,9 +871,12 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       }
       if (race.knockout && race.finishedAt === null) {
         const before = Math.ceil(race.cut);
-        race.cut -= dt;
+        if (verdict.current) return imOut();
+        const online = session.mode === "online";
+        if (online && race.out.length) lastStanding(); // the others left
+        race.cut = Math.max(0, race.cut - dt);
         if (race.cut <= 3 && Math.ceil(race.cut) !== before && race.cut > 0) audioManager.playCountdown(false);
-        if (race.cut <= 0 && cutLast()) return;
+        if (race.cut <= 0 && race.finishedAt === null && (!online || refereeId() === myId) && cutLast()) return;
       }
       if (run.finishing > 0) {
         run.finishing -= dt / run.timeScale;
@@ -857,7 +889,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       // rebufo (slipstream): sit close behind a rival to charge a slingshot
       if (race.finishedAt === null && !run.airborne && run.speed > 28 && run.nitroTime <= 0 && run.spin <= 0) {
         const tow = race.racers.some((r) => r.z - run.z > 3 && r.z - run.z < 26 && Math.abs(r.lat - run.lat) < 1.8);
-        run.draft = Math.max(0, Math.min(1, run.draft + (tow ? dt / 1.4 : -dt * 1.2)));
+        run.draft = Math.max(0, Math.min(1, run.draft + (tow ? dt / 3 : -dt * 1.2)));
         if (tow && Math.random() < dt * 14) {
           toWorld(run.z + 2, run.lat + (Math.random() - 0.5) * 2.4, 0.6 + Math.random(), tmpV);
           burst(tmpV.x, tmpV.y, tmpV.z, ["#ffffff", "#bfe9ff"], 1, 1, 0.5, 0.07);
@@ -902,7 +934,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       netTimer.current += dt;
       if (session.mode === "online" && netTimer.current > 0.1) {
         netTimer.current = 0;
-        room.send({ t: "pos", id: myId, z: run.z, lat: run.lat, y: run.y, speed: run.speed, sh: run.shield, sp: run.spin > 0 ? run.spin : 0, n: run.nitroTime > 0, h: run.heading });
+        room.send({ t: "pos", id: myId, z: run.z, lat: run.lat, y: run.y, speed: run.speed, sh: run.shield, sp: run.spin > 0 ? run.spin : 0, n: run.nitroTime > 0, h: run.heading, c: race.knockout && refereeId() === myId ? race.cut : undefined });
       }
     }
 
@@ -1008,7 +1040,6 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
             run.y = 0.05;
             run.jumps++;
             audioManager.playJump();
-            if (circ) run.vy += 3; // mega ramp
             rally.getState().popup(circ ? "🚀 ¡NITRO = PIRUETA!" : "JUMP!", COLORS.cyan, circ);
           }
           e.done = true;
@@ -1017,7 +1048,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         if (e.kind === "boost") {
           if (!run.airborne) {
             run.speed = Math.min(run.speed + 9, top + 12);
-            run.nitro = Math.min(1, run.nitro + 0.15 * car.nitroFill);
+            run.nitro = Math.min(1, run.nitro + (circ ? 0.05 : 0.15) * car.nitroFill);
             if (run.chain > 0) run.chainTime = 1.6; // a pad keeps the chain alive
             run.boosts++;
             run.shake = Math.max(run.shake, 0.25);
@@ -1087,14 +1118,14 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       const z = n.lap * L + item.off;
       if (z > run.z + 210) return;
       if (item.kind === "jars") for (let i = 0; i < 5; i++) add("jar", z + i * 4, item.lat);
+      else if (item.kind === "line") for (let i = 0; i < 5; i++) add("jar", z + i * 4, racingLine(z + i * 4));
       else if (item.kind === "ramp") {
         add("ramp", z, item.lat);
-        for (let i = 0; i < 5; i++) add("jar", z + 8 + i * 4.5, item.lat, 1.6 + Math.sin((i / 4) * Math.PI) * 1.4);
-      } else if (item.kind === "bigJump") {
-        // the whole track is a ramp: three side by side, a boost line before them, air jars after
-        for (const lat of lanes()) add("ramp", z, lat);
-        for (const lat of lanes()) add("boost", z - 24, lat);
-        for (let i = 0; i < 7; i++) add("jar", z + 10 + i * 5, 0, 2.2 + Math.sin((i / 6) * Math.PI) * 2.4);
+        // jars along the arc you fly
+        for (let i = 0; i < 5; i++) {
+          const t = 0.15 + i * 0.15;
+          add("jar", z + t * 56, item.lat, 0.8 + 13.3 * t - 12 * t * t);
+        }
       } else if (item.kind === "slide") {
         // rockslide: two lanes blocked, the open one has a boost
         for (const lat of lanes()) {
@@ -1179,7 +1210,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         bumpCombo();
         const pts = award(50);
         const wasReady = run.nitro >= 1;
-        run.nitro = Math.min(1, run.nitro + (race.active ? 0.12 : 0.07) * car.nitroFill);
+        run.nitro = Math.min(1, run.nitro + (race.active ? 0.02 : 0.07) * car.nitroFill);
         audioManager.playPickup(run.combo);
         gs.popup(`+${pts}`, COLORS.gold);
         if (!wasReady && run.nitro >= 1) {
@@ -1315,6 +1346,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       const accel = (run.speed - prevSpeed.current) / Math.max(1e-3, lastDt.current);
       prevSpeed.current = run.speed;
       const throttle = run.nitroTime > 0 ? 1 : input.down || input.touchBrake ? 0 : input.up || touch.active ? 1 : run.busted > 0 ? 0.1 : 0.55;
+      audioManager.setMusicMood(run.spin > 0 || run.slowTime > 0 || run.blackout > 0 ? "muffled" : run.nitroTime > 0 ? "turbo" : "clear");
       audioManager.updateEngineSound(run.speed * 3.6, run.offroad && !run.airborne, run.nitroTime > 0, throttle, accel);
     }
   }
@@ -1322,11 +1354,13 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
   return <group ref={group} />;
 }
 
-const r2 = (k: number) => hash(k * 0.73 + 2.1);
 function circuitDef() {
   const c = sessionCircuit();
   return c ? circuitById(c.id) : null;
 }
+/** Which mini-turbo this much drift has earned: -1 none yet, then 0..2. */
+const driftTier = (d: number) => (d > 2.4 ? 2 : d > 1.6 ? 1 : d > 0.95 ? 0 : -1);
+
 /** The set piece (if any) covering this offset along the lap. */
 function setPieceAt(off: number) {
   const def = circuitDef();
@@ -1339,61 +1373,12 @@ function setPieceAt(off: number) {
   return null;
 }
 
-/** Jars, pads and hazards for a lap with this event (deterministic, so online races match). */
-function circuitLayout(event: LapEvent) {
-  if (!isCircuit()) return [{ off: 0, kind: "jars", lat: 0 }];
-  const L = lapLength();
-  const items: { off: number; kind: string; lat: number }[] = [];
-  let i = 0;
-  const biome = biomeAt(0);
-  const hazard = biome === "tatacoa" ? "rock" : biome === "comuna_13" ? "chicane" : biome === "pueblo" ? "sacks" : "puddle";
-  for (let off = 90; off < L - 60; off += 55 + hash(i * 3.7) * 30) {
-    const r = hash(i * 2.17 + 9.3);
-    const lat = lanes()[Math.floor(hash(i * 5.3 + 1) * 3)];
-    // a jump at roughly a third and two thirds of the lap; hazards sprinkled in between
-    const frac = off / L;
-    if (setPieceAt(off)) {
-      i++;
-      continue; // set pieces bring their own content
-    }
-    void frac;
-    const clear = off < 230; // the grid and the first sprint stay clean
-    if (event === "salto" && race.jumps.some((j) => off > j - 60 && off < j + 100)) {
-      i++;
-      continue; // clear run-up and landing for the mega ramp
-    }
-    if (event === "derrumbe" && !clear && i % 3 === 1) {
-      items.push({ off, kind: "slide", lat });
-      i++;
-      continue;
-    }
-    if (event === "fiesta" && r >= 0.32) {
-      items.push({ off, kind: "jarWall", lat });
-      i++;
-      continue;
-    }
-    if (event === "lluvia" && r >= 0.6 && !clear) items.push({ off: off + 18, kind: "puddle", lat: lanes()[i % 3] });
-    items.push({ off, kind: event === "fiesta" && r < 0.26 ? "boostLine" : r < 0.26 ? "boost" : r < 0.32 ? "nitro" : r < 0.6 ? (clear ? "jars" : hash(i * 7.9) < 0.4 ? "animal" : hazard) : "jars", lat });
-    i++;
-  }
-  if (event === "salto") for (const off of race.jumps) items.push({ off, kind: "bigJump", lat: 0 });
-  for (const sp of circuitDef()?.setPieces ?? []) {
-    const start = Math.round(sp.at * L);
-    if (sp.kind === "boostStrip") for (let k = 0; k < sp.length; k += 12) items.push({ off: start + k, kind: "boostLine", lat: 0 });
-    if (sp.kind === "bigJump") {
-      items.push({ off: start, kind: "bigJump", lat: 0 });
-    }
-    if (sp.kind === "tunnel") for (let k = 20; k < sp.length - 10; k += 30) items.push({ off: start + k, kind: "jars", lat: lanes()[k % 3] });
-    if (sp.kind === "bridge") for (let k = 15; k < sp.length - 10; k += 35) items.push({ off: start + k, kind: r2(k) < 0.5 ? "boost" : "jars", lat: lanes()[(k / 35) % 3 | 0] });
-  }
-  items.sort((a, b) => a.off - b.off);
-  return items;
-}
-
 /** Scenery along both sides of the road, recycled as you drive. */
 const SWAY = /palm|pine|ceiba|banana|fern|sugarcane|bush|frailejon|cactus/i;
 const FLAP = /bunting|banner/i;
+const HOUSES = /^house|^barrio/;
 
+const seaP = { x: 0, y: 0, z: 0 };
 export function Scenery() {
   const group = useRef<THREE.Group>(null);
   const pool = useMemo(() => new ModelPool(), []);
@@ -1410,7 +1395,11 @@ export function Scenery() {
     // water sits just above the infield ground, whatever height the bridge deck is at
     toWorld(z, lat, kind === "water" ? 0.3 - roadY(z) : kind === "mound" ? -2 : Math.abs(lat) > 12 ? 0.2 : -0.1, o.position);
     const land = currentTerrain();
-    if (land && Math.abs(lat) > 12) o.position.y = land.height(o.position.x, o.position.z) - 0.1;
+    if (land && Math.abs(lat) > 12) {
+      const ground = land.height(o.position.x, o.position.z) - 0.1;
+      // houses have deep foundations: where the land drops away they still stand at street level
+      o.position.y = HOUSES.test(kind) ? Math.max(ground, roadY(z) - 0.5) : ground;
+    }
     o.rotation.set(0, rotY, 0);
     o.scale.setScalar(scale);
     group.current?.add(o);
@@ -1509,14 +1498,22 @@ export function Scenery() {
           if (i % 11 === 5 && side < 0) place("gato", z, side * (roadHalf() + 4), 1, away + Math.PI);
           if (i % 9 === 1 && side > 0) place("salsaSign", z, side * (roadHalf() + 3.6), 1, heading + 0.3);
         } else if (biome === "cartagena") {
-          // sea on the left, walls + colonial balconies on the right
+          // the promenade: palms and the old wall on the sea side, colonial balconies on the other
+          const land = currentTerrain();
           const away = heading + (side > 0 ? 0 : Math.PI);
-          if (side < 0) {
-            if (r1 < 0.6) place("coconutPalm", z + 3, -(roadHalf() + 3 + r2 * 3), 0.9 + r3 * 0.3, r2 * 6);
+          const wetAt = (s: number) => {
+            toWorld(z, s * (roadHalf() + 45), 0, seaP);
+            return !!land && land.height(seaP.x, seaP.z) < land.water!;
+          };
+          const sea = wetAt(1) || wetAt(-1); // on either hand: mirror mode flips the lap
+          const inner = circuitDef()?.id.endsWith("_espejo") ? 1 : -1;
+          if (sea ? wetAt(side) : side === inner) {
+            if (sea && i % 6 < 2) place(i % 6 ? "garita" : "cityWall", z, side * (roadHalf() + 4.2), 1, away);
+            else if (r1 < 0.75) place("caribePalm", z + 3, side * (roadHalf() + 4.6 + r2 * 2.5), 0.85 + r3 * 0.35, r2 * 6);
           } else {
-            if (r1 < 0.45) place("cityWall", z, roadHalf() + 4, 1, heading);
-            else place(`colonial${Math.floor(r3 * 7)}`, z, roadHalf() + 4, 1, away);
-            if (i % 23 === 11) place("clockTower", z + 4, roadHalf() + 12, 1, away);
+            if (!sea && r1 < 0.25) place("cityWall", z, side * (roadHalf() + 4), 1, away);
+            else place(`colonial${Math.floor(r3 * 7)}`, z, side * (roadHalf() + 5.4), 1, away);
+            if (i % 23 === 11) place("clockTower", z + 4, side * (roadHalf() + 14), 1, away);
           }
         } else if (biome === "ciudad_perdida") {
           // dense jungle: ferns at the road, terraces, huts and giant ceibas behind

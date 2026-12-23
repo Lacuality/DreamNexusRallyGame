@@ -11,7 +11,7 @@ export interface Circuit {
   blurb: string;
   night?: boolean;
   /** Signature set pieces: where along the lap (0..1) and how long (m). */
-  setPieces?: { kind: "tunnel" | "bridge" | "boostStrip" | "bigJump"; at: number; length: number }[];
+  setPieces?: { kind: "tunnel" | "bridge"; at: number; length: number }[];
 }
 
 export const CIRCUITS: Circuit[] = [
@@ -28,7 +28,6 @@ export const CIRCUITS: Circuit[] = [
     },
     setPieces: [
       { kind: "tunnel", at: 0.66, length: 110 },
-      { kind: "boostStrip", at: 0.1, length: 30 },
     ],
   },
   {
@@ -54,9 +53,6 @@ export const CIRCUITS: Circuit[] = [
       loop: [[0, -120, 0], [0, 0, 0], [0, 200, 3], [-20, 340, 7], [-90, 420, 9], [-200, 400, 7], [-260, 300, 5], [-230, 200, 3], [-150, 160, 1], [-130, 80, 0], [-200, 0, 0], [-260, -80, 2], [-200, -170, 3], [-90, -170, 1]],
       crests: [[0.37, 70, 5], [0.69, 80, 5], [0.89, 70, 4]],
     },
-    setPieces: [
-      { kind: "boostStrip", at: 0.58, length: 40 },
-    ],
   },
   {
     id: "cartagena",
@@ -82,9 +78,6 @@ export const CIRCUITS: Circuit[] = [
       loop: [[0, -100, 0], [0, 0, 0], [0, 130, 1.5], [-40, 220, 5], [-120, 240, 7], [-170, 190, 5], [-160, 120, 3], [-110, 90, 1], [-120, 30, 1], [-180, 0, 3], [-230, -50, 5], [-210, -130, 3], [-140, -170, 1], [-60, -150, 0]],
       crests: [[0.81, 50, 3], [0.88, 70, 4]],
     },
-    setPieces: [
-      { kind: "boostStrip", at: 0.08, length: 36 },
-    ],
   },
   {
     id: "nexus",

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { asset } from "../env";
-import { toonify } from "./toon";
+import { toonify, enrich } from "./toon";
 
 /**
  * Real 3D models (CC0: Kenney's Car Kit + Nature Kit, Quaternius props —
@@ -78,7 +78,7 @@ export function cloneModel(name: ModelName, targetSize?: number, axis: "x" | "y"
   // clone materials so each copy can be tinted on its own
   inner.traverse((o) => {
     const m = o as THREE.Mesh;
-    if (m.isMesh) m.material = Array.isArray(m.material) ? m.material.map((x) => x.clone()) : (m.material as THREE.Material).clone();
+    if (m.isMesh) m.material = Array.isArray(m.material) ? m.material.map((x) => enrich(x.clone())) : enrich((m.material as THREE.Material).clone());
   });
   const wrap = new THREE.Group();
   wrap.add(inner);

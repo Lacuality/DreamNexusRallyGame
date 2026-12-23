@@ -12,7 +12,7 @@ export function MenuShell({ title, onClose, children, wide = false }: { title: s
         position: "absolute",
         inset: 0,
         zIndex: 40,
-        background: "linear-gradient(180deg, rgba(28,36,82,0.96) 0%, rgba(14,18,44,0.97) 100%)",
+        background: "linear-gradient(180deg, rgb(28,36,82) 0%, rgb(14,18,44) 100%)",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
