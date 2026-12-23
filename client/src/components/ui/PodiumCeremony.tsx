@@ -1,3 +1,5 @@
+import { tr } from "@/lib/lang";
+import { ordinal } from "@/lib/game/race";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -167,7 +169,7 @@ export function PodiumCeremony({ title, rows, online, onDone }: { title: string;
           <div key={i} aria-live="polite" style={{ width: "min(560px, 100%)", background: UI.panel, border: `4px solid ${stop.place === 1 ? UI.gold : UI.white}`, borderRadius: 20, boxShadow: UI.drop, overflow: "hidden", animation: "dnrPop 0.35s ease-out" }}>
             <Tricolor height={6} />
             <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 16px" }}>
-              <span style={{ fontFamily: UI.display, fontSize: 46, lineHeight: 1, color: stop.place === 1 ? UI.gold : UI.white }}>{stop.place}º</span>
+              <span style={{ fontFamily: UI.display, fontSize: 46, lineHeight: 1, color: stop.place === 1 ? UI.gold : UI.white }}>{ordinal(stop.place)}</span>
               <span style={{ fontSize: 40, lineHeight: 1 }}>{avatarOf(stop.row.avatar, stop.row.driver)}</span>
               <span style={{ minWidth: 0, textAlign: "left" }}>
                 <span style={{ display: "block", fontFamily: UI.display, fontSize: 20, color: stop.row.isPlayer ? UI.gold : UI.cyanBright, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{stop.row.name}</span>
@@ -178,7 +180,7 @@ export function PodiumCeremony({ title, rows, online, onDone }: { title: string;
         )}
         {online && <TeaseBar />}
         <button type="button" onClick={onDone} style={{ minHeight: 48, padding: "0 26px", borderRadius: 999, border: `3px solid ${UI.ink}`, background: stop ? "rgba(255,255,255,0.85)" : UI.gold, color: UI.ink, fontFamily: UI.display, fontSize: 17, cursor: "pointer" }}>
-          {stop ? "SALTAR" : "CONTINUAR"}
+          {stop ? tr("SALTAR", "SKIP") : tr("CONTINUAR", "CONTINUE")}
         </button>
       </div>
     </div>

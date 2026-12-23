@@ -1,3 +1,4 @@
+import { tr } from "./lang";
 /**
  * Hosting helpers.
  * - On GitHub Pages the game lives under /DreamNexusRallyGame/, so file paths
@@ -32,7 +33,7 @@ export function readLocalBoard(): LocalScore[] {
 export function addLocalScore(playerName: string, score: number, distance: number) {
   try {
     const list = readLocalBoard();
-    list.push({ id: Date.now(), playerName: playerName || "Racer", score, distance, createdAt: new Date().toISOString() });
+    list.push({ id: Date.now(), playerName: playerName || tr("Piloto", "Racer"), score, distance, createdAt: new Date().toISOString() });
     list.sort((a, b) => b.score - a.score);
     localStorage.setItem(KEY, JSON.stringify(list.slice(0, 10)));
   } catch {

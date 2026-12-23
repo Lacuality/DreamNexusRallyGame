@@ -1,8 +1,9 @@
+import { tr } from "@/lib/lang";
 import { useEffect, useMemo, useState } from "react";
 import { RotateCcw, Home, Trophy, Star, Play, Timer } from "lucide-react";
 import { useRally } from "@/lib/stores/useRally";
 import { Leaderboard } from "./Leaderboard";
-import { useAchievements } from "@/lib/stores/useAchievements";
+import { achievementText, useAchievements } from "@/lib/stores/useAchievements";
 import { useProfile } from "@/lib/stores/useProfile";
 import { AchievementsPanel } from "./AchievementsPanel";
 import { BigButton, UI, panelStyle } from "./gameUi";
@@ -17,7 +18,7 @@ import { room } from "@/lib/game/net";
 import { session } from "@/lib/game/session";
 import { circuitById } from "@/lib/game/circuits";
 import { challengeUrl } from "@/lib/game/ghost";
-import { cupById, TROPHY_EMOJI, type Trophy as TrophyKind } from "@/lib/game/cup";
+import { cupById, TROPHY_EMOJI, TROPHY_NAME, type Trophy as TrophyKind } from "@/lib/game/cup";
 
 function useCountUp(target: number, ms = 900) {
   const [v, setV] = useState(0);
@@ -75,7 +76,7 @@ export function GameOverScreen() {
     const mine = useProfile.getState();
     return order.map((r) => {
       const look = r.isPlayer ? mine : [...race.racers, ...race.out].find((x) => x.id === r.id);
-      return { id: r.id, name: r.name || "Tú", driver: r.driver, car: look?.car ?? "rally7", paint: look?.paint ?? "dn", isPlayer: r.isPlayer, avatar: r.isPlayer ? mine.avatar : room.peers.get(r.id)?.avatar, phrase: r.isPlayer ? mine.phrase : cleanPhrase(room.peers.get(r.id)?.phrase) };
+      return { id: r.id, name: r.name || tr("Tú", "You"), driver: r.driver, car: look?.car ?? "rally7", paint: look?.paint ?? "dn", isPlayer: r.isPlayer, avatar: r.isPlayer ? mine.avatar : room.peers.get(r.id)?.avatar, phrase: r.isPlayer ? mine.phrase : cleanPhrase(room.peers.get(r.id)?.phrase) };
     });
     // the order is fixed once the ceremony starts
   }, [onPodium]);
@@ -122,37 +123,37 @@ export function GameOverScreen() {
   const circuit = summary.position !== undefined;
   const d = driverById(driver);
 
-  let headline = isNewBest ? "NEW RECORD!" : "RACE OVER";
-  if (circuit) headline = summary.position === 1 ? "1ST PLACE! 🏆" : `${ordinal(summary.position!).toUpperCase()} PLACE`;
-  if (mode === "timetrial") headline = summary.newBestTime ? "¡NUEVO RÉCORD! ⏱️" : "TIME TRIAL";
+  let headline = isNewBest ? tr("¡NUEVO RÉCORD!", "NEW RECORD!") : tr("FIN DE LA CARRERA", "RACE OVER");
+  if (circuit) headline = summary.position === 1 ? tr("¡PRIMER PUESTO! 🏆", "1ST PLACE! 🏆") : tr(`${ordinal(summary.position!)} PUESTO`, `${ordinal(summary.position!).toUpperCase()} PLACE`);
+  if (mode === "timetrial") headline = summary.newBestTime ? tr("¡NUEVO RÉCORD! ⏱️", "NEW RECORD! ⏱️") : tr("CONTRARRELOJ", "TIME TRIAL");
   const rival = session.mode === "timetrial" ? session.rival : undefined;
   const beatRival = !!rival && (summary.raceTime ?? 0) < rival.time;
-  if (rival) headline = beatRival ? `¡LE GANASTE A ${rival.name.toUpperCase()}! 👻` : `${rival.name.toUpperCase()} SIGUE ADELANTE 👻`;
+  if (rival) headline = beatRival ? tr(`¡LE GANASTE A ${rival.name.toUpperCase()}! 👻`, `YOU BEAT ${rival.name.toUpperCase()}! 👻`) : tr(`${rival.name.toUpperCase()} SIGUE ADELANTE 👻`, `${rival.name.toUpperCase()} IS STILL AHEAD 👻`);
   const shareGhost = async () => {
     const g = summary.myGhost!;
-    const text = `¡Te reto en ${circuitById(g.circuitId).name}! Mi tiempo: ${formatTime(g.time)}. ¿Le ganas a mi fantasma? 👻🏁 ${challengeUrl(g)}`;
+    const text = tr(`¡Te reto en ${circuitById(g.circuitId).name}! Mi tiempo: ${formatTime(g.time)}. ¿Le ganas a mi fantasma? 👻🏁 ${challengeUrl(g)}`, `I challenge you on ${circuitById(g.circuitId).name}! My time: ${formatTime(g.time)}. Can you beat my ghost? 👻🏁 ${challengeUrl(g)}`);
     if (navigator.share) return navigator.share({ text }).catch(() => {});
     await navigator.clipboard?.writeText(text);
     setCopied(true);
   };
-  if (gp?.finished) headline = gp.trophy ? `${TROPHY_EMOJI[gp.trophy as TrophyKind]} ${gp.trophy.toUpperCase()} TROPHY!` : `${ordinal(gp.rank).toUpperCase()} IN THE CUP`;
-  if (chapter) headline = summary.success ? "CHAPTER COMPLETE!" : "SO CLOSE!";
+  if (gp?.finished) headline = gp.trophy ? `${TROPHY_EMOJI[gp.trophy as TrophyKind]} ${tr("¡TROFEO DE ", "")}${TROPHY_NAME[gp.trophy as TrophyKind]}${tr("!", " TROPHY!")}` : tr(`${ordinal(gp.rank)} EN LA COPA`, `${ordinal(gp.rank).toUpperCase()} IN THE CUP`);
+  if (chapter) headline = summary.success ? tr("¡CAPÍTULO COMPLETO!", "CHAPTER COMPLETE!") : tr("¡CASI!", "SO CLOSE!");
 
   const stats: [string, string | number][] = circuit
     ? [
-        ["Race time", formatTime(summary.raceTime ?? 0)],
-        ["Best lap", summary.bestLap ? formatTime(summary.bestLap) + (summary.newBestLap ? " ★" : "") : "—"],
-        mode === "battle" || (online && session.mode === "online" && session.battle) ? ["Hits landed 🥑", summary.hits] : ["Jars", summary.jars],
-        ["Top speed", `${summary.maxSpeed} km/h`],
+        [tr("Tiempo", "Race time"), formatTime(summary.raceTime ?? 0)],
+        [tr("Mejor vuelta", "Best lap"), summary.bestLap ? formatTime(summary.bestLap) + (summary.newBestLap ? " ★" : "") : "—"],
+        mode === "battle" || (online && session.mode === "online" && session.battle) ? [tr("Golpes dados 🥑", "Hits landed 🥑"), summary.hits] : [tr("Tarros", "Jars"), summary.jars],
+        [tr("Velocidad máxima", "Top speed"), `${summary.maxSpeed} km/h`],
       ]
     : [
-        ["Distance", `${summary.distance.toLocaleString()} m`],
-        ["Arequipe jars", summary.jars],
-        ["Near misses", summary.nearMisses],
-        ["Comparendos 📸", summary.fines],
-        ["Best combo", summary.bestCombo],
-        ["Jumps", summary.jumps],
-        ["Top speed", `${summary.maxSpeed} km/h`],
+        [tr("Distancia", "Distance"), `${summary.distance.toLocaleString()} m`],
+        [tr("Tarros de arequipe", "Arequipe jars"), summary.jars],
+        [tr("Roces", "Near misses"), summary.nearMisses],
+        [tr("Comparendos 📸", "Speeding fines 📸"), summary.fines],
+        [tr("Mejor combo", "Best combo"), summary.bestCombo],
+        [tr("Saltos", "Jumps"), summary.jumps],
+        [tr("Velocidad máxima", "Top speed"), `${summary.maxSpeed} km/h`],
       ];
 
   if (nextDialog) {
@@ -161,7 +162,7 @@ export function GameOverScreen() {
       <div style={{ position: "fixed", inset: 0, zIndex: 1000 }}>
         <StoryDialog
           title={ch.title}
-          subtitle={`CHAPTER ${ch.num} · ${ch.region}`}
+          subtitle={tr(`CAPÍTULO ${ch.num} · ${ch.region}`, `CHAPTER ${ch.num} · ${ch.region}`)}
           lines={ch.intro}
           onDone={() => {
             setNextDialog(null);
@@ -177,7 +178,7 @@ export function GameOverScreen() {
       <>
         {online && <TeaseFeed />}
         <PodiumCeremony
-          title={gp?.finished ? `${cupById(gp.cupId).emoji} ${cupById(gp.cupId).name.toUpperCase()}` : "🏁 PODIO"}
+          title={gp?.finished ? `${cupById(gp.cupId).emoji} ${cupById(gp.cupId).name.toUpperCase()}` : tr("🏁 PODIO", "🏁 PODIUM")}
           rows={ceremony}
           online={online}
           onDone={() => setPodium(false)}
@@ -205,7 +206,7 @@ export function GameOverScreen() {
       {(isNewBest || (summary.position === 1 && (!rival || beatRival)) || (chapter && summary.success) || gp?.trophy || summary.newBestTime) && <ConfettiRain />}
       <div style={{ width: "min(540px, 100%)", textAlign: "center", animation: "dnrFadeIn 0.35s ease-out", margin: "auto 0", position: "relative" }}>
         <div style={{ fontSize: 72, lineHeight: 1, animation: "dnrFloat 2s ease-in-out infinite" }}>{d.emoji}</div>
-        {chapter && <div style={{ fontWeight: 800, color: UI.warm, marginTop: 6 }}>CHAPTER {chapter.num} · {chapter.title}</div>}
+        {chapter && <div style={{ fontWeight: 800, color: UI.warm, marginTop: 6 }}>{tr("CAPÍTULO", "CHAPTER")} {chapter.num} · {chapter.title}</div>}
         <h1 style={{ fontFamily: UI.display, fontSize: "clamp(34px, 8vw, 60px)", color: summary.success === false ? UI.warm : UI.cyanBright, margin: "4px 0 6px", textShadow: "0 5px 0 rgba(0,0,0,0.4)" }}>
           {headline}
         </h1>
@@ -236,13 +237,13 @@ export function GameOverScreen() {
         <div style={{ ...panelStyle, padding: "16px 18px", marginTop: 6 }}>
           {!circuit && (
             <>
-              <div style={{ fontWeight: 800, letterSpacing: "0.15em", color: UI.warm }}>SCORE</div>
+              <div style={{ fontWeight: 800, letterSpacing: "0.15em", color: UI.warm }}>{tr("PUNTOS", "SCORE")}</div>
               <div style={{ fontFamily: UI.display, fontSize: "clamp(44px, 11vw, 74px)", color: UI.gold, lineHeight: 1.05, textShadow: "0 5px 0 rgba(0,0,0,0.35)" }}>
                 {score.toLocaleString()}
               </div>
               {mode === "endless" && (
                 <div style={{ fontWeight: 800, fontSize: 18, display: "flex", gap: 8, justifyContent: "center", alignItems: "center" }}>
-                  <Trophy size={20} color={UI.gold} /> Best: {highScore.toLocaleString()}
+                  <Trophy size={20} color={UI.gold} /> {tr("Récord", "Best")}: {highScore.toLocaleString()}
                 </div>
               )}
             </>
@@ -251,7 +252,7 @@ export function GameOverScreen() {
           {gp && (
             <div style={{ marginBottom: 10 }}>
               <div style={{ fontFamily: UI.display, fontSize: 15, color: UI.warm, marginBottom: 6 }}>
-                {cupById(gp.cupId).emoji} {cupById(gp.cupId).name.toUpperCase()} · {gp.cc}cc · {gp.finished ? "FINAL STANDINGS" : `AFTER RACE ${gp.round + 1}/${gp.rounds}`}
+                {cupById(gp.cupId).emoji} {cupById(gp.cupId).name.toUpperCase()} · {gp.cc}cc · {gp.finished ? tr("TABLA FINAL", "FINAL STANDINGS") : tr(`TRAS LA CARRERA ${gp.round + 1}/${gp.rounds}`, `AFTER RACE ${gp.round + 1}/${gp.rounds}`)}
               </div>
               <div style={{ display: "grid", gap: 3 }}>
                 {gp.table.map((r, i) => (
@@ -282,7 +283,7 @@ export function GameOverScreen() {
           )}
           {mode === "timetrial" && summary.bestTime !== undefined && (
             <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 8 }}>
-              ⏱️ Race {formatTime(summary.raceTime ?? 0)} · Best {formatTime(summary.bestTime)} {summary.newBestTime && <span style={{ color: UI.gold }}>★ new!</span>}
+              ⏱️ {tr("Carrera", "Race")} {formatTime(summary.raceTime ?? 0)} · {tr("Récord", "Best")} {formatTime(summary.bestTime)} {summary.newBestTime && <span style={{ color: UI.gold }}>{tr("★ ¡nuevo!", "★ new!")}</span>}
               {rival && <div>👻 {rival.name} {formatTime(rival.time)} ({beatRival ? "−" : "+"}{Math.abs((summary.raceTime ?? 0) - rival.time).toFixed(2)} s)</div>}
             </div>
           )}
@@ -306,7 +307,7 @@ export function GameOverScreen() {
                   <span style={{ fontFamily: UI.display, color: i === 0 ? UI.gold : UI.white }}>{i + 1}</span>
                   <span style={{ fontSize: 22 }}>{avatarOf(s.isPlayer ? avatar : room.peers.get(s.id)?.avatar, s.driver)}</span>
                   <span style={{ textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</span>
-                  <span style={{ opacity: 0.85 }}>{s.time !== null ? formatTime(s.time) : race.knockout ? (!race.racers.some((r) => r.id === s.id) ? "❌" : race.racers.length > 1 ? "racing…" : "👑") : "racing…"}</span>
+                  <span style={{ opacity: 0.85 }}>{s.time !== null ? formatTime(s.time) : race.knockout ? (!race.racers.some((r) => r.id === s.id) ? "❌" : race.racers.length > 1 ? tr("corriendo…", "racing…") : "👑") : tr("corriendo…", "racing…")}</span>
                 </div>
               ))}
             </div>
@@ -322,29 +323,29 @@ export function GameOverScreen() {
           </div>
           {circuit && summary.lapTimes && summary.lapTimes.length > 0 && (
             <div style={{ marginTop: 8, fontWeight: 800, fontSize: 13, opacity: 0.85, display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-              <Timer size={15} /> {summary.lapTimes.map((t, i) => `L${i + 1} ${formatTime(t)}`).join(" · ")}
+              <Timer size={15} /> {summary.lapTimes.map((t, i) => `${tr("V", "L")}${i + 1} ${formatTime(t)}`).join(" · ")}
             </div>
           )}
           <div style={{ marginTop: 12, fontFamily: UI.display, fontSize: 18, color: UI.gold }}>
-            +{summary.reward} 🍯 jars <span style={{ fontFamily: UI.body, fontWeight: 800, fontSize: 14, color: UI.white, opacity: 0.8 }}>(you have {wallet.toLocaleString()} — spend them in the Garage)</span>
+            +{summary.reward} 🍯 {tr("tarros", "jars")} <span style={{ fontFamily: UI.body, fontWeight: 800, fontSize: 14, color: UI.white, opacity: 0.8 }}>({tr("tienes", "you have")} {wallet.toLocaleString()} — {tr("gástalos en el Garaje", "spend them in the Garage")})</span>
           </div>
         </div>
 
         {(summary.newUnlocks.length > 0 || unlocks.length > 0) && (
           <div style={{ ...panelStyle, padding: "12px 14px", marginTop: 12, animation: "dnrFadeIn 0.4s ease-out", borderColor: UI.gold }}>
-            <div style={{ fontFamily: UI.display, fontSize: 16, color: UI.cyanBright, marginBottom: 8 }}>🎉 NEW UNLOCKS</div>
+            <div style={{ fontFamily: UI.display, fontSize: 16, color: UI.cyanBright, marginBottom: 8 }}>{tr("🎉 DESBLOQUEASTE", "🎉 NEW UNLOCKS")}</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
               {summary.newUnlocks.map((u) => (
                 <div key={u} style={{ background: "rgba(95,216,255,0.15)", border: "2px solid rgba(95,216,255,0.6)", borderRadius: 14, padding: "6px 12px", fontWeight: 900 }}>
-                  {u} <span style={{ fontSize: 12, opacity: 0.8 }}>· in the Garage</span>
+                  {u} <span style={{ fontSize: 12, opacity: 0.8 }}>{tr("· en el Garaje", "· in the Garage")}</span>
                 </div>
               ))}
               {unlocks.map((a) => (
-                <div key={a.id} title={a.description} style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(255,210,63,0.15)", border: "2px solid rgba(255,210,63,0.6)", borderRadius: 14, padding: "6px 12px" }}>
+                <div key={a.id} title={achievementText(a).description} style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(255,210,63,0.15)", border: "2px solid rgba(255,210,63,0.6)", borderRadius: 14, padding: "6px 12px" }}>
                   <span style={{ fontSize: 24 }}>{a.icon}</span>
                   <span style={{ textAlign: "left" }}>
-                    <span style={{ display: "block", fontWeight: 900, color: UI.gold }}>{a.name}</span>
-                    <span style={{ display: "block", fontSize: 13, opacity: 0.85 }}>{a.description}</span>
+                    <span style={{ display: "block", fontWeight: 900, color: UI.gold }}>{achievementText(a).name}</span>
+                    <span style={{ display: "block", fontSize: 13, opacity: 0.85 }}>{achievementText(a).description}</span>
                   </span>
                 </div>
               ))}
@@ -359,23 +360,23 @@ export function GameOverScreen() {
         )}
         {summary.myGhost && (
           <BigButton onClick={shareGhost} color={UI.pink} style={{ marginTop: 14, width: "100%" }}>
-            {copied ? "✅ ¡ENLACE COPIADO!" : rival && beatRival ? "👻 DEVOLVER EL RETO" : "👻 RETAR A UN AMIGO"}
+            {copied ? tr("✅ ¡ENLACE COPIADO!", "✅ LINK COPIED!") : rival && beatRival ? tr("👻 DEVOLVER EL RETO", "👻 CHALLENGE THEM BACK") : tr("👻 RETAR A UN AMIGO", "👻 CHALLENGE A FRIEND")}
           </BigButton>
         )}
         <div style={{ display: "flex", gap: 12, marginTop: 18, flexWrap: "wrap", justifyContent: "center" }}>
           {nextChapter ? (
             <BigButton onClick={() => setNextDialog(nextChapter.id)} color={UI.gold} style={{ flex: "1 1 220px" }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-                <Play size={26} fill="currentColor" /> NEXT CHAPTER
+                <Play size={26} fill="currentColor" /> {tr("SIGUIENTE CAPÍTULO", "NEXT CHAPTER")}
               </span>
             </BigButton>
           ) : online && !isHost ? (
-            <div style={{ ...panelStyle, padding: "14px 18px", fontWeight: 800, flex: "1 1 220px" }}>Waiting for the host to start the next race…</div>
+            <div style={{ ...panelStyle, padding: "14px 18px", fontWeight: 800, flex: "1 1 220px" }}>{tr("Esperando a que el anfitrión empiece la próxima carrera…", "Waiting for the host to start the next race…")}</div>
           ) : (
             <BigButton onClick={again} disabled={waiting && race.knockout} color={UI.gold} style={{ flex: "1 1 220px" }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
                 {gp && !gp.finished ? <Play size={28} fill="currentColor" /> : <RotateCcw size={28} strokeWidth={3} />}{" "}
-                {gp && !gp.finished ? `NEXT: ${circuitById(cupById(gp.cupId).circuits[gp.round + 1]).name.split(" ").slice(-1)[0].toUpperCase()}` : gp ? "RACE CUP AGAIN" : online ? "NEXT RACE" : chapter && !summary.success ? "TRY AGAIN" : "RACE AGAIN"}
+                {gp && !gp.finished ? `${tr("SIGUE", "NEXT")}: ${circuitById(cupById(gp.cupId).circuits[gp.round + 1]).name.split(" ").slice(-1)[0].toUpperCase()}` : gp ? tr("REPETIR LA COPA", "RACE CUP AGAIN") : online ? tr("SIGUIENTE CARRERA", "NEXT RACE") : chapter && !summary.success ? tr("INTENTAR OTRA VEZ", "TRY AGAIN") : tr("CORRER OTRA VEZ", "RACE AGAIN")}
               </span>
             </BigButton>
           )}
@@ -393,19 +394,19 @@ export function GameOverScreen() {
             style={{ flex: "0 1 160px" }}
           >
             <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-              <Home size={26} strokeWidth={3} /> MENU
+              <Home size={26} strokeWidth={3} /> {tr("MENÚ", "MENU")}
             </span>
           </BigButton>
         </div>
-        <p style={{ opacity: 0.7, fontWeight: 700, marginTop: 10 }}>Press Enter to continue</p>
+        <p style={{ opacity: 0.7, fontWeight: 700, marginTop: 10 }}>{tr("Pulsa Enter para continuar", "Press Enter to continue")}</p>
 
         {mode === "endless" && (
           <button type="button" onClick={() => setShowBoard((v) => !v)} style={{ marginTop: 6, background: "none", border: "none", color: UI.cyanBright, fontWeight: 800, fontSize: 18, cursor: "pointer", padding: 10 }}>
-            {showBoard ? "Hide leaderboard ▲" : "Show leaderboard ▼"}
+            {showBoard ? tr("Ocultar la tabla ▲", "Hide leaderboard ▲") : tr("Ver la tabla de puntajes ▼", "Show leaderboard ▼")}
           </button>
         )}
         <button type="button" onClick={() => setShowAch((v) => !v)} style={{ marginTop: 0, background: "none", border: "none", color: UI.gold, fontWeight: 800, fontSize: 18, cursor: "pointer", padding: 10 }}>
-          {showAch ? "Hide achievements ▲" : "🏅 All achievements ▼"}
+          {showAch ? tr("Ocultar logros ▲", "Hide achievements ▲") : tr("🏅 Todos los logros ▼", "🏅 All achievements ▼")}
         </button>
         {showAch && (
           <div style={{ marginTop: 8, textAlign: "left" }}>

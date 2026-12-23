@@ -1,3 +1,4 @@
+import { tr } from "../lang";
 import { circuitById, MIRRORED } from "./circuits";
 
 /**
@@ -9,9 +10,9 @@ import { circuitById, MIRRORED } from "./circuits";
 export type EngineClass = 50 | 100 | 150;
 export const CLASSES: EngineClass[] = [50, 100, 150];
 export const CLASS_INFO: Record<EngineClass, { speed: number; rivals: number; label: string; blurb: string }> = {
-  50: { speed: 0.8, rivals: 0.95, label: "50cc", blurb: "Calm: slower karts, rivals take it easy" },
-  100: { speed: 0.9, rivals: 1.03, label: "100cc", blurb: "Normal: a proper race" },
-  150: { speed: 1.0, rivals: 1.08, label: "150cc", blurb: "Flat out: full speed, rivals go for it" },
+  50: { speed: 0.8, rivals: 0.95, label: "50cc", blurb: tr("Tranquilo: karts más lentos y rivales suaves", "Calm: slower karts, rivals take it easy") },
+  100: { speed: 0.9, rivals: 1.03, label: "100cc", blurb: tr("Normal: una carrera de verdad", "Normal: a proper race") },
+  150: { speed: 1.0, rivals: 1.08, label: "150cc", blurb: tr("A fondo: velocidad total y rivales sin piedad", "Flat out: full speed, rivals go for it") },
 };
 
 export interface Cup {
@@ -23,10 +24,10 @@ export interface Cup {
 }
 
 export const CUPS: Cup[] = [
-  { id: "andina", name: "Copa Andina", emoji: "⛰️", blurb: "The mountains: Tocancipá, Guatapé and the Nexus night race.", circuits: ["tocancipa", "guatape", "nexus"] },
-  { id: "tropical", name: "Copa Tropical", emoji: "🌴", blurb: "Heat and salsa: Cali, the Tatacoa desert and Cartagena.", circuits: ["cali", "tatacoa", "cartagena"] },
-  { id: "nexus", name: "Copa Dream Nexus", emoji: "💎", blurb: "The championship: all six circuits back to back.", circuits: ["tocancipa", "guatape", "cali", "tatacoa", "cartagena", "nexus"] },
-  { id: "espejo", name: "Copa Espejo", emoji: "🪞", blurb: "All six circuits flipped: every left is now a right.", circuits: MIRRORED.map((c) => c.id) },
+  { id: "andina", name: tr("Copa Andina", "Andean Cup"), emoji: "⛰️", blurb: tr("Las montañas: Tocancipá, Guatapé y la carrera nocturna Nexus.", "The mountains: Tocancipá, Guatapé and the Nexus night race."), circuits: ["tocancipa", "guatape", "nexus"] },
+  { id: "tropical", name: tr("Copa Tropical", "Tropical Cup"), emoji: "🌴", blurb: tr("Calor y salsa: Cali, el desierto de la Tatacoa y Cartagena.", "Heat and salsa: Cali, the Tatacoa desert and Cartagena."), circuits: ["cali", "tatacoa", "cartagena"] },
+  { id: "nexus", name: tr("Copa Dream Nexus", "Dream Nexus Cup"), emoji: "💎", blurb: tr("El campeonato: los seis circuitos seguidos.", "The championship: all six circuits back to back."), circuits: ["tocancipa", "guatape", "cali", "tatacoa", "cartagena", "nexus"] },
+  { id: "espejo", name: tr("Copa Espejo", "Mirror Cup"), emoji: "🪞", blurb: tr("Los seis circuitos al revés: cada izquierda ahora es derecha.", "All six circuits flipped: every left is now a right."), circuits: MIRRORED.map((c) => c.id) },
 ];
 export const cupById = (id: string) => CUPS.find((c) => c.id === id) ?? CUPS[0];
 
@@ -92,4 +93,5 @@ export type Trophy = "gold" | "silver" | "bronze";
 export function trophyFor(rank: number): Trophy | null {
   return rank === 1 ? "gold" : rank === 2 ? "silver" : rank === 3 ? "bronze" : null;
 }
+export const TROPHY_NAME: Record<Trophy, string> = { gold: tr("ORO", "GOLD"), silver: tr("PLATA", "SILVER"), bronze: tr("BRONCE", "BRONZE") };
 export const TROPHY_EMOJI: Record<Trophy, string> = { gold: "🏆", silver: "🥈", bronze: "🥉" };

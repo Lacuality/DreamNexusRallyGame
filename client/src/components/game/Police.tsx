@@ -1,3 +1,4 @@
+import { tr } from "@/lib/lang";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -186,7 +187,7 @@ export function Police() {
       if (c.state === "parked") {
         if (!c.warned && dz > -150) {
           c.warned = true;
-          gs.popup("👮 POLICÍA ADELANTE — nada de nitro, máx 150", COLORS.orange, true);
+          gs.popup(tr("👮 POLICÍA ADELANTE — nada de nitro, máx 150", "👮 POLICE AHEAD — no nitro, max 150"), COLORS.orange, true);
           audioManager.playClick();
         }
         if (dz > 2) {
@@ -196,12 +197,12 @@ export function Police() {
             c.timer = CHASE_TIME;
             c.lat = run.lat;
             audioManager.setSiren(true, 10);
-            gs.popup(run.nitroTime > 0 ? "🚨 ¡NITRO FRENTE A LOS AGUACATES! ¡TE PERSIGUEN!" : `🚨 ¡${Math.round(kmh)} km/h! ¡EXCESO DE VELOCIDAD, TE PERSIGUEN!`, COLORS.red, true);
+            gs.popup(run.nitroTime > 0 ? tr("🚨 ¡NITRO FRENTE A LOS AGUACATES! ¡TE PERSIGUEN!", "🚨 NITRO IN FRONT OF THE POLICE! THEY'RE AFTER YOU!") : tr(`🚨 ¡${Math.round(kmh)} km/h! ¡EXCESO DE VELOCIDAD, TE PERSIGUEN!`, `🚨 ${Math.round(kmh)} km/h! SPEEDING, THEY'RE AFTER YOU!`), COLORS.red, true);
             if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
           } else {
             c.state = "leaving";
             c.timer = 2;
-            gs.popup("👮 «Siga, siga» — todo bien", COLORS.cyan);
+            gs.popup(tr("👮 «Siga, siga» — todo bien", "👮 “Go on, go on” — all good"), COLORS.cyan);
           }
         }
       } else if (c.state === "chase") {
@@ -224,7 +225,7 @@ export function Police() {
           c.state = "leaving";
           c.timer = 3;
           run.score += 400;
-          gs.popup("🏃 ¡LOS DEJASTE ATRÁS! +400", COLORS.gold, true);
+          gs.popup(tr("🏃 ¡LOS DEJASTE ATRÁS! +400", "🏃 YOU LOST THEM! +400"), COLORS.gold, true);
           audioManager.playMilestone();
           audioManager.setSiren(false);
         }
@@ -237,7 +238,7 @@ export function Police() {
         if (c.timer <= 0) {
           c.state = "leaving";
           c.timer = 3;
-          gs.popup("«Siga… y baje la velocidad» 👮", COLORS.cyan);
+          gs.popup(tr("«Siga… y baje la velocidad» 👮", "“Go on… and slow down” 👮"), COLORS.cyan);
           audioManager.setSiren(false);
         }
       } else if (c.state === "leaving") {

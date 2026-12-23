@@ -1,3 +1,4 @@
+import { tr } from "../lang";
 import { hash, lanes, roadCurvature, roadHalf, type BiomeType } from "../track";
 import type { Circuit } from "./circuits";
 
@@ -8,10 +9,10 @@ import type { Circuit } from "./circuits";
 export type LapEvent = "none" | "lluvia" | "fiesta" | "derrumbe" | "salto";
 
 export const EVENT_INFO: Record<Exclude<LapEvent, "none">, { title: string; hint: string }> = {
-  lluvia: { title: "🌧️ ¡LLUVIA!", hint: "Piso mojado: los derrapes cargan más rápido" },
-  fiesta: { title: "🎉 ¡FIESTA!", hint: "Turbos y tarros por toda la pista" },
-  derrumbe: { title: "🪨 ¡DERRUMBE!", hint: "Caen rocas: busca el carril libre" },
-  salto: { title: "🚀 ¡MEGASALTO!", hint: "Toma la rampa y pulsa NITRO en el aire" },
+  lluvia: { title: tr("🌧️ ¡LLUVIA!", "🌧️ RAIN!"), hint: tr("Piso mojado: los derrapes cargan más rápido", "Wet road: drifts charge faster") },
+  fiesta: { title: tr("🎉 ¡FIESTA!", "🎉 PARTY!"), hint: tr("Turbos y tarros por toda la pista", "Turbos and jars all over the track") },
+  derrumbe: { title: tr("🪨 ¡DERRUMBE!", "🪨 ROCKSLIDE!"), hint: tr("Caen rocas: busca el carril libre", "Falling rocks: find the free lane") },
+  salto: { title: tr("🚀 ¡MEGASALTO!", "🚀 MEGA JUMP!"), hint: tr("Toma la rampa y pulsa NITRO en el aire", "Take the ramp and hit NITRO in the air") },
 };
 
 const PLAN: Partial<Record<BiomeType, LapEvent[]>> = {

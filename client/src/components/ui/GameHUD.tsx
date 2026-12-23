@@ -1,3 +1,4 @@
+import { tr } from "@/lib/lang";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pause, Volume2, VolumeX, Maximize, Minimize, Heart, Shield, Zap } from "lucide-react";
 import { useRally } from "@/lib/stores/useRally";
@@ -245,7 +246,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
           fontSize: 18, letterSpacing: 1, boxShadow: "0 0 24px rgba(255,60,60,0.8)", whiteSpace: "nowrap",
         }}
       >
-        🚨 ¡VOLADOR! 🎆
+        {tr("🚨 ¡VOLADOR! 🎆", "🚨 ROCKET! 🎆")}
       </div>
       {/* el mono que limpia los vidrios */}
       <div ref={washRef} style={{ position: "absolute", inset: 0, display: "none", overflow: "hidden" }}>
@@ -280,7 +281,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
           minWidth: touch ? 130 : 180,
         }}
       >
-        <div style={{ fontSize: touch ? 12 : 14, fontWeight: 800, color: UI.warm, letterSpacing: "0.12em" }}>{hud.laps > 0 ? "TARROS · +VELOCIDAD" : "PUNTOS"}</div>
+        <div style={{ fontSize: touch ? 12 : 14, fontWeight: 800, color: UI.warm, letterSpacing: "0.12em" }}>{hud.laps > 0 ? tr("TARROS · +VELOCIDAD", "JARS · +SPEED") : tr("PUNTOS", "SCORE")}</div>
         <div style={{ fontFamily: UI.display, fontSize: touch ? 28 : 40, lineHeight: 1.05, color: UI.gold, textShadow: "0 3px 0 rgba(0,0,0,0.4)" }}>
           {hud.laps > 0 ? <JarPips n={hud.coins} size={touch ? 14 : 18} /> : hud.score.toLocaleString()}
         </div>
@@ -303,7 +304,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
           )}
         </div>
         {!touch && hud.mode === "endless" && (
-          <div style={{ fontSize: 13, opacity: 0.75, marginTop: 4, fontWeight: 700 }}>Récord {Math.max(highScore, hud.score).toLocaleString()}</div>
+          <div style={{ fontSize: 13, opacity: 0.75, marginTop: 4, fontWeight: 700 }}>{tr("Récord", "Best")} {Math.max(highScore, hud.score).toLocaleString()}</div>
         )}
       </div>
 
@@ -365,7 +366,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
             }}
           >
             <span style={{ fontSize: touch ? 34 : 56, lineHeight: 1 }}>{hud.position}</span>
-            <span style={{ fontSize: touch ? 15 : 24, lineHeight: 1.2 }}>º</span>
+            <span style={{ fontSize: touch ? 15 : 24, lineHeight: 1.2 }}>{ordinal(hud.position).slice(String(hud.position).length)}</span>
             <span style={{ fontFamily: UI.body, fontWeight: 900, fontSize: touch ? 11 : 14, alignSelf: "flex-end", marginBottom: touch ? 4 : 8, marginLeft: 2, opacity: 0.7 }}>/{hud.racers}</span>
           </div>
           <div
@@ -378,7 +379,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
             }}
           >
             <div style={{ fontFamily: UI.display, fontSize: touch ? 15 : 20, lineHeight: 1.1, color: hud.lap >= hud.laps ? UI.white : UI.gold }}>
-              {hud.lap >= hud.laps && hud.laps > 1 ? "¡ÚLTIMA VUELTA!" : hud.cut >= 0 ? (touch ? "FUERA EN" : "ÚLTIMO = FUERA") : `VUELTA ${hud.lap}/${hud.laps}`}
+              {hud.lap >= hud.laps && hud.laps > 1 ? tr("¡ÚLTIMA VUELTA!", "FINAL LAP!") : hud.cut >= 0 ? (touch ? tr("FUERA EN", "OUT IN") : tr("ÚLTIMO = FUERA", "LAST = OUT")) : tr(`VUELTA ${hud.lap}/${hud.laps}`, `LAP ${hud.lap}/${hud.laps}`)}
             </div>
             {hud.cut >= 0 ? (
               <div style={{ fontWeight: 900, fontSize: touch ? 14 : 18, fontVariantNumeric: "tabular-nums", color: hud.cut < 4 || hud.position === hud.racers ? UI.red : UI.white }}>❌ {Math.ceil(hud.cut)} s</div>
@@ -413,9 +414,9 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
           }}
         >
           <div style={{ fontFamily: UI.display, fontSize: touch ? 14 : 17, color: hud.nitroActive || hud.speed > 150 ? UI.red : "#7bd389" }}>
-            👮 POLICÍA {Math.round(hud.copAhead / 10) * 10} m
+            👮 {tr("POLICÍA", "POLICE")} {Math.round(hud.copAhead / 10) * 10} m
           </div>
-          <div style={{ fontWeight: 800, fontSize: touch ? 11 : 13 }}>{hud.nitroActive || hud.speed > 150 ? "¡BAJA LA VELOCIDAD! máx 150 · sin nitro" : "máx 150 km/h · sin nitro ✓"}</div>
+          <div style={{ fontWeight: 800, fontSize: touch ? 11 : 13 }}>{hud.nitroActive || hud.speed > 150 ? tr("¡BAJA LA VELOCIDAD! máx 150 · sin nitro", "SLOW DOWN! max 150 · no nitro") : tr("máx 150 km/h · sin nitro ✓", "max 150 km/h · no nitro ✓")}</div>
         </div>
       )}
 
@@ -436,18 +437,18 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
             animation: "dnrPulse 0.7s ease-in-out infinite",
           }}
         >
-          <div style={{ fontFamily: UI.display, fontSize: touch ? 14 : 17, color: UI.red }}>🚔 ¡TE PERSIGUEN! ALÉJATE {hud.chaseGoal} m</div>
+          <div style={{ fontFamily: UI.display, fontSize: touch ? 14 : 17, color: UI.red }}>🚔 {tr("¡TE PERSIGUEN! ALÉJATE", "THEY'RE AFTER YOU! GET AWAY")} {hud.chaseGoal} m</div>
           <div style={{ height: 10, borderRadius: 6, background: "rgba(255,255,255,0.15)", overflow: "hidden", marginTop: 4 }}>
             <div style={{ width: `${Math.max(0, Math.min(100, (hud.chaseGap / hud.chaseGoal) * 100))}%`, height: "100%", background: `linear-gradient(90deg, ${UI.red}, ${UI.gold})`, transition: "width 0.1s linear" }} />
           </div>
-          <div style={{ fontWeight: 800, fontSize: 12, marginTop: 2 }}>{Math.max(0, Math.round(hud.chaseGap))} m — ¡nitro y acelera!</div>
+          <div style={{ fontWeight: 800, fontSize: 12, marginTop: 2 }}>{Math.max(0, Math.round(hud.chaseGap))} m — {tr("¡nitro y acelera!", "nitro and go!")}</div>
         </div>
       )}
 
       {/* ---- rebufo (slipstream) charge ---- */}
       {racing && hud.draft > 0.08 && (
         <div style={{ position: "absolute", left: "50%", top: "62%", transform: "translateX(-50%)", width: "min(220px, 46vw)", textAlign: "center", pointerEvents: "none" }}>
-          <div style={{ fontFamily: UI.display, fontSize: touch ? 13 : 15, color: UI.cyanBright, textShadow: "0 2px 4px #000" }}>💨 REBUFO</div>
+          <div style={{ fontFamily: UI.display, fontSize: touch ? 13 : 15, color: UI.cyanBright, textShadow: "0 2px 4px #000" }}>{tr("💨 REBUFO", "💨 SLIPSTREAM")}</div>
           <div style={{ height: 8, borderRadius: 5, background: "rgba(0,0,0,0.45)", overflow: "hidden", border: "1px solid rgba(255,255,255,0.5)" }}>
             <div style={{ width: `${Math.round(hud.draft * 100)}%`, height: "100%", background: "linear-gradient(90deg,#5fd8ff,#ffffff)" }} />
           </div>
@@ -486,7 +487,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
         >
           {hud.corner > 0 && <span>{"◀".repeat(Math.abs(hud.corner))}</span>}
           <span style={{ color: UI.white, fontSize: touch ? 14 : 17 }}>
-            {Math.abs(hud.corner) === 3 ? "¡DERRAPA!" : "CURVA"} {Math.round(hud.cornerDist / 10) * 10}m
+            {Math.abs(hud.corner) === 3 ? tr("¡DERRAPA!", "DRIFT!") : tr("CURVA", "CORNER")} {Math.round(hud.cornerDist / 10) * 10}m
           </span>
           {hud.corner < 0 && <span>{"▶".repeat(Math.abs(hud.corner))}</span>}
         </div>
@@ -497,7 +498,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
         <div style={{ position: "absolute", left: 20, bottom: 124, display: "flex", alignItems: "center", gap: 12 }}>
           <SuperRing size={84} flow={hud.flow} />
           <div style={{ fontWeight: 900, ...inkText(1.5) }}>
-            <div style={{ fontFamily: UI.display, fontSize: 17, color: hud.flow >= 1 ? "#ff7ad9" : UI.white }}>{hud.flow >= 1 ? "¡SÚPER LISTO!" : "SÚPER"}</div>
+            <div style={{ fontFamily: UI.display, fontSize: 17, color: hud.flow >= 1 ? "#ff7ad9" : UI.white }}>{hud.flow >= 1 ? tr("¡SÚPER LISTO!", "SUPER READY!") : tr("SÚPER", "SUPER")}</div>
             <div style={{ fontSize: 13 }}>
               {power.name}
               {hud.flow >= 1 && <> · <span style={{ background: UI.white, color: UI.ink, borderRadius: 6, padding: "0 6px", textShadow: "none", border: `2px solid ${UI.ink}` }}>F</span></>}
@@ -550,7 +551,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
           {!touch && (
             <div style={{ fontWeight: 900, ...inkText(1.5) }}>
               <div style={{ fontFamily: UI.display, fontSize: 17, color: hud.item ? UI.gold : UI.white }}>
-                {spin ? "…" : hud.item ? ITEMS[hud.item as keyof typeof ITEMS].name.toUpperCase() : "PASA POR UNA CAJA ?"}
+                {spin ? "…" : hud.item ? ITEMS[hud.item as keyof typeof ITEMS].name.toUpperCase() : tr("PASA POR UNA CAJA ?", "DRIVE THROUGH A ? BOX")}
               </div>
               <div style={{ fontSize: 13 }}>
                 {spin ? "" : hud.item ? (
@@ -558,7 +559,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
                     {ITEMS[hud.item as keyof typeof ITEMS].hint} ·{" "}
                     <span style={{ background: UI.white, color: UI.ink, borderRadius: 6, padding: "0 6px", textShadow: "none", border: `2px solid ${UI.ink}` }}>E</span>
                   </>
-                ) : "para ganar un poder"}
+                ) : tr("para ganar un poder", "to get an item")}
               </div>
             </div>
           )}
@@ -584,7 +585,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
           <div style={{ fontFamily: UI.display, fontSize: touch ? 18 : 22 }}>
             {Math.min(hud.goalProgress, hud.goalValue)} / {hud.goalValue}
             {hud.limit > 0 && (
-              <span style={{ fontFamily: UI.body, fontWeight: 800, fontSize: 13, opacity: 0.8 }}> · {Math.max(0, hud.limit - hud.distance)} m left</span>
+              <span style={{ fontFamily: UI.body, fontWeight: 800, fontSize: 13, opacity: 0.8 }}> · {Math.max(0, hud.limit - hud.distance)} {tr("m restantes", "m left")}</span>
             )}
           </div>
         </div>
@@ -600,15 +601,15 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
           gap: 10,
         }}
       >
-        <IconButton label={audio.muted ? "Unmute" : "Mute"} onClick={() => audioManager.toggleMute()} size={btn} active={audio.muted}>
+        <IconButton label={audio.muted ? tr("Activar sonido", "Unmute") : tr("Silenciar", "Mute")} onClick={() => audioManager.toggleMute()} size={btn} active={audio.muted}>
           {audio.muted ? <VolumeX size={iconSize} strokeWidth={2.5} /> : <Volume2 size={iconSize} strokeWidth={2.5} />}
         </IconButton>
         {onToggleFullscreen && !touch && (
-          <IconButton label={isFullscreen ? "Exit fullscreen" : "Fullscreen"} onClick={onToggleFullscreen} size={btn}>
+          <IconButton label={isFullscreen ? tr("Salir de pantalla completa", "Exit fullscreen") : tr("Pantalla completa", "Fullscreen")} onClick={onToggleFullscreen} size={btn}>
             {isFullscreen ? <Minimize size={iconSize} strokeWidth={2.5} /> : <Maximize size={iconSize} strokeWidth={2.5} />}
           </IconButton>
         )}
-        <IconButton label="Pause (P)" onClick={pause} size={btn}>
+        <IconButton label={tr("Pausa (P)", "Pause (P)")} onClick={pause} size={btn}>
           <Pause size={iconSize} strokeWidth={3} fill="currentColor" />
         </IconButton>
       </div>
@@ -677,8 +678,8 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
           >
             <Zap size={22} strokeWidth={3} fill="currentColor" />
             {racing
-              ? hud.nitroActive ? "¡TURBO!" : nitroReady ? "NITRO LISTO · ESPACIO" : "NITRO"
-              : hud.nitroActive ? "¡TURBO! IRROMPIBLE · PUNTOS x2" : nitroReady ? "NITRO LISTO · ESPACIO" : "NITRO · JUNTA TARROS"}
+              ? hud.nitroActive ? tr("¡TURBO!", "TURBO!") : nitroReady ? tr("NITRO LISTO · ESPACIO", "NITRO READY · SPACE") : "NITRO"
+              : hud.nitroActive ? tr("¡TURBO! IRROMPIBLE · PUNTOS x2", "TURBO! UNBREAKABLE · POINTS x2") : nitroReady ? tr("NITRO LISTO · ESPACIO", "NITRO READY · SPACE") : tr("NITRO · JUNTA TARROS", "NITRO · COLLECT JARS")}
           </div>
           <div
             style={{
@@ -719,7 +720,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
             ...inkText(2),
           }}
         >
-          FUERA DE PISTA · PIERDES VELOCIDAD
+          {tr("FUERA DE PISTA · PIERDES VELOCIDAD", "OFF TRACK · LOSING SPEED")}
         </div>
       )}
 
@@ -801,7 +802,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
             whiteSpace: "nowrap",
           }}
         >
-          <div style={{ fontSize: touch ? 13 : 16, fontWeight: 800, letterSpacing: "0.25em", color: UI.gold, ...inkText(1.5) }}>{banner.kicker ?? "NOW ENTERING"}</div>
+          <div style={{ fontSize: touch ? 13 : 16, fontWeight: 800, letterSpacing: "0.25em", color: UI.gold, ...inkText(1.5) }}>{banner.kicker ?? tr("ENTRANDO A", "NOW ENTERING")}</div>
           <div style={{ fontFamily: UI.display, fontSize: touch ? 32 : 52, color: UI.white, ...inkText(3) }}>
             {banner.title}
           </div>
@@ -833,7 +834,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
             animation: "dnrCount 0.8s ease-out forwards",
           }}
         >
-          {countdown === 0 ? "GO" : countdown}
+          {countdown === 0 ? tr("¡YA!", "GO") : countdown}
         </div>
       )}
       {phase === "countdown" && racing && (

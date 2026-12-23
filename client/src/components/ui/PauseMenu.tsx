@@ -1,3 +1,4 @@
+import { tr } from "@/lib/lang";
 import { Play, Home, RotateCcw, Music, Volume2 } from "lucide-react";
 import { useRally } from "@/lib/stores/useRally";
 import { useSettings } from "@/lib/stores/useSettings";
@@ -48,45 +49,45 @@ export function PauseMenu() {
     >
       <div style={{ ...panelStyle, padding: "28px 28px", width: "min(460px, 100%)", animation: "dnrFadeIn 0.25s ease-out" }}>
         <h1 style={{ fontFamily: UI.display, fontSize: "clamp(40px, 8vw, 60px)", color: UI.cyanBright, margin: "0 0 20px", textAlign: "center" }}>
-          PAUSED
+          {tr("PAUSA", "PAUSED")}
         </h1>
 
         <div style={{ display: "grid", gap: 14 }}>
           <BigButton onClick={resume} color={UI.cyanBright}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-              <Play size={28} strokeWidth={3} fill="currentColor" /> RESUME
+              <Play size={28} strokeWidth={3} fill="currentColor" /> {tr("SEGUIR", "RESUME")}
             </span>
           </BigButton>
           <BigButton onClick={start} color={UI.gold}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-              <RotateCcw size={26} strokeWidth={3} /> RESTART
+              <RotateCcw size={26} strokeWidth={3} /> {tr("REINICIAR", "RESTART")}
             </span>
           </BigButton>
           <BigButton onClick={restart} color={UI.warm}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-              <Home size={26} strokeWidth={3} /> MENU
+              <Home size={26} strokeWidth={3} /> {tr("MENÚ", "MENU")}
             </span>
           </BigButton>
         </div>
 
         <div style={{ display: "grid", gap: 14, marginTop: 24 }}>
-          <Slider label="Music" icon={<Music size={22} />} value={audio.music} onChange={(v) => audioManager.setMusicVolume(v)} />
-          <Slider label="Effects" icon={<Volume2 size={22} />} value={audio.sfx} onChange={(v) => audioManager.setSfxVolume(v)} />
+          <Slider label={tr("Música", "Music")} icon={<Music size={22} />} value={audio.music} onChange={(v) => audioManager.setMusicVolume(v)} />
+          <Slider label={tr("Efectos", "Effects")} icon={<Volume2 size={22} />} value={audio.sfx} onChange={(v) => audioManager.setSfxVolume(v)} />
           <label style={{ display: "flex", alignItems: "center", gap: 12, fontWeight: 800, fontSize: 18, cursor: "pointer" }}>
             <input type="checkbox" checked={audio.muted} onChange={() => audioManager.toggleMute()} style={{ width: 26, height: 26, accentColor: UI.cyanBright }} />
-            Mute all sound
+            {tr("Silenciar todo", "Mute all sound")}
           </label>
           <label style={{ display: "flex", alignItems: "center", gap: 12, fontWeight: 800, fontSize: 18, cursor: "pointer" }}>
             <input type="checkbox" checked={reducedMotion} onChange={toggleReducedMotion} style={{ width: 26, height: 26, accentColor: UI.cyanBright }} />
-            Less camera shake
+            {tr("Menos movimiento de cámara", "Less camera shake")}
           </label>
           <label style={{ display: "flex", alignItems: "center", gap: 12, fontWeight: 800, fontSize: 18, cursor: "pointer" }}>
             <input type="checkbox" checked={graphics === "high"} onChange={toggleGraphics} style={{ width: 26, height: 26, accentColor: UI.cyanBright }} />
-            ✨ High graphics (glow effects)
+            {tr("✨ Gráficos altos (efectos de brillo)", "✨ High graphics (glow effects)")}
           </label>
         </div>
 
-        <p style={{ textAlign: "center", opacity: 0.7, marginTop: 18, marginBottom: 0, fontWeight: 700 }}>Press P or Esc to resume</p>
+        <p style={{ textAlign: "center", opacity: 0.7, marginTop: 18, marginBottom: 0, fontWeight: 700 }}>{tr("Pulsa P o Esc para seguir", "Press P or Esc to resume")}</p>
       </div>
     </div>
   );

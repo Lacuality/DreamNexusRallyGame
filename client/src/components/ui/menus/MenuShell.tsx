@@ -1,3 +1,4 @@
+import { tr } from "@/lib/lang";
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
 import { IconButton, UI, panelStyle } from "../gameUi";
@@ -24,10 +25,10 @@ export function MenuShell({ title, onClose, children, wide = false }: { title: s
     >
       <div style={{ width: wide ? "min(1100px, 100%)" : "min(760px, 100%)", display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
         <h2 style={{ fontFamily: UI.display, fontSize: "clamp(22px, 5vw, 40px)", margin: 0, flex: 1, minWidth: 0, color: UI.gold, textShadow: "0 4px 0 #0a0c1e" }}>{title}</h2>
-        <div style={{ ...panelStyle, padding: "6px 14px", fontFamily: UI.display, fontSize: 20, color: UI.gold }} title="Arequipe jars to spend">
+        <div style={{ ...panelStyle, padding: "6px 14px", fontFamily: UI.display, fontSize: 20, color: UI.gold }} title={tr("Tarros de arequipe para gastar", "Arequipe jars to spend")}>
           🍯 {wallet.toLocaleString()}
         </div>
-        <IconButton label="Close" onClick={onClose} size={52}>
+        <IconButton label={tr("Cerrar", "Close")} onClick={onClose} size={52}>
           <X size={28} strokeWidth={3} />
         </IconButton>
       </div>

@@ -1,3 +1,4 @@
+import { tr } from "../lang";
 import { look } from "@/lib/game/toon";
 import { submitScore } from "@/lib/db";
 import { saveBests } from "@/lib/env";
@@ -461,7 +462,7 @@ export const useRally = create<RallyState>()(
       ghostRun.z = [];
       ghostRun.lat = [];
       const mine = next.mode === "timetrial" ? savedGhost(next.circuitId) : null;
-      ghostRun.rival = next.mode === "timetrial" ? next.rival ?? (mine && { ...mine, name: "Tú" }) : null;
+      ghostRun.rival = next.mode === "timetrial" ? next.rival ?? (mine && { ...mine, name: tr("Tú", "You") }) : null;
       audioManager.setMusicTheme("default");
       audioManager.setMusicRate(1);
       useAchievements.getState().clearLastRun();
@@ -488,7 +489,7 @@ export const useRally = create<RallyState>()(
 
     startCup: (cupId, cc) => {
       const p = useProfile.getState();
-      const c = startCup(cupId, cc, { name: get().playerName || "You", driver: p.driver }, RIVALS.map((r, i) => ({ id: `ai${i}`, name: r.name, driver: r.driver })));
+      const c = startCup(cupId, cc, { name: get().playerName || tr("Tú", "You"), driver: p.driver }, RIVALS.map((r, i) => ({ id: `ai${i}`, name: r.name, driver: r.driver })));
       const def = cupCircuit(c)!;
       get().start({ mode: "gp", circuitId: def.id, laps: def.laps, cc, cupId, round: 0 });
     },
@@ -561,7 +562,7 @@ export const useRally = create<RallyState>()(
         item: run.item,
         battle: isBattle(),
         gear: speedGear(run.z) + 1,
-        cupLabel: session.mode === "gp" && cup ? `${cupById(cup.cupId).name.toUpperCase()} · ${cup.round + 1}/${cupById(cup.cupId).circuits.length} · ${cup.cc}cc` : session.mode === "timetrial" ? "CONTRARRELOJ" : "",
+        cupLabel: session.mode === "gp" && cup ? `${cupById(cup.cupId).name.toUpperCase()} · ${cup.round + 1}/${cupById(cup.cupId).circuits.length} · ${cup.cc}cc` : session.mode === "timetrial" ? tr("CONTRARRELOJ", "TIME TRIAL") : "",
         coins: run.coins,
         draft: run.draft,
         itemCount: run.itemCount,

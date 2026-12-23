@@ -1,3 +1,4 @@
+import { tr } from "@/lib/lang";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -93,7 +94,7 @@ export function Rivals() {
           const peer = room.peers.get(m.id);
           r = {
             id: m.id,
-            name: peer?.name || "Friend",
+            name: peer?.name || tr("Amigo", "Friend"),
             car: peer?.car || "rally7",
             driver: peer?.driver || "pixel",
             paint: peer?.paint || "dn",
@@ -209,7 +210,7 @@ export function Rivals() {
                 r.speed *= 0.5;
                 run.hitsLanded++;
                 run.hitStop = 0.05;
-                useRally.getState().popup(`🌟 ¡Atropellaste a ${r.name}!`, "#ffd23f", true);
+                useRally.getState().popup(tr(`🌟 ¡Atropellaste a ${r.name}!`, `🌟 You ran over ${r.name}!`), "#ffd23f", true);
               }
             } else if ((r.star ?? 0) > 0) {
               if (run.spin <= 0 && run.invulnerable <= 0 && !run.shield) {
@@ -217,20 +218,20 @@ export function Rivals() {
                 run.invulnerable = 3;
                 run.speed *= 0.5;
                 run.hitStop = 0.07;
-                useRally.getState().popup(`🌟 ¡${r.name} venía con panela!`, "#ff5a5f", true);
+                useRally.getState().popup(tr(`🌟 ¡${r.name} venía con panela!`, `🌟 ${r.name} had panela power!`), "#ff5a5f", true);
               }
             } else if (hard && !rearEnd) {
               if (mR > mP * 1.15 && run.spin <= 0 && run.invulnerable <= 0 && !run.shield) {
                 run.spin = 0.65;
                 run.invulnerable = 3;
                 run.speed *= 0.6;
-                useRally.getState().popup(`💥 ¡${r.name} te mandó a volar!`, "#ff9f43", true);
+                useRally.getState().popup(tr(`💥 ¡${r.name} te mandó a volar!`, `💥 ${r.name} sent you flying!`), "#ff9f43", true);
               } else if (mP >= mR && r.spin <= 0 && (r.immune ?? 0) <= 0 && !r.shield) {
                 r.spin = 0.8;
                 r.immune = 2.4;
                 r.speed *= 0.6;
                 run.hitsLanded++;
-                useRally.getState().popup(`💥 ¡Trompo a ${r.name}!`, "#ffd23f");
+                useRally.getState().popup(tr(`💥 ¡Trompo a ${r.name}!`, `💥 You spun out ${r.name}!`), "#ffd23f");
               }
             }
             if (run.nitroTime > 0) r.speed *= 0.7;

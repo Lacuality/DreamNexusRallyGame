@@ -1,3 +1,4 @@
+import { tr } from "@/lib/lang";
 import { useState } from "react";
 import { Play, Trophy, Timer } from "lucide-react";
 import { CLASSES, CLASS_INFO, type EngineClass } from "@/lib/game/cup";
@@ -31,7 +32,7 @@ export function MirrorToggle({ on, onChange }: { on: boolean; onChange: (on: boo
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
       {[false, true].map((m) => (
         <button key={String(m)} type="button" aria-pressed={on === m} onClick={() => onChange(m)} className="dnr-press" style={{ padding: 10, borderRadius: 14, border: `3px solid ${on === m ? UI.gold : "rgba(255,255,255,0.4)"}`, background: on === m ? "rgba(252,209,22,0.25)" : "rgba(20,24,40,0.7)", color: UI.white, fontFamily: UI.display, fontSize: 16, cursor: "pointer" }}>
-          {m ? "🪞 ESPEJO" : "🏁 NORMAL"}
+          {m ? tr("🪞 ESPEJO", "🪞 MIRROR") : "🏁 NORMAL"}
         </button>
       ))}
     </div>
@@ -42,7 +43,7 @@ export function MirrorToggle({ on, onChange }: { on: boolean; onChange: (on: boo
 export function CircuitSelect({
   onClose,
   onRace,
-  title = "🏎️ VS Race",
+  title = tr("🏎️ Carrera", "🏎️ Race"),
   intro,
   classes = false,
   timeTrial = false,
@@ -63,8 +64,8 @@ export function CircuitSelect({
     <MenuShell title={title} onClose={onClose}>
       <p style={{ fontWeight: 800, marginTop: 0, opacity: 0.85 }}>
         {intro ?? (timeTrial
-          ? "Just you and the clock: 3 laps, no rivals, no items. Race the 👻 ghost of your best run, then send it to a friend."
-          : "One race, 7 rivals, items on. Hold the inside of the corners: the kart drifts, the sparks change colour and you fire a turbo on the way out. 🏆 1st = 150 jars.")}
+          ? tr("Solo tú y el reloj: 3 vueltas, sin rivales ni poderes. Corre contra el 👻 fantasma de tu mejor carrera y mándaselo a un amigo.", "Just you and the clock: 3 laps, no rivals, no items. Race the 👻 ghost of your best run, then send it to a friend.")
+          : tr("Una carrera, 7 rivales y poderes. Pégate por dentro en las curvas: el kart derrapa, las chispas cambian de color y sales con turbo. 🏆 1º = 150 tarros.", "One race, 7 rivals, items on. Hold the inside of the corners: the kart drifts, the sparks change colour and you fire a turbo on the way out. 🏆 1st = 150 jars."))}
       </p>
       {classes && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginBottom: 12 }}>
@@ -88,22 +89,22 @@ export function CircuitSelect({
                 <div style={{ fontWeight: 700, fontSize: 13, margin: "4px 0" }}>{c.blurb}</div>
                 <div style={{ display: "flex", gap: 14, fontWeight: 800, fontSize: 13, opacity: 0.9 }}>
                   <span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
-                    <Timer size={15} /> Best lap {bestLaps[c.id] ? formatTime(bestLaps[c.id]) : "—"}
+                    <Timer size={15} /> {tr("Mejor vuelta", "Best lap")} {bestLaps[c.id] ? formatTime(bestLaps[c.id]) : "—"}
                   </span>
                   {timeTrial ? (
                     <span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
-                      <Trophy size={15} color={UI.gold} /> Best race {bestTimes[c.id] ? formatTime(bestTimes[c.id]) : "—"}
+                      <Trophy size={15} color={UI.gold} /> {tr("Mejor carrera", "Best race")} {bestTimes[c.id] ? formatTime(bestTimes[c.id]) : "—"}
                     </span>
                   ) : (
                     <span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
-                      <Trophy size={15} color={UI.gold} /> {wins[c.id] ?? 0} wins
+                      <Trophy size={15} color={UI.gold} /> {wins[c.id] ?? 0} {tr("victorias", "wins")}
                     </span>
                   )}
                 </div>
               </div>
               <BigButton onClick={() => onRace(c.id, cc)} color={UI.gold} style={{ flex: "0 0 auto" }}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                  <Play size={22} fill="currentColor" /> RACE
+                  <Play size={22} fill="currentColor" /> {tr("CORRER", "RACE")}
                 </span>
               </BigButton>
             </div>

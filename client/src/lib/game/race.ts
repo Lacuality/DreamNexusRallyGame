@@ -1,3 +1,4 @@
+import { lang, tr } from "../lang";
 import type { LapEvent } from "./laps";
 
 /**
@@ -121,14 +122,14 @@ export function standings(playerName: string, playerDriver: string, playerTime: 
   if (race.knockout) {
     // no finish line: survivors by distance, then the eliminated, last one out first
     const row = (r: Racer): Standing => ({ id: r.id, name: r.name, time: null, isPlayer: false, driver: r.driver });
-    const me: Standing = { id: "me", name: playerName || "You", time: playerFinished ? playerTime : null, isPlayer: true, driver: playerDriver };
+    const me: Standing = { id: "me", name: playerName || tr("Tú", "You"), time: playerFinished ? playerTime : null, isPlayer: true, driver: playerDriver };
     const mine = race.outAt ?? race.out.length; // online you keep watching: those who went after you rank above you
     return [...[...race.racers].sort((a, b) => b.z - a.z), ...race.out.slice(mine).reverse()].map(row).concat(me, race.out.slice(0, mine).reverse().map(row));
   }
   const total = race.laps * race.length;
   const rows: (Standing & { sortKey: number })[] = [
     // a player who didn't finish is classified last, with no time
-    { id: "me", name: playerName || "You", time: playerFinished ? playerTime : null, isPlayer: true, driver: playerDriver, sortKey: playerFinished ? playerTime : 1e12 },
+    { id: "me", name: playerName || tr("Tú", "You"), time: playerFinished ? playerTime : null, isPlayer: true, driver: playerDriver, sortKey: playerFinished ? playerTime : 1e12 },
   ];
   for (const r of race.racers) {
     if (r.finishedAt !== null) rows.push({ id: r.id, name: r.name, time: r.finishedAt, isPlayer: false, driver: r.driver, sortKey: r.finishedAt });
@@ -148,5 +149,6 @@ export function formatTime(t: number) {
 }
 
 export function ordinal(n: number) {
+  if (lang === "es") return `${n}º`;
   return n === 1 ? "1st" : n === 2 ? "2nd" : n === 3 ? "3rd" : `${n}th`;
 }

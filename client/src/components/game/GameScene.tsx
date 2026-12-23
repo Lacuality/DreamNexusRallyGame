@@ -1,3 +1,4 @@
+import { tr } from "@/lib/lang";
 import { Canvas } from "@react-three/fiber";
 import { frameAt } from "@/lib/track";
 import { Terrain } from "./Terrain";
@@ -143,7 +144,7 @@ export function GameScene({ isFullscreen = false, onToggleFullscreen }: GameScen
             zIndex: 1000,
           }}
         >
-          Photo Mode — press F2 to exit
+          {tr("Modo foto — pulsa F2 para salir", "Photo Mode — press F2 to exit")}
         </div>
       )}
     </>

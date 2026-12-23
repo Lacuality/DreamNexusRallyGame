@@ -1,3 +1,4 @@
+import { tr } from "../lang";
 import { CARS, DRIVERS, PAINTS } from "./garage";
 import { ALL_CIRCUITS } from "./circuits";
 import { loopData } from "../track";
@@ -93,7 +94,7 @@ export function decodeGhost(code: string): Ghost | null {
     }
     // the samples must cover the whole race and end at the flag
     if (z.length < 20 || Math.abs(z.length * STEP - time) > 1 || Math.abs(raceLength(circuitId) - at) > 60) return null;
-    return { circuitId, name: name.trim().slice(0, 20) || "Un amigo", car, driver, paint, time, z, lat };
+    return { circuitId, name: name.trim().slice(0, 20) || tr("Un amigo", "A friend"), car, driver, paint, time, z, lat };
   } catch {
     return null;
   }

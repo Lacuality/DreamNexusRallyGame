@@ -5,6 +5,7 @@
  * - Cars are bought with arequipe jars and have their own stats.
  * - Paint jobs unlock by visiting regions of Colombia.
  */
+import { tr } from "../lang";
 import type { BiomeType } from "../track";
 
 export type DriverId = "pixel" | "chiguiro" | "tucan" | "rana" | "oso" | "jaguar" | "condor" | "titi" | "nexi";
@@ -51,47 +52,47 @@ export interface Driver {
 }
 
 export const DRIVERS: Driver[] = [
-  { id: "pixel", name: "Pixel", species: "Bunny", emoji: "🐰", perk: "All-rounder. The original Dream Nexus racer.", power: { emoji: "🌀", name: "Salto de Pixel", hint: "Te teletransportas 45 m adelante", how: "You jump 45 m ahead in a blink and land with a turbo.", tip: "Save it for the last straight." }, unlock: null },
+  { id: "pixel", name: "Pixel", species: tr("Conejo", "Bunny"), emoji: "🐰", perk: tr("Bueno en todo. El piloto original de Dream Nexus.", "All-rounder. The original Dream Nexus racer."), power: { emoji: "🌀", name: tr("Salto de Pixel", "Pixel Jump"), hint: tr("Te teletransportas 45 m adelante", "Teleport 45 m ahead"), how: tr("Saltas 45 m en un parpadeo y caes con turbo.", "You jump 45 m ahead in a blink and land with a turbo."), tip: tr("Guárdalo para la última recta.", "Save it for the last straight.") }, unlock: null },
   {
     id: "chiguiro",
     name: "Chigüi",
     species: "Capybara (chigüiro)",
     emoji: "🦫",
-    perk: "Tranqui: puddles never slow you down.", power: { emoji: "😴", name: "Siesta General", hint: "A todos los de adelante les da sueño", how: "Everyone in front of you gets sleepy and slows down for 3 seconds.", tip: "Best when you are far behind." },
+    perk: tr("Tranqui: los charcos nunca te frenan.", "Tranqui: puddles never slow you down."), power: { emoji: "😴", name: tr("Siesta General", "Group Nap"), hint: tr("A todos los de adelante les da sueño", "Everyone ahead gets sleepy"), how: tr("A todos los que van adelante les da sueño y frenan por 3 segundos.", "Everyone in front of you gets sleepy and slows down for 3 seconds."), tip: tr("Mejor cuando vas muy atrás.", "Best when you are far behind.") },
     unlock: null,
   },
   {
     id: "tucan",
     name: "Tuki",
-    species: "Toucan",
+    species: tr("Tucán", "Toucan"),
     emoji: "🦜",
-    perk: "Big beak: grabs pickups from further away.", power: { emoji: "🪶", name: "El Gran Robo", hint: "Le quitas el poder a todos y te armas", how: "Steals the item of every rival. You get 3 avocados and full jars.", tip: "Use it when the others are holding something big." },
-    unlock: { label: "Achievement: Collector — 20 jars in one run", achievement: "Collector", test: (p) => p.bestRunJars >= 20 },
+    perk: tr("Pico grande: recoge cosas desde más lejos.", "Big beak: grabs pickups from further away."), power: { emoji: "🪶", name: tr("El Gran Robo", "The Big Heist"), hint: tr("Le quitas el poder a todos y te armas", "Steal every item and stock up"), how: tr("Le roba el poder a cada rival. Te quedas con 3 aguacates y los tarros llenos.", "Steals the item of every rival. You get 3 avocados and full jars."), tip: tr("Úsalo cuando los demás tengan algo bueno.", "Use it when the others are holding something big.") },
+    unlock: { label: tr("Logro: Coleccionista — 20 tarros en una carrera", "Achievement: Collector — 20 jars in one run"), achievement: "Collector", test: (p) => p.bestRunJars >= 20 },
   },
   {
     id: "rana",
     name: "Dorada",
-    species: "Golden poison frog",
+    species: tr("Rana dorada venenosa", "Golden poison frog"),
     emoji: "🐸",
-    perk: "Turbo frog: nitro fills 35% faster.", power: { emoji: "☠️", name: "Nube Dorada", hint: "Trompo para todo el que esté cerca", how: "Every kart within 24 m of you spins out.", tip: "Drive into the pack, then let go." },
-    unlock: { label: "Achievement: Speed Demon — reach 180 km/h", achievement: "Speed Demon", test: (p) => p.maxSpeed >= 180 },
+    perk: tr("Rana turbo: el nitro se llena un 35% más rápido.", "Turbo frog: nitro fills 35% faster."), power: { emoji: "☠️", name: tr("Nube Dorada", "Golden Cloud"), hint: tr("Trompo para todo el que esté cerca", "Spins out everyone near you"), how: tr("Todo kart a menos de 24 m hace un trompo.", "Every kart within 24 m of you spins out."), tip: tr("Métete en el grupo y suéltala.", "Drive into the pack, then let go.") },
+    unlock: { label: tr("Logro: Demonio de la Velocidad — llega a 180 km/h", "Achievement: Speed Demon — reach 180 km/h"), achievement: "Speed Demon", test: (p) => p.maxSpeed >= 180 },
   },
   {
     id: "oso",
     name: "Anteojos",
-    species: "Spectacled bear",
+    species: tr("Oso de anteojos", "Spectacled bear"),
     emoji: "🐻",
-    perk: "Tough: +1 heart.", power: { emoji: "💪", name: "Abrazo de Oso", hint: "Gigante e invencible por 5 s", how: "You grow giant and nothing can hurt you for 5 seconds.", tip: "Take the shortcut through the traffic." },
-    unlock: { label: "Achievement: Survivor — 2000 m without crashing", achievement: "Survivor", test: (p) => p.bestCleanDistance >= 2000 },
+    perk: tr("Resistente: +1 corazón.", "Tough: +1 heart."), power: { emoji: "💪", name: tr("Abrazo de Oso", "Bear Hug"), hint: tr("Gigante e invencible por 5 s", "Giant and invincible for 5 s"), how: tr("Te vuelves gigante y nada te hace daño por 5 segundos.", "You grow giant and nothing can hurt you for 5 seconds."), tip: tr("Pasa derecho por en medio del tráfico.", "Take the shortcut through the traffic.") },
+    unlock: { label: tr("Logro: Sobreviviente — 2000 m sin chocar", "Achievement: Survivor — 2000 m without crashing"), achievement: "Survivor", test: (p) => p.bestCleanDistance >= 2000 },
   },
   {
     id: "jaguar",
     name: "Yaguar",
     species: "Jaguar",
     emoji: "🐆",
-    perk: "Fast: +6% top speed.", power: { emoji: "🔥", name: "Zarpazo", hint: "3,5 s a velocidad máxima", how: "Top turbo for 3.5 seconds, the longest burst of all.", tip: "Fire it on a straight, not in a bend." },
+    perk: tr("Rápido: +6% de velocidad máxima.", "Fast: +6% top speed."), power: { emoji: "🔥", name: tr("Zarpazo", "Claw Strike"), hint: tr("3,5 s a velocidad máxima", "3.5 s at top speed"), how: tr("Turbo máximo por 3,5 segundos, el más largo de todos.", "Top turbo for 3.5 seconds, the longest burst of all."), tip: tr("Lánzalo en una recta, no en una curva.", "Fire it on a straight, not in a bend.") },
     unlock: {
-      label: "Achievement: Lost City Explorer — reach 2400 m",
+      label: tr("Logro: Explorador de la Ciudad Perdida — llega a 2400 m", "Achievement: Lost City Explorer — reach 2400 m"),
       achievement: "Lost City Explorer",
       test: (p) => p.bestDistance >= 2400,
     },
@@ -99,26 +100,26 @@ export const DRIVERS: Driver[] = [
   {
     id: "titi",
     name: "Titi",
-    species: "Cotton-top tamarin",
+    species: tr("Tití cabeciblanco", "Cotton-top tamarin"),
     emoji: "🐒",
-    perk: "Party animal: combos last 2 s longer.", power: { emoji: "🍌", name: "Lluvia de Bananos", hint: "Seis cáscaras a lo ancho de la pista", how: "Drops six banana peels across the whole road behind you.", tip: "Perfect when you lead and they are close." },
-    unlock: { label: "Achievement: Nitro Master — 10 nitros in one run", achievement: "Nitro Master", test: (p) => p.bestNitroUses >= 10 },
+    perk: tr("Alma de la fiesta: los combos duran 2 s más.", "Party animal: combos last 2 s longer."), power: { emoji: "🍌", name: tr("Lluvia de Bananos", "Banana Rain"), hint: tr("Seis cáscaras a lo ancho de la pista", "Six peels across the whole road"), how: tr("Suelta seis cáscaras de banano a todo lo ancho detrás de ti.", "Drops six banana peels across the whole road behind you."), tip: tr("Perfecto cuando vas ganando y te pisan los talones.", "Perfect when you lead and they are close.") },
+    unlock: { label: tr("Logro: Maestro del Nitro — 10 nitros en una carrera", "Achievement: Nitro Master — 10 nitros in one run"), achievement: "Nitro Master", test: (p) => p.bestNitroUses >= 10 },
   },
   {
     id: "condor",
     name: "Kuntur",
-    species: "Andean condor",
+    species: tr("Cóndor de los Andes", "Andean condor"),
     emoji: "🦅",
-    perk: "Flyer: jumps go higher and air points double.", power: { emoji: "🪽", name: "Vuelo del Cóndor", hint: "Vuelas por encima de todos", how: "You take off and fly over karts and traps for 3 seconds.", tip: "Great just before a bend full of rivals." },
-    unlock: { label: "Achievement: Marathon Runner — 5000 m in one run", achievement: "Marathon Runner", test: (p) => p.bestDistance >= 5000 },
+    perk: tr("Volador: saltas más alto y los puntos en el aire valen doble.", "Flyer: jumps go higher and air points double."), power: { emoji: "🪽", name: tr("Vuelo del Cóndor", "Condor Flight"), hint: tr("Vuelas por encima de todos", "Fly over everyone"), how: tr("Despegas y vuelas sobre karts y trampas por 3 segundos.", "You take off and fly over karts and traps for 3 seconds."), tip: tr("Ideal justo antes de una curva llena de rivales.", "Great just before a bend full of rivals.") },
+    unlock: { label: tr("Logro: Maratonista — 5000 m en una carrera", "Achievement: Marathon Runner — 5000 m in one run"), achievement: "Marathon Runner", test: (p) => p.bestDistance >= 5000 },
   },
   {
     id: "nexi",
     name: "NEXI",
-    species: "Dream Nexus robot",
+    species: tr("Robot de Dream Nexus", "Dream Nexus robot"),
     emoji: "🤖",
-    perk: "Glitch shield: every race starts with a shield.", power: { emoji: "💻", name: "Hackeo Total", hint: "Apagas a todos los rivales", how: "Hacks every rival: they lose their item and shrink for a moment.", tip: "Strong from any place, even last." },
-    unlock: { label: "Finish Story Mode (La Ruta de Pixel)", test: (p) => p.storyComplete },
+    perk: tr("Escudo glitch: empiezas cada carrera con escudo.", "Glitch shield: every race starts with a shield."), power: { emoji: "💻", name: tr("Hackeo Total", "Total Hack"), hint: tr("Apagas a todos los rivales", "Shut down every rival"), how: tr("Hackea a todos los rivales: pierden su poder y se encogen un momento.", "Hacks every rival: they lose their item and shrink for a moment."), tip: tr("Sirve en cualquier puesto, hasta de último.", "Strong from any place, even last.") },
+    unlock: { label: tr("Termina el modo historia (La Ruta de Pixel)", "Finish Story Mode (Pixel's Route)"), test: (p) => p.storyComplete },
   },
 ];
 
@@ -146,7 +147,7 @@ export const CARS: Car[] = [
   {
     id: "rally7",
     name: "Rally 7",
-    desc: "Pixel's trusty rally hatch. Balanced at everything.",
+    desc: tr("El fiel carro de rally de Pixel. Equilibrado en todo.", "Pixel's trusty rally hatch. Balanced at everything."),
     price: 0,
     defaultPaint: "dn",
     stats: { top: 1, accel: 1, handling: 1, hearts: 3, nitro: 1, offroad: 0.62, smashSmall: false },
@@ -154,7 +155,7 @@ export const CARS: Car[] = [
   {
     id: "cuatro",
     name: "El Cuatro",
-    desc: "The classic little family car of every Colombian road. Super nimble.",
+    desc: tr("El clásico carrito familiar de las carreteras de Colombia. Súper ágil.", "The classic little family car of every Colombian road. Super nimble."),
     price: 250,
     defaultPaint: "cafe",
     stats: { top: 0.92, accel: 1.1, handling: 1.3, hearts: 3, nitro: 1, offroad: 0.62, smashSmall: false },
@@ -162,33 +163,33 @@ export const CARS: Car[] = [
   {
     id: "willys",
     name: "Willys Cafetero",
-    desc: "The coffee-farm jeep. Tough, and doesn't care about mud.",
+    desc: tr("El jeep de las fincas cafeteras. Fuerte, y el barro no le importa.", "The coffee-farm jeep. Tough, and doesn't care about mud."),
     price: 500,
     defaultPaint: "esmeralda",
     stats: { top: 0.94, accel: 0.95, handling: 0.95, hearts: 4, nitro: 1, offroad: 0.95, smashSmall: false },
   },
   {
     id: "taxi",
-    name: "Taxi Amarillo",
-    desc: "Bogotá's yellow legend. Quick off the line and slips through traffic.",
+    name: tr("Taxi Amarillo", "Yellow Taxi"),
+    desc: tr("La leyenda amarilla de Bogotá. Arranca rápido y se cuela en el tráfico.", "Bogotá's yellow legend. Quick off the line and slips through traffic."),
     price: 900,
     defaultPaint: "tricolor",
     stats: { top: 1.05, accel: 1.25, handling: 1.12, hearts: 3, nitro: 1, offroad: 0.62, smashSmall: false },
   },
   {
     id: "chiva",
-    unlock: { label: "Win any trophy in the Copa Tropical", test: (p) => hasTrophy(p, "tropical", "*") },
-    name: "La Chiva Rumbera",
-    desc: "The party bus! Slow, but 5 hearts and it ploughs through cones and sacks.",
+    unlock: { label: tr("Gana cualquier trofeo en la Copa Tropical", "Win any trophy in the Tropical Cup"), test: (p) => hasTrophy(p, "tropical", "*") },
+    name: tr("La Chiva Rumbera", "Party Chiva"),
+    desc: tr("¡El bus de la rumba! Lento, pero tiene 5 corazones y se lleva por delante conos y bultos.", "The party bus! Slow, but 5 hearts and it ploughs through cones and sacks."),
     price: 1500,
     defaultPaint: "caribe",
     stats: { top: 0.86, accel: 0.8, handling: 0.82, hearts: 5, nitro: 1.2, offroad: 0.75, smashSmall: true },
   },
   {
     id: "dn",
-    unlock: { label: "Gold in the Copa Dream Nexus (any class)", test: (p) => hasTrophy(p, "nexus", "*", "gold") },
-    name: "DN Prototype",
-    desc: "Dream Nexus' neon hypercar. Fastest car in Colombia, longer nitro.",
+    unlock: { label: tr("Oro en la Copa Dream Nexus (cualquier cilindraje)", "Gold in the Dream Nexus Cup (any class)"), test: (p) => hasTrophy(p, "nexus", "*", "gold") },
+    name: tr("DN Prototype", "Prototipo DN"),
+    desc: tr("El superdeportivo neón de Dream Nexus. El más rápido de Colombia, con nitro más largo.", "Dream Nexus' neon hypercar. Fastest car in Colombia, longer nitro."),
     price: 3000,
     defaultPaint: "rosaNeon",
     stats: { top: 1.15, accel: 1.18, handling: 1.12, hearts: 3, nitro: 1.35, offroad: 0.62, smashSmall: false },
@@ -204,19 +205,19 @@ export interface Paint {
   unlock: Unlock | null;
 }
 
-const visited = (b: BiomeType, label: string): Unlock => ({ label: `Visit ${label}`, test: (p) => p.regions.includes(b) });
+const visited = (b: BiomeType, label: string): Unlock => ({ label: tr(`Visita ${label}`, `Visit ${label}`), test: (p) => p.regions.includes(b) });
 
 export const PAINTS: Paint[] = [
   { id: "dn", name: "Dream Nexus", main: "#24A0CE", accent: "#FDC6B5", trim: "#0E1B24", unlock: null },
-  { id: "cafe", name: "Café con Leche", main: "#6b4226", accent: "#f2e3c9", trim: "#2a1a10", unlock: null },
-  { id: "tricolor", name: "Tricolor", main: "#FCD116", accent: "#003893", trim: "#CE1126", unlock: visited("andes_highland", "the Andes") },
-  { id: "esmeralda", name: "Esmeralda", main: "#0f8a4a", accent: "#ffd23f", trim: "#0a3d22", unlock: visited("andes_highland", "the Andes") },
-  { id: "oro", name: "Oro Muisca", main: "#d4a017", accent: "#1a1a1a", trim: "#6b4a00", unlock: visited("ciudad_perdida", "Ciudad Perdida") },
-  { id: "rosaNeon", name: "Neón Comuna", main: "#ff4f9a", accent: "#5fd8ff", trim: "#1a0b2e", unlock: visited("comuna_13", "Comuna 13") },
-  { id: "desierto", name: "Tatacoa", main: "#c1572f", accent: "#f2c48d", trim: "#4a2a1a", unlock: visited("tatacoa", "the Tatacoa Desert") },
-  { id: "caribe", name: "Caribe", main: "#1fb5c9", accent: "#ffffff", trim: "#f7b32b", unlock: visited("cartagena", "Cartagena") },
-  { id: "campeon", name: "Campeón 150cc", main: "#ffd23f", accent: "#0E1B24", trim: "#c8772e", unlock: { label: "Gold trophy in any 150cc cup", test: (p) => hasTrophy(p, "*", 150, "gold") } },
-  { id: "plata", name: "Plata Andina", main: "#d9dde3", accent: "#24A0CE", trim: "#5b6470", unlock: { label: "Any trophy in the Copa Andina", test: (p) => hasTrophy(p, "andina", "*") } },
+  { id: "cafe", name: tr("Café con Leche", "Coffee with Milk"), main: "#6b4226", accent: "#f2e3c9", trim: "#2a1a10", unlock: null },
+  { id: "tricolor", name: "Tricolor", main: "#FCD116", accent: "#003893", trim: "#CE1126", unlock: visited("andes_highland", tr("los Andes", "the Andes")) },
+  { id: "esmeralda", name: tr("Esmeralda", "Emerald"), main: "#0f8a4a", accent: "#ffd23f", trim: "#0a3d22", unlock: visited("andes_highland", tr("los Andes", "the Andes")) },
+  { id: "oro", name: tr("Oro Muisca", "Muisca Gold"), main: "#d4a017", accent: "#1a1a1a", trim: "#6b4a00", unlock: visited("ciudad_perdida", "Ciudad Perdida") },
+  { id: "rosaNeon", name: tr("Neón Comuna", "Comuna Neon"), main: "#ff4f9a", accent: "#5fd8ff", trim: "#1a0b2e", unlock: visited("comuna_13", "Comuna 13") },
+  { id: "desierto", name: "Tatacoa", main: "#c1572f", accent: "#f2c48d", trim: "#4a2a1a", unlock: visited("tatacoa", tr("el desierto de la Tatacoa", "the Tatacoa Desert")) },
+  { id: "caribe", name: tr("Caribe", "Caribbean"), main: "#1fb5c9", accent: "#ffffff", trim: "#f7b32b", unlock: visited("cartagena", "Cartagena") },
+  { id: "campeon", name: tr("Campeón 150cc", "150cc Champion"), main: "#ffd23f", accent: "#0E1B24", trim: "#c8772e", unlock: { label: tr("Trofeo de oro en cualquier copa de 150cc", "Gold trophy in any 150cc cup"), test: (p) => hasTrophy(p, "*", 150, "gold") } },
+  { id: "plata", name: tr("Plata Andina", "Andean Silver"), main: "#d9dde3", accent: "#24A0CE", trim: "#5b6470", unlock: { label: tr("Cualquier trofeo en la Copa Andina", "Any trophy in the Andean Cup"), test: (p) => hasTrophy(p, "andina", "*") } },
 ];
 
 export function isUnlocked(u: Unlock | null, p: Progress) {

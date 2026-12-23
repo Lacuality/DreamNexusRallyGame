@@ -1,3 +1,4 @@
+import { tr } from "@/lib/lang";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Zap, ChevronsDown, Eye } from "lucide-react";
 import { input, isTouchDevice, touch } from "@/lib/input";
@@ -100,7 +101,7 @@ function SteerPad({ big }: { big: number }) {
   return (
     <div
       role="group"
-      aria-label="Steer"
+      aria-label={tr("Girar", "Steer")}
       onPointerDown={(e) => {
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -183,10 +184,10 @@ export function MobileControls() {
     >
       {/* look behind you */}
       <div style={{ position: "absolute", left: "max(14px, env(safe-area-inset-left))", bottom: `calc(max(18px, env(safe-area-inset-bottom)) + ${big * 1.5}px)` }}>
-        <TouchButton k="touchLook" size={big * 0.62} label="Look behind" color="rgba(14,27,36,0.55)" border="rgba(255,255,255,0.6)">
+        <TouchButton k="touchLook" size={big * 0.62} label={tr("Mirar atrás", "Look behind")} color="rgba(14,27,36,0.55)" border="rgba(255,255,255,0.6)">
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
             <Eye size={big * 0.26} strokeWidth={3} />
-            <span style={{ fontFamily: UI.display, fontSize: big * 0.11 }}>ATRÁS</span>
+            <span style={{ fontFamily: UI.display, fontSize: big * 0.11 }}>{tr("ATRÁS", "BACK")}</span>
           </div>
         </TouchButton>
       </div>
@@ -210,13 +211,13 @@ export function MobileControls() {
       >
         {battle && (
           <div style={{ display: "flex", gap: 12 }}>
-          <TouchButton k="touchSuper" size={big * 0.78} label="Super move" color="transparent" border="transparent">
+          <TouchButton k="touchSuper" size={big * 0.78} label={tr("Súper", "Super move")} color="transparent" border="transparent">
             <SuperRing size={big * 0.78} flow={flow} />
           </TouchButton>
           <TouchButton
             k="touchItem"
             size={big * 0.78}
-            label="Use item"
+            label={tr("Usar poder", "Use item")}
             color={item ? "rgba(255,210,63,0.55)" : "rgba(14,27,36,0.5)"}
             border={item ? UI.gold : "rgba(255,255,255,0.4)"}
             glow={!!item}
@@ -227,17 +228,17 @@ export function MobileControls() {
                 {itemCount > 1 && <span style={{ fontFamily: UI.display, fontSize: big * 0.16, color: UI.white }}>×{itemCount}</span>}
               </span>
             ) : (
-              <span style={{ fontFamily: UI.display, fontSize: big * 0.15, opacity: 0.7 }}>ITEM</span>
+              <span style={{ fontFamily: UI.display, fontSize: big * 0.15, opacity: 0.7 }}>{tr("PODER", "ITEM")}</span>
             )}
           </TouchButton>
           </div>
         )}
         {/* landscape: brake beside nitro (short screen); portrait: stacked (narrow screen) */}
         <div style={{ display: "flex", flexDirection: window.innerWidth > window.innerHeight ? "row" : "column", alignItems: window.innerWidth > window.innerHeight ? "flex-end" : "center", gap: 12 }}>
-        <TouchButton k="touchBrake" size={big * 0.72} label="Brake" color="rgba(14,27,36,0.6)" border="rgba(255,255,255,0.7)">
+        <TouchButton k="touchBrake" size={big * 0.72} label={tr("Frenar", "Brake")} color="rgba(14,27,36,0.6)" border="rgba(255,255,255,0.7)">
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
             <ChevronsDown size={big * 0.3} strokeWidth={3} />
-            <span style={{ fontFamily: UI.display, fontSize: big * 0.1 }}>FRENO</span>
+            <span style={{ fontFamily: UI.display, fontSize: big * 0.1 }}>{tr("FRENO", "BRAKE")}</span>
           </div>
         </TouchButton>
         <div style={{ position: "relative" }}>

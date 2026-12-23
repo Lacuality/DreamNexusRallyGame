@@ -1,3 +1,4 @@
+import { tr } from "../lang";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "../db";
 
@@ -104,7 +105,7 @@ class Room {
         this.emitPeers();
       });
       await new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error("Could not connect to the room")), 8000);
+        const timer = setTimeout(() => reject(new Error(tr("No se pudo entrar a la sala", "Could not connect to the room"))), 8000);
         ch.subscribe(async (status) => {
           if (status === "SUBSCRIBED") {
             clearTimeout(timer);
@@ -112,7 +113,7 @@ class Room {
             resolve();
           } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
             clearTimeout(timer);
-            reject(new Error("Could not connect to the room"));
+            reject(new Error(tr("No se pudo entrar a la sala", "Could not connect to the room")));
           }
         });
       });

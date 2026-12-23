@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { lang } from "../lang";
 import { subscribeWithSelector } from "zustand/middleware";
 import {
   getAchievements,
@@ -15,6 +16,30 @@ export type { PlayerStats };
 export interface Achievement extends DbAchievement {
   unlocked?: boolean;
   progress?: number;
+}
+
+// the database has one name and description each; these are the ones in the other language
+const TEXT_ES: Record<string, [string, string]> = {
+  "Speed Demon": ["Demonio de la Velocidad", "Llega a 180 km/h"],
+  "Marathon Runner": ["Maratonista", "Recorre 5000 metros en una carrera"],
+  Collector: ["Coleccionista", "Recoge 20 tarros de arequipe en una carrera"],
+  Survivor: ["Sobreviviente", "Recorre 2000 metros sin chocar en una carrera"],
+  "Nitro Master": ["Maestro del Nitro", "Usa el nitro 10 veces en una carrera"],
+  "First Steps": ["Primeros Pasos", "Termina tu primera carrera"],
+  "Dedicated Racer": ["Piloto Dedicado", "Juega 10 carreras"],
+  "Long Hauler": ["Larga Distancia", "Recorre 10000 metros en una carrera"],
+  "Jar Collector": ["Rey del Arequipe", "Recoge 100 tarros de arequipe en total"],
+  "Veteran Driver": ["Piloto Veterano", "Juega 30 minutos en total"],
+  "Lost City Explorer": ["Explorador de la Ciudad Perdida", "Llega a la Ciudad Perdida en una carrera (2400 m)"],
+  "El Dorado": ["El Dorado", "Encuentra un tunjo de oro"],
+  "Campeón": ["Campeón", "Gana una carrera en circuito"],
+  "Explorador de Colombia": ["Explorador de Colombia", "Visita las 7 regiones de Colombia"],
+};
+const NAME_EN: Record<string, string> = { "Campeón": "Champion", "Explorador de Colombia": "Explorer of Colombia" };
+/** What to show. The name in the database stays the key for unlocks. */
+export function achievementText(a: Achievement) {
+  const es = lang === "es" ? TEXT_ES[a.name] : undefined;
+  return { name: es?.[0] ?? NAME_EN[a.name] ?? a.name, description: es?.[1] ?? a.description };
 }
 
 /** What happened in the run that just ended (for "in one run" achievements). */

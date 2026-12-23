@@ -1,3 +1,4 @@
+import { tr } from "@/lib/lang";
 import { readLocalBoard } from "@/lib/env";
 import { getTopScores, isOnline } from "@/lib/db";
 import { useEffect, useState } from "react";
@@ -48,7 +49,7 @@ export function Leaderboard() {
           fontFamily: "monospace",
         }}
       >
-        Loading leaderboard...
+        {tr("Cargando la tabla...", "Loading leaderboard...")}
       </div>
     );
   }
@@ -91,7 +92,7 @@ export function Leaderboard() {
           textAlign: "center",
         }}
       >
-        🏆 {isOnline ? "Top 10 Racers" : "Your Top 10 Runs"}
+        🏆 {isOnline ? tr("Los 10 mejores", "Top 10 Racers") : tr("Tus 10 mejores carreras", "Your Top 10 Runs")}
       </h3>
 
       {leaderboard.length === 0 ? (
@@ -103,7 +104,7 @@ export function Leaderboard() {
             fontSize: "clamp(14px, 2vw, 16px)",
           }}
         >
-          No scores yet. Be the first!
+          {tr("Todavía no hay puntajes. ¡Sé el primero!", "No scores yet. Be the first!")}
         </div>
       ) : (
         <div

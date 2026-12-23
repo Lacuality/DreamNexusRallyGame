@@ -1,3 +1,4 @@
+import { tr } from "@/lib/lang";
 import { useState } from "react";
 import { supabase } from "@/lib/db";
 import { deleteOnline, loadWithCode, saveOnlineAgain, useCloud } from "@/lib/cloud";
@@ -7,7 +8,7 @@ import { BigButton, UI } from "./gameUi";
 
 const link: React.CSSProperties = { all: "unset", cursor: "pointer", minHeight: 44, display: "inline-flex", alignItems: "center", fontWeight: 800, fontSize: 14, textDecoration: "underline" };
 const box: React.CSSProperties = { borderTop: "2px solid rgba(255,255,255,0.2)", paddingTop: 10, display: "flex", flexDirection: "column", gap: 6 };
-const ERRORS = { bad: "Ese código no es válido. Son 12 letras y números.", missing: "No encontramos ese código.", error: "No hay conexión. Intenta otra vez." };
+const ERRORS = { bad: tr("Ese código no es válido. Son 12 letras y números.", "That code isn't valid. It has 12 letters and numbers."), missing: tr("No encontramos ese código.", "We couldn't find that code."), error: tr("No hay conexión. Intenta otra vez.", "No connection. Try again.") };
 
 /** "I already have a code": bring your profile to this device. */
 export function EnterCode({ onRestored }: { onRestored: () => void }) {
@@ -21,7 +22,7 @@ export function EnterCode({ onRestored }: { onRestored: () => void }) {
     setBusy(true);
     const r = await loadWithCode(text);
     setBusy(false);
-    setMsg(r === "ok" ? "¡Listo! Tu progreso está aquí." : ERRORS[r]);
+    setMsg(r === "ok" ? tr("¡Listo! Tu progreso está aquí.", "Done! Your progress is here.") : ERRORS[r]);
     if (r !== "ok") return;
     setText("");
     onRestored();
@@ -29,11 +30,11 @@ export function EnterCode({ onRestored }: { onRestored: () => void }) {
   return (
     <div>
       {!open ? (
-        <button type="button" onClick={() => setOpen(true)} style={link}>Ya tengo un código de jugador</button>
+        <button type="button" onClick={() => setOpen(true)} style={link}>{tr("Ya tengo un código de jugador", "I already have a player code")}</button>
       ) : (
         <div style={{ display: "flex", gap: 8 }}>
           <input
-            aria-label="Código de jugador"
+            aria-label={tr("Código de jugador", "Player code")}
             value={text}
             onChange={(e) => setText(e.target.value.toUpperCase())}
             onKeyDown={(e) => {
@@ -48,7 +49,7 @@ export function EnterCode({ onRestored }: { onRestored: () => void }) {
             spellCheck={false}
             style={{ flex: 1, minWidth: 0, minHeight: 48, textAlign: "center", fontFamily: UI.body, fontWeight: 800, fontSize: 17, background: "rgba(255,255,255,0.1)", border: `3px solid ${UI.cyanBright}`, borderRadius: 14, color: UI.white }}
           />
-          <BigButton onClick={go} disabled={busy || !text.trim()} color={UI.cyanBright} style={{ fontSize: 16 }}>{busy ? "…" : "CARGAR"}</BigButton>
+          <BigButton onClick={go} disabled={busy || !text.trim()} color={UI.cyanBright} style={{ fontSize: 16 }}>{busy ? "…" : tr("CARGAR", "LOAD")}</BigButton>
         </div>
       )}
       <div role="status" style={{ fontWeight: 800, fontSize: 14, color: UI.gold }}>{msg}</div>
@@ -68,32 +69,32 @@ export function CloudCard({ onRestored }: { onRestored: () => void }) {
   return (
     <>
       <div style={box}>
-        <div style={{ fontFamily: UI.display, fontSize: 17, color: UI.cyanBright }}>Tus resultados</div>
-        <div style={{ fontWeight: 800 }}>🏆 {wins} {wins === 1 ? "victoria" : "victorias"} en circuitos</div>
-        <div style={{ fontWeight: 800 }}>👥 Con amigos: {online.races} {online.races === 1 ? "carrera" : "carreras"} · {online.wins} {online.wins === 1 ? "ganada" : "ganadas"}</div>
+        <div style={{ fontFamily: UI.display, fontSize: 17, color: UI.cyanBright }}>{tr("Tus resultados", "Your results")}</div>
+        <div style={{ fontWeight: 800 }}>🏆 {wins} {wins === 1 ? tr("victoria en circuitos", "circuit win") : tr("victorias en circuitos", "circuit wins")}</div>
+        <div style={{ fontWeight: 800 }}>👥 {tr("Con amigos", "With friends")}: {online.races} {online.races === 1 ? tr("carrera", "race") : tr("carreras", "races")} · {online.wins} {online.wins === 1 ? tr("ganada", "won") : tr("ganadas", "won")}</div>
         {rivals.map(([name, r]) => (
           <div key={name} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontWeight: 700, fontSize: 14 }}>
-            <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>Tú contra {name}</span>
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{tr("Tú contra", "You vs")} {name}</span>
             <span style={{ color: UI.gold, fontWeight: 900, whiteSpace: "nowrap" }}>{r.won} – {r.lost}</span>
           </div>
         ))}
       </div>
       {supabase && (
         <div style={box}>
-          <div style={{ fontFamily: UI.display, fontSize: 17, color: UI.cyanBright }}>Tu código de jugador</div>
+          <div style={{ fontFamily: UI.display, fontSize: 17, color: UI.cyanBright }}>{tr("Tu código de jugador", "Your player code")}</div>
           {code ? (
             <>
               <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                 <span style={{ fontFamily: "monospace", fontWeight: 800, fontSize: 20, letterSpacing: "0.04em", color: UI.gold, userSelect: "all" }}>{showPlayerCode(code)}</span>
-                <button type="button" style={link} onClick={() => navigator.clipboard?.writeText(showPlayerCode(code)).then(() => setCopied(true), () => {})}>{copied ? "¡Copiado!" : "Copiar"}</button>
+                <button type="button" style={link} onClick={() => navigator.clipboard?.writeText(showPlayerCode(code)).then(() => setCopied(true), () => {})}>{copied ? tr("¡Copiado!", "Copied!") : tr("Copiar", "Copy")}</button>
               </div>
-              <div style={{ fontWeight: 700, fontSize: 14, opacity: 0.85 }}>Write it down. With this code you get everything back on another phone. Don't share it: whoever has it can use your profile.</div>
-              <div style={{ fontWeight: 800, fontSize: 14 }}>{state === "busy" ? "Guardando…" : dirty ? "⚠️ Sin conexión. Se guarda cuando vuelva." : "✅ Guardado en línea"}</div>
+              <div style={{ fontWeight: 700, fontSize: 14, opacity: 0.85 }}>{tr("Anótalo. Con este código recuperas todo en otro celular. No lo compartas: quien lo tenga puede usar tu perfil.", "Write it down. With this code you get everything back on another phone. Don't share it: whoever has it can use your profile.")}</div>
+              <div style={{ fontWeight: 800, fontSize: 14 }}>{state === "busy" ? tr("Guardando…", "Saving…") : dirty ? tr("⚠️ Sin conexión. Se guarda cuando vuelva.", "⚠️ Offline. It saves when you're back online.") : tr("✅ Guardado en línea", "✅ Saved online")}</div>
             </>
           ) : (
             <div style={{ fontWeight: 700, fontSize: 14 }}>
-              {off ? "Your progress is only on this device. " : "You get your code as soon as you have a name and a connection. "}
-              {off && <button type="button" style={link} onClick={saveOnlineAgain}>Guardar en línea</button>}
+              {off ? tr("Tu progreso solo está en este dispositivo. ", "Your progress is only on this device. ") : tr("Recibes tu código cuando tengas nombre y conexión. ", "You get your code as soon as you have a name and a connection. ")}
+              {off && <button type="button" style={link} onClick={saveOnlineAgain}>{tr("Guardar en línea", "Save online")}</button>}
             </div>
           )}
           <EnterCode onRestored={onRestored} />
@@ -107,7 +108,7 @@ export function CloudCard({ onRestored }: { onRestored: () => void }) {
                 setSure(false);
               }}
             >
-              {failed ? "No se pudo borrar. Intenta otra vez" : sure ? "¿Seguro? Toca otra vez para borrarlo" : "Borrar mi perfil en línea"}
+              {failed ? tr("No se pudo borrar. Intenta otra vez", "Couldn't delete it. Try again") : sure ? tr("¿Seguro? Toca otra vez para borrarlo", "Sure? Tap again to delete it") : tr("Borrar mi perfil en línea", "Delete my online profile")}
             </button>
           )}
         </div>

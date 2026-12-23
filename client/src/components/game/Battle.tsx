@@ -1,3 +1,4 @@
+import { tr } from "@/lib/lang";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -43,17 +44,17 @@ import { session } from "@/lib/game/session";
 export type ItemId = "aguacate" | "platano" | "tinto" | "volador" | "sombrero" | "aguacero" | "apagon" | "panela" | "chiva" | "arepa" | "mecha";
 
 export const ITEMS: Record<ItemId, { emoji: string; name: string; hint: string }> = {
-  apagon: { emoji: "⚡", name: "Apagón", hint: "Un rayo encoge a todos los rivales" },
-  panela: { emoji: "🌟", name: "Panela Power", hint: "Invencible y a fondo por 6 s" },
-  chiva: { emoji: "🚌", name: "Chiva Express", hint: "Te vuelves chiva y remontas solo" },
-  aguacate: { emoji: "🥑", name: "Aguacate", hint: "Dispáralo (mira atrás para tirarlo atrás)" },
-  platano: { emoji: "🍌", name: "Cáscara de plátano", hint: "Déjala atrás tuyo" },
-  mecha: { emoji: "🧨", name: "Mecha de tejo", hint: "Lánzala adelante: explota si alguien se acerca" },
-  tinto: { emoji: "☕", name: "Tinto Turbo", hint: "¡Turbo de café!" },
-  volador: { emoji: "🎆", name: "Volador", hint: "Cohete que persigue al primero" },
-  sombrero: { emoji: "👒", name: "Sombrero Vueltiao", hint: "Bloquea el próximo golpe" },
-  arepa: { emoji: "🫓", name: "Arepa con queso", hint: "Queso en la cara a los de adelante" },
-  aguacero: { emoji: "🌧️", name: "Aguacero", hint: "Lluvia que frena a los de adelante" },
+  apagon: { emoji: "⚡", name: tr("Apagón", "Blackout"), hint: tr("Un rayo encoge a todos los rivales", "Lightning shrinks every rival") },
+  panela: { emoji: "🌟", name: "Panela Power", hint: tr("Invencible y a fondo por 6 s", "Invincible and flat out for 6 s") },
+  chiva: { emoji: "🚌", name: "Chiva Express", hint: tr("Te vuelves chiva y remontas solo", "Turn into a party bus and fly up the field") },
+  aguacate: { emoji: "🥑", name: tr("Aguacate", "Avocado"), hint: tr("Dispáralo (mira atrás para tirarlo atrás)", "Fire it (look back to throw it behind)") },
+  platano: { emoji: "🍌", name: tr("Cáscara de plátano", "Banana Peel"), hint: tr("Déjala atrás tuyo", "Drop it behind you") },
+  mecha: { emoji: "🧨", name: tr("Mecha de tejo", "Tejo Firecracker"), hint: tr("Lánzala adelante: explota si alguien se acerca", "Throw it ahead: it blows up when someone gets close") },
+  tinto: { emoji: "☕", name: "Tinto Turbo", hint: tr("¡Turbo de café!", "Coffee boost!") },
+  volador: { emoji: "🎆", name: tr("Volador", "Firework Rocket"), hint: tr("Cohete que persigue al primero", "Chases whoever is in first") },
+  sombrero: { emoji: "👒", name: tr("Sombrero Vueltiao", "Vueltiao Hat"), hint: tr("Bloquea el próximo golpe", "Blocks the next hit") },
+  arepa: { emoji: "🫓", name: tr("Arepa con queso", "Cheese Arepa"), hint: tr("Queso en la cara a los de adelante", "Cheese in the face of everyone ahead") },
+  aguacero: { emoji: "🌧️", name: tr("Aguacero", "Downpour"), hint: tr("Lluvia que frena a los de adelante", "Rain that slows everyone ahead") },
 };
 
 const COLORS = { gold: "#ffd23f", orange: "#ff9f43", red: "#ff5a5f", green: "#7bd389", cyan: "#5fd8ff" };
@@ -427,7 +428,7 @@ export function Battle() {
         run.hitsLanded++;
         run.score += 100;
         audioManager.playHitLanded();
-        useRally.getState().popup(`¡Le diste a ${r?.name ?? "tu amigo"}!`, COLORS.gold, true);
+        useRally.getState().popup(tr(`¡Le diste a ${r?.name ?? "tu amigo"}!`, `You hit ${r?.name ?? "your friend"}!`), COLORS.gold, true);
         return;
       }
       if (msg.t !== "item" || msg.id === myId) return;
@@ -440,7 +441,7 @@ export function Battle() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [online]);
 
-  const carsNow = (): Car[] => [{ id: "me", z: run.z, lat: run.lat, name: "You" }, ...race.racers.map((r) => ({ id: r.id, z: r.z, lat: r.lat, name: r.name }))];
+  const carsNow = (): Car[] => [{ id: "me", z: run.z, lat: run.lat, name: tr("Tú", "You") }, ...race.racers.map((r) => ({ id: r.id, z: r.z, lat: r.lat, name: r.name }))];
   const racerById = (id: string) => race.racers.find((r) => r.id === id);
   const posOf = (id: string) => (id === "me" ? { z: run.z, lat: run.lat } : racerById(id));
 
@@ -480,7 +481,7 @@ export function Battle() {
         run.shield = false;
         audioManager.playShieldBreak();
         boom(run.z, run.lat, 1.6, 3, ["#5fd8ff", "#ffffff", "#f1e3b4"], false);
-        gs.popup("👒 ¡EL SOMBRERO TE SALVÓ!", COLORS.cyan, true);
+        gs.popup(tr("👒 ¡EL SOMBRERO TE SALVÓ!", "👒 THE HAT SAVED YOU!"), COLORS.cyan, true);
         return false;
       }
       boom(run.z, run.lat, 1.2, 4, PAL.fire, false);
@@ -511,7 +512,7 @@ export function Battle() {
     if (r.shield) {
       r.shield = false;
       boom(r.z, r.lat, 1.6, 3, ["#5fd8ff", "#ffffff", "#f1e3b4"], false);
-      if (by === "me") gs.popup(`👒 ¡${r.name} lo bloqueó!`, COLORS.cyan);
+      if (by === "me") gs.popup(tr(`👒 ¡${r.name} lo bloqueó!`, `👒 ${r.name} blocked it!`), COLORS.cyan);
       return false;
     }
     if (r.spin > 0 || (r.immune ?? 0) > 0 || (r.star ?? 0) > 0) return false;
@@ -529,7 +530,7 @@ export function Battle() {
       run.hitsLanded++;
       run.score += 100;
       audioManager.playHitLanded();
-      gs.popup(`💥 ¡Le diste a ${r.name}!`, COLORS.gold, true);
+      gs.popup(tr(`💥 ¡Le diste a ${r.name}!`, `💥 You hit ${r.name}!`), COLORS.gold, true);
     }
     return true;
   };
@@ -543,7 +544,7 @@ export function Battle() {
 
   const use = (ownerId: string, item: ItemId, from?: { z: number; lat: number; speed: number }, forcedTarget?: string) => {
     const cars = carsNow();
-    const me = from ? { id: ownerId, ...from, name: racerById(ownerId)?.name ?? "Friend" } : cars.find((c) => c.id === ownerId);
+    const me = from ? { id: ownerId, ...from, name: racerById(ownerId)?.name ?? tr("Amigo", "Friend") } : cars.find((c) => c.id === ownerId);
     if (!me) return;
     const gs = useRally.getState();
     const mine = ownerId === "me";
@@ -580,7 +581,7 @@ export function Battle() {
         const ahead = back ? -7 : 26 + baseSpeed * 0.35;
         traps.current.push({ kind: "mecha", owner: ownerId, z: me.z, lat: me.lat, life: 9, arm: back ? 0.8 : 0.9, fly: back ? 0.4 : 0.8, flyDur: back ? 0.4 : 0.8, z0: me.z + (back ? -2 : 2), z1: me.z + ahead, obj });
         if (near) audioManager.playThrow();
-        if (mine) gs.popup("🧨 ¡MECHA!", COLORS.orange, true);
+        if (mine) gs.popup(tr("🧨 ¡MECHA!", "🧨 FIRECRACKER!"), COLORS.orange, true);
         break;
       }
       case "apagon": {
@@ -601,7 +602,7 @@ export function Battle() {
             if (run.shield) {
               run.shield = false;
               audioManager.playShieldBreak();
-              gs.popup("👒 El sombrero te salvó del apagón", COLORS.cyan, true);
+              gs.popup(tr("👒 El sombrero te salvó del apagón", "👒 The hat saved you from the blackout"), COLORS.cyan, true);
               continue;
             }
             strike(run.z, run.lat);
@@ -610,7 +611,7 @@ export function Battle() {
             run.blackout = 3.5;
             run.shake = 0.9;
             if (loseCoins()) burstAt(run.z, run.lat, 1.2, FX.jar, 10, 6, 6);
-            gs.popup("⚡ ¡APAGÓN! Te encogiste", COLORS.red, true);
+            gs.popup(tr("⚡ ¡APAGÓN! Te encogiste", "⚡ BLACKOUT! You shrank"), COLORS.red, true);
           } else {
             const r = racerById(c.id);
             if (!r || r.remote || r.shield || (r.star ?? 0) > 0) {
@@ -624,7 +625,7 @@ export function Battle() {
           }
         }
         run.camFlash = 0.8;
-        if (mine) gs.popup(`⚡ ¡APAGÓN! ${n} rivales encogidos`, COLORS.gold, true);
+        if (mine) gs.popup(tr(`⚡ ¡APAGÓN! ${n} rivales encogidos`, `⚡ BLACKOUT! ${n} rivals shrunk`), COLORS.gold, true);
         audioManager.playBoom();
         break;
       }
@@ -634,7 +635,7 @@ export function Battle() {
           run.star = 6;
           audioManager.playShield();
           audioManager.playNitro();
-          gs.popup("🌟 ¡PANELA POWER! Invencible", COLORS.gold, true);
+          gs.popup(tr("🌟 ¡PANELA POWER! Invencible", "🌟 PANELA POWER! Invincible"), COLORS.gold, true);
         } else if (owner) {
           owner.star = 6;
           owner.nitro = 6;
@@ -646,7 +647,7 @@ export function Battle() {
           run.bullet = 4;
           audioManager.playNitro();
           audioManager.playBoom();
-          gs.popup("🚌 ¡CHIVA EXPRESS! Agárrese", COLORS.gold, true);
+          gs.popup(tr("🚌 ¡CHIVA EXPRESS! Agárrese", "🚌 CHIVA EXPRESS! Hold on"), COLORS.gold, true);
         } else if (owner) {
           owner.star = 4;
           owner.nitro = 4;
@@ -657,7 +658,7 @@ export function Battle() {
         if (mine) {
           run.nitroTime = Math.max(run.nitroTime, 2.2);
           audioManager.playNitro();
-          gs.popup("☕ ¡TINTO TURBO!", COLORS.orange, true);
+          gs.popup(tr("☕ ¡TINTO TURBO!", "☕ TINTO TURBO!"), COLORS.orange, true);
         } else if (owner) owner.nitro = 2.2;
         break;
       case "sombrero":
@@ -665,7 +666,7 @@ export function Battle() {
         if (mine) {
           run.shield = true;
           audioManager.playShield();
-          gs.popup("👒 ¡SOMBRERO VUELTIAO!", COLORS.cyan, true);
+          gs.popup(tr("👒 ¡SOMBRERO VUELTIAO!", "👒 VUELTIAO HAT!"), COLORS.cyan, true);
         } else if (owner) owner.shield = true;
         break;
       case "volador": {
@@ -681,8 +682,8 @@ export function Battle() {
           audioManager.playThrow();
           audioManager.playNitro();
         }
-        if (mine) gs.popup(`🎆 VOLADOR → ${target.name}!`, COLORS.orange, true);
-        else if (target.id === "me") gs.popup("🚨 ¡VIENE UN VOLADOR!", COLORS.red, true);
+        if (mine) gs.popup(`🎆 ${tr("VOLADOR", "ROCKET")} → ${target.name}!`, COLORS.orange, true);
+        else if (target.id === "me") gs.popup(tr("🚨 ¡VIENE UN VOLADOR!", "🚨 ROCKET INCOMING!"), COLORS.red, true);
         break;
       }
       case "arepa": {
@@ -703,7 +704,7 @@ export function Battle() {
                 if (run.shield || untouchable()) return;
                 run.splat = 4;
                 audioManager.playSplash();
-                gs.popup("🫓 ¡AREPAZO! Queso en la cara", COLORS.red, true);
+                gs.popup(tr("🫓 ¡AREPAZO! Queso en la cara", "🫓 AREPA HIT! Cheese in your face"), COLORS.red, true);
               } else {
                 const r = racerById(to);
                 if (r && !r.remote && !r.shield && (r.star ?? 0) <= 0) r.splat = 3.2;
@@ -712,7 +713,7 @@ export function Battle() {
           });
         }
         if (near) audioManager.playThrow();
-        if (mine) gs.popup(n ? `🫓 ¡AREPAZO a ${n} rivales!` : "🫓 Nadie adelante… te la comiste", COLORS.gold, true);
+        if (mine) gs.popup(n ? tr(`🫓 ¡AREPAZO a ${n} rivales!`, `🫓 AREPA HIT on ${n} rivals!`) : tr("🫓 Nadie adelante… te la comiste", "🫓 Nobody ahead… so you ate it"), COLORS.gold, true);
         break;
       }
       case "aguacero": {
@@ -723,7 +724,7 @@ export function Battle() {
           if (c.id === "me") {
             if (run.shield) continue;
             run.slowTime = 3;
-            gs.popup("🌧️ ¡AGUACERO!", COLORS.cyan, true);
+            gs.popup(tr("🌧️ ¡AGUACERO!", "🌧️ DOWNPOUR!"), COLORS.cyan, true);
           } else {
             const r = racerById(c.id);
             if (r && !r.shield) r.slow = 3;
@@ -732,7 +733,7 @@ export function Battle() {
           group.current?.add(obj);
           clouds.current.push({ target: c.id, time: 3, obj });
         }
-        if (mine) gs.popup(n ? `🌧️ ¡AGUACERO sobre ${n} rivales!` : "🌧️ Nadie adelante para mojar", COLORS.cyan, true);
+        if (mine) gs.popup(n ? tr(`🌧️ ¡AGUACERO sobre ${n} rivales!`, `🌧️ DOWNPOUR on ${n} rivals!`) : tr("🌧️ Nadie adelante para mojar", "🌧️ Nobody ahead to soak"), COLORS.cyan, true);
         if (near) audioManager.playSplash();
         break;
       }
@@ -755,8 +756,8 @@ export function Battle() {
       run.cheer = 1.4;
       run.shake = Math.max(run.shake, 0.6);
       run.camFlash = 0.35;
-      gs.showBanner(`${d.power.emoji} ${d.power.name.toUpperCase()}`, d.power.hint, "SÚPER");
-    } else gs.popup(`${d.emoji} ${owner!.name}: ¡${d.power.name.toUpperCase()}!`, "#ff7ad9", true);
+      gs.showBanner(`${d.power.emoji} ${d.power.name.toUpperCase()}`, d.power.hint, tr("SÚPER", "SUPER"));
+    } else gs.popup(tr(`${d.emoji} ${owner!.name}: ¡${d.power.name.toUpperCase()}!`, `${d.emoji} ${owner!.name}: ${d.power.name.toUpperCase()}!`), "#ff7ad9", true);
     if (mine || near) {
       audioManager.playNitro();
       audioManager.playMilestone();
@@ -769,7 +770,7 @@ export function Battle() {
       if (!run.shield) return true;
       run.shield = false;
       audioManager.playShieldBreak();
-      gs.popup("👒 El sombrero te salvó", COLORS.cyan, true);
+      gs.popup(tr("👒 El sombrero te salvó", "👒 The hat saved you"), COLORS.cyan, true);
       return false;
     };
     switch (d.id) {
@@ -813,20 +814,20 @@ export function Battle() {
       case "rana":
         boom(z, lat, 1, 20, ["#ffd23f", "#b6e33a", "#ffffff"]);
         for (const r of others) if (Math.abs(r.z - z) < 24) hit(r.id, ownerId, "");
-        if (!mine && Math.abs(run.z - z) < 24) hit("me", ownerId, "☠️ ¡NUBE DORADA!");
+        if (!mine && Math.abs(run.z - z) < 24) hit("me", ownerId, tr("☠️ ¡NUBE DORADA!", "☠️ GOLDEN CLOUD!"));
         break;
       case "chiguiro":
         for (const r of others) if (r.z > z && !r.shield) r.slow = 3;
         if (run.z > z && reachesMe()) {
           run.slowTime = 3;
-          gs.popup("😴 ¡QUÉ SUEÑO!", COLORS.red, true);
+          gs.popup(tr("😴 ¡QUÉ SUEÑO!", "😴 SO SLEEPY!"), COLORS.red, true);
         }
         break;
       case "tucan":
         for (const r of others) r.item = null;
         if (run.item && reachesMe()) {
           run.item = null;
-          gs.popup("🪶 ¡TE ROBARON EL PODER!", COLORS.red, true);
+          gs.popup(tr("🪶 ¡TE ROBARON EL PODER!", "🪶 YOUR ITEM WAS STOLEN!"), COLORS.red, true);
         }
         if (mine) {
           run.item = "aguacate";
@@ -844,7 +845,7 @@ export function Battle() {
         if (reachesMe()) {
           run.item = null;
           run.slowTime = run.blackout = 2;
-          gs.popup("💻 ¡TE HACKEARON!", COLORS.red, true);
+          gs.popup(tr("💻 ¡TE HACKEARON!", "💻 YOU GOT HACKED!"), COLORS.red, true);
         }
         break;
     }
@@ -1108,7 +1109,7 @@ export function Battle() {
           if (gap < 3 && Math.abs(tg.lat - p.lat) < 2.8) {
             boom(tg.z, tg.lat, 1.5, 9, PAL.firework);
             burstAt(tg.z, tg.lat, 4, PAL.firework, 30, 14, 10);
-            blast(tg.z, tg.lat, 6, p.owner, "🎆 ¡VOLADOR! ¡BOOM!");
+            blast(tg.z, tg.lat, 6, p.owner, tr("🎆 ¡VOLADOR! ¡BOOM!", "🎆 ROCKET! BOOM!"));
             p.life = 0;
           }
         }
@@ -1138,7 +1139,7 @@ export function Battle() {
         for (const c of carsNow()) {
           if (c.id === p.owner && p.life > 3.9) continue; // can't hit yourself as it leaves your hand
           if (Math.abs(c.z - p.z) < 2.6 && Math.abs(c.lat - p.lat) < 1.7) {
-            hit(c.id, c.id === p.owner ? "" : p.owner, "🥑 ¡AGUACATAZO!");
+            hit(c.id, c.id === p.owner ? "" : p.owner, tr("🥑 ¡AGUACATAZO!", "🥑 AVOCADO HIT!"));
             burstAt(p.z, p.lat, 1, PAL.aguacate, 18, 7, 6);
             p.life = 0;
             break;
@@ -1169,55 +1170,55 @@ export function Battle() {
     }
 
     // --- things lying on the road: banana peels and tejo charges ---
-    traps.current = traps.current.filter((tr) => {
-      tr.life -= dt;
+    traps.current = traps.current.filter((trap) => {
+      trap.life -= dt;
       let y = 0;
-      if (tr.fly > 0) {
-        tr.fly -= dt;
-        const k = 1 - Math.max(0, tr.fly) / tr.flyDur;
-        tr.z = tr.z0 + (tr.z1 - tr.z0) * k;
-        y = Math.sin(k * Math.PI) * (tr.kind === "mecha" ? 3.2 : 1.1) + (1 - k) * 1;
-        tr.obj.rotation.x = k * Math.PI * 4;
-        if (tr.fly <= 0) {
-          tr.obj.rotation.set(0, Math.random() * 6, 0);
-          burstAt(tr.z, tr.lat, 0.2, PAL.smoke, 6, 3, 2);
-          if (Math.abs(tr.z - run.z) < 50) audioManager.playLand();
+      if (trap.fly > 0) {
+        trap.fly -= dt;
+        const k = 1 - Math.max(0, trap.fly) / trap.flyDur;
+        trap.z = trap.z0 + (trap.z1 - trap.z0) * k;
+        y = Math.sin(k * Math.PI) * (trap.kind === "mecha" ? 3.2 : 1.1) + (1 - k) * 1;
+        trap.obj.rotation.x = k * Math.PI * 4;
+        if (trap.fly <= 0) {
+          trap.obj.rotation.set(0, Math.random() * 6, 0);
+          burstAt(trap.z, trap.lat, 0.2, PAL.smoke, 6, 3, 2);
+          if (Math.abs(trap.z - run.z) < 50) audioManager.playLand();
         }
       } else {
-        tr.arm -= dt;
-        if (tr.kind === "platano") {
-          tr.obj.rotation.y += dt * 1.5;
-          tr.obj.scale.setScalar(1 + Math.sin(t * 5 + tr.z) * 0.06);
+        trap.arm -= dt;
+        if (trap.kind === "platano") {
+          trap.obj.rotation.y += dt * 1.5;
+          trap.obj.scale.setScalar(1 + Math.sin(t * 5 + trap.z) * 0.06);
           for (const c of carsNow()) {
-            if (Math.abs(c.z - tr.z) < 2.1 && Math.abs(c.lat - tr.lat) < 1.5) {
+            if (Math.abs(c.z - trap.z) < 2.1 && Math.abs(c.lat - trap.lat) < 1.5) {
               if (c.id === "me" && run.airborne) continue;
-              if (c.id === tr.owner && tr.arm > -0.6) continue;
-              burstAt(tr.z, tr.lat, 0.6, PAL.banana, 12, 6, 5);
-              hit(c.id, c.id === tr.owner ? "" : tr.owner, "🍌 ¡RESBALÓN!");
-              tr.life = 0;
+              if (c.id === trap.owner && trap.arm > -0.6) continue;
+              burstAt(trap.z, trap.lat, 0.6, PAL.banana, 12, 6, 5);
+              hit(c.id, c.id === trap.owner ? "" : trap.owner, tr("🍌 ¡RESBALÓN!", "🍌 YOU SLIPPED!"));
+              trap.life = 0;
               break;
             }
           }
         } else {
           // blinks faster and faster, then goes off
-          const urgent = tr.life < 2 ? 14 : 5;
+          const urgent = trap.life < 2 ? 14 : 5;
           const on = Math.floor(t * urgent) % 2 === 0;
-          const light = tr.obj.getObjectByName("light");
+          const light = trap.obj.getObjectByName("light");
           if (light) light.scale.setScalar(on ? 1.5 : 0.8);
-          const zone = tr.obj.getObjectByName("zone");
+          const zone = trap.obj.getObjectByName("zone");
           if (zone) zone.scale.setScalar(1 + Math.sin(t * 8) * 0.06);
-          let go = tr.life <= 0.05;
-          if (tr.arm <= 0) for (const c of carsNow()) if (Math.abs(c.z - tr.z) < 3 && Math.abs(c.lat - tr.lat) < 2.6 && !(c.id === "me" && run.airborne)) go = true;
+          let go = trap.life <= 0.05;
+          if (trap.arm <= 0) for (const c of carsNow()) if (Math.abs(c.z - trap.z) < 3 && Math.abs(c.lat - trap.lat) < 2.6 && !(c.id === "me" && run.airborne)) go = true;
           if (go) {
-            boom(tr.z, tr.lat, 1, 8, PAL.fire);
-            blast(tr.z, tr.lat, 6.5, tr.owner, "🧨 ¡MECHA! ¡PUM!");
-            tr.life = 0;
+            boom(trap.z, trap.lat, 1, 8, PAL.fire);
+            blast(trap.z, trap.lat, 6.5, trap.owner, tr("🧨 ¡MECHA! ¡PUM!", "🧨 FIRECRACKER! BANG!"));
+            trap.life = 0;
           }
         }
       }
-      toWorld(tr.z, tr.lat, y, tr.obj.position);
-      if (tr.life <= 0 || tr.z < run.z - 400) {
-        tr.obj.parent?.remove(tr.obj);
+      toWorld(trap.z, trap.lat, y, trap.obj.position);
+      if (trap.life <= 0 || trap.z < run.z - 400) {
+        trap.obj.parent?.remove(trap.obj);
         return false;
       }
       return true;

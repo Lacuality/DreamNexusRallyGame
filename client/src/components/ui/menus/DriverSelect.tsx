@@ -1,3 +1,4 @@
+import { tr } from "@/lib/lang";
 import { useEffect, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Lock, Play } from "lucide-react";
@@ -10,7 +11,7 @@ import { BigButton, UI, panelStyle } from "../gameUi";
 import { isTouchDevice } from "@/lib/input";
 
 /** Before a race: meet the drivers, see their super move, pick one. */
-export function DriverSelect({ onClose, onGo, go = "¡A CORRER!", powers = true }: { onClose: () => void; onGo: () => void; go?: string; powers?: boolean }) {
+export function DriverSelect({ onClose, onGo, go = tr("¡A CORRER!", "LET'S RACE!"), powers = true }: { onClose: () => void; onGo: () => void; go?: string; powers?: boolean }) {
   const profile = useProfile();
   const prog = profile.progressNow();
   const [seen, setSeen] = useState<DriverId>(profile.driver);
@@ -45,7 +46,7 @@ export function DriverSelect({ onClose, onGo, go = "¡A CORRER!", powers = true 
   });
 
   return (
-    <MenuShell title="Elige tu piloto" onClose={onClose}>
+    <MenuShell title={tr("Elige tu piloto", "Choose your driver")} onClose={onClose}>
       <div style={{ ...panelStyle, padding: 0, overflow: "hidden", display: "flex", flexWrap: "wrap", marginBottom: 12 }}>
         <div style={{ flex: "1 1 280px", height: "clamp(150px, 27vh, 320px)", background: "radial-gradient(circle at 50% 70%, #ffd98a 0%, #ff8f5a 45%, #7a2f7a 100%)" }}>
           <Canvas dpr={touch ? [1, 1.5] : [1, 2]} camera={{ position: [0.9, 1.35, 3.9], fov: 36 }} onCreated={({ camera }) => camera.lookAt(0, 0.8, 0)}>
@@ -61,19 +62,19 @@ export function DriverSelect({ onClose, onGo, go = "¡A CORRER!", powers = true 
         <div style={{ flex: "1 1 280px", padding: "12px 16px 14px", minWidth: 0 }} aria-live="polite">
           <div style={{ fontFamily: UI.display, fontSize: 28, lineHeight: 1.05, color: UI.gold }}>{d.emoji} {d.name}</div>
           <div style={{ fontWeight: 800, fontSize: 13, opacity: 0.8 }}>{d.species}</div>
-          <div style={{ fontWeight: 800, fontSize: 14, margin: "8px 0", color: UI.cyanBright }}>Always on: <span style={{ color: UI.white, fontWeight: 700 }}>{d.perk}</span></div>
+          <div style={{ fontWeight: 800, fontSize: 14, margin: "8px 0", color: UI.cyanBright }}>{tr("Siempre activo", "Always on")}: <span style={{ color: UI.white, fontWeight: 700 }}>{d.perk}</span></div>
           <div style={{ background: "rgba(255,122,217,0.16)", border: "2px solid #ff7ad9", borderRadius: 14, padding: "8px 12px", opacity: powers ? 1 : 0.55 }}>
             <div style={{ fontFamily: UI.display, fontSize: 17, color: "#ff9fe0" }}>{d.power.emoji} {d.power.name}</div>
             <div style={{ fontWeight: 800, fontSize: 14, lineHeight: 1.35 }}>{d.power.how}</div>
             <div style={{ fontWeight: 700, fontSize: 13, opacity: 0.85, marginTop: 2 }}>
-              {powers ? `💡 ${d.power.tip}` : "No powers against the clock: only the “always on” part counts here."}
+              {powers ? `💡 ${d.power.tip}` : tr("Sin poderes contra el reloj: aquí solo cuenta lo que está “siempre activo”.", "No powers against the clock: only the “always on” part counts here.")}
             </div>
           </div>
           {!ok && d.unlock && <div style={{ fontWeight: 800, fontSize: 13, color: UI.warm, marginTop: 8 }}>🔒 {d.unlock.label}</div>}
         </div>
       </div>
 
-      <div role="group" aria-label="Pilotos" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(56px, 1fr))", gap: 8, marginBottom: 12 }}>
+      <div role="group" aria-label={tr("Pilotos", "Drivers")} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(56px, 1fr))", gap: 8, marginBottom: 12 }}>
         {DRIVERS.map((x) => {
           const open = isUnlocked(x.unlock, prog);
           const on = x.id === seen;
@@ -83,7 +84,7 @@ export function DriverSelect({ onClose, onGo, go = "¡A CORRER!", powers = true 
               type="button"
               className="dnr-press"
               aria-pressed={on}
-              aria-label={`${x.name}, ${x.species}${open ? "" : ", locked"}`}
+              aria-label={`${x.name}, ${x.species}${open ? "" : tr(", bloqueado", ", locked")}`}
               onClick={() => look(x.id)}
               style={{ position: "relative", minHeight: 72, padding: "6px 2px", borderRadius: 16, cursor: "pointer", color: UI.white, border: `3px solid ${on ? UI.gold : "rgba(255,255,255,0.35)"}`, background: on ? "rgba(252,209,22,0.28)" : "rgba(14,18,44,0.7)" }}
             >
@@ -97,13 +98,13 @@ export function DriverSelect({ onClose, onGo, go = "¡A CORRER!", powers = true 
 
       {powers && (
         <p style={{ fontWeight: 700, fontSize: 13, textAlign: "center", opacity: 0.85, margin: "0 0 10px" }}>
-          Turbos, tricks and overtakes fill the pink ring. When it is full, {touch ? "tap it" : "press F"} to use the power.
+          {touch ? tr("Turbos, piruetas y adelantos llenan el anillo rosa. Cuando esté lleno, tócalo para usar el poder.", "Turbos, tricks and overtakes fill the pink ring. When it is full, tap it to use the power.") : tr("Turbos, piruetas y adelantos llenan el anillo rosa. Cuando esté lleno, pulsa F para usar el poder.", "Turbos, tricks and overtakes fill the pink ring. When it is full, press F to use the power.")}
         </p>
       )}
       <div style={{ position: "sticky", bottom: 0 }}>
         <BigButton onClick={start} disabled={!ok} color={UI.gold} style={{ width: "100%" }}>
           <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
-            {ok ? <Play size={22} fill="currentColor" /> : <Lock size={20} />} {ok ? go : "BLOQUEADO"}
+            {ok ? <Play size={22} fill="currentColor" /> : <Lock size={20} />} {ok ? go : tr("BLOQUEADO", "LOCKED")}
           </span>
         </BigButton>
       </div>

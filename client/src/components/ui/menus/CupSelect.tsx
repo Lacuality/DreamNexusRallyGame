@@ -1,6 +1,7 @@
+import { tr } from "@/lib/lang";
 import { useState } from "react";
 import { Play } from "lucide-react";
-import { CUPS, CLASSES, CLASS_INFO, TROPHY_EMOJI, type EngineClass } from "@/lib/game/cup";
+import { CUPS, CLASSES, CLASS_INFO, TROPHY_EMOJI, TROPHY_NAME, type EngineClass } from "@/lib/game/cup";
 import { circuitById } from "@/lib/game/circuits";
 import { useProfile } from "@/lib/stores/useProfile";
 import { hasTrophy } from "@/lib/game/garage";
@@ -16,7 +17,7 @@ export function CupSelect({ onClose, onStart }: { onClose: () => void; onStart: 
   return (
     <MenuShell title="🏆 Grand Prix" onClose={onClose}>
       <p style={{ fontWeight: 800, marginTop: 0, opacity: 0.85 }}>
-        A cup is a series of races against 7 rivals with items on. Points per race: 9 · 6 · 3 · 1. Most points at the end takes the trophy.
+        {tr("Una copa son varias carreras contra 7 rivales y con poderes. Puntos por carrera: 9 · 6 · 3 · 1. Quien tenga más al final se lleva el trofeo.", "A cup is a series of races against 7 rivals with items on. Points per race: 9 · 6 · 3 · 1. Most points at the end takes the trophy.")}
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginBottom: 12 }}>
         {CLASSES.map((c) => {
@@ -24,7 +25,7 @@ export function CupSelect({ onClose, onStart }: { onClose: () => void; onStart: 
           return (
             <Card key={c} active={cc === c} locked={locked} onClick={() => !locked && setCc(c)} style={{ padding: 10, textAlign: "center" }}>
               <div style={{ fontFamily: UI.display, fontSize: 20 }}>{locked ? "🔒 " : ""}{CLASS_INFO[c].label}</div>
-              <div style={{ fontSize: 12, fontWeight: 700, opacity: 0.85 }}>{locked ? "Win a gold trophy at 100cc to unlock" : CLASS_INFO[c].blurb}</div>
+              <div style={{ fontSize: 12, fontWeight: 700, opacity: 0.85 }}>{locked ? tr("Gana un trofeo de oro en 100cc para desbloquear", "Win a gold trophy at 100cc to unlock") : CLASS_INFO[c].blurb}</div>
             </Card>
           );
         })}
@@ -38,7 +39,7 @@ export function CupSelect({ onClose, onStart }: { onClose: () => void; onStart: 
                 <div style={{ fontSize: 44, lineHeight: 1 }}>{t ? TROPHY_EMOJI[t] : cup.emoji}</div>
                 <div style={{ flex: "1 1 220px", minWidth: 0 }}>
                   <div style={{ fontFamily: UI.display, fontSize: 19 }}>
-                    {cup.name} {t && <span style={{ fontSize: 13, color: UI.gold }}>· {t.toUpperCase()} {cc}cc</span>}
+                    {cup.name} {t && <span style={{ fontSize: 13, color: UI.gold }}>· {TROPHY_NAME[t]} {cc}cc</span>}
                   </div>
                   <div style={{ fontWeight: 700, fontSize: 13, margin: "4px 0" }}>{cup.blurb}</div>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -52,7 +53,7 @@ export function CupSelect({ onClose, onStart }: { onClose: () => void; onStart: 
                 </div>
                 <BigButton onClick={() => onStart(cup.id, cc)} color={UI.gold} style={{ flex: "0 0 auto" }}>
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                    <Play size={22} fill="currentColor" /> START
+                    <Play size={22} fill="currentColor" /> {tr("EMPEZAR", "START")}
                   </span>
                 </BigButton>
               </div>

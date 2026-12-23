@@ -1,6 +1,7 @@
+import { tr } from "@/lib/lang";
 import { useEffect, useState } from "react";
 import { Lock, Check } from "lucide-react";
-import { useAchievements, type Achievement } from "@/lib/stores/useAchievements";
+import { achievementText, useAchievements, type Achievement } from "@/lib/stores/useAchievements";
 import { useRally } from "@/lib/stores/useRally";
 import { isOnline } from "@/lib/db";
 import { readBests } from "@/lib/env";
@@ -60,17 +61,17 @@ export function AchievementsPanel() {
 
   return (
     <div style={{ ...panelStyle, padding: "18px 16px", width: "100%", maxHeight: "78vh", overflowY: "auto", fontFamily: UI.body, color: UI.white }}>
-      <h3 style={{ fontFamily: UI.display, color: UI.cyanBright, fontSize: 24, margin: "0 0 4px", textAlign: "center" }}>🏅 Achievements</h3>
+      <h3 style={{ fontFamily: UI.display, color: UI.cyanBright, fontSize: 24, margin: "0 0 4px", textAlign: "center" }}>{tr("🏅 Logros", "🏅 Achievements")}</h3>
       {!isOnline ? (
-        <p style={{ textAlign: "center", fontWeight: 700, opacity: 0.8 }}>Achievements need the online database.</p>
+        <p style={{ textAlign: "center", fontWeight: 700, opacity: 0.8 }}>{tr("Los logros necesitan conexión a internet.", "Achievements need the online database.")}</p>
       ) : !playerName ? (
-        <p style={{ textAlign: "center", fontWeight: 700, opacity: 0.8 }}>Type your racer name on the start screen to track your achievements.</p>
+        <p style={{ textAlign: "center", fontWeight: 700, opacity: 0.8 }}>{tr("Escribe tu nombre en el inicio para guardar tus logros.", "Type your racer name on the start screen to track your achievements.")}</p>
       ) : (
         <p style={{ textAlign: "center", fontWeight: 800, color: UI.warm, margin: "0 0 12px" }}>
-          {playerName}: {count} / {achievements.length} unlocked · {points} pts
+          {playerName}: {count} / {achievements.length} {tr("desbloqueados ·", "unlocked ·")} {points} pts
         </p>
       )}
-      {loading && <p style={{ textAlign: "center", opacity: 0.7 }}>Loading…</p>}
+      {loading && <p style={{ textAlign: "center", opacity: 0.7 }}>{tr("Cargando…", "Loading…")}</p>}
       <div style={{ display: "grid", gap: 8 }}>
         {sorted.map((a) => {
           const done = unlocked.has(a.id);
@@ -92,10 +93,10 @@ export function AchievementsPanel() {
             >
               <div style={{ fontSize: 30, textAlign: "center", filter: done ? "none" : "grayscale(1)" }}>{a.icon}</div>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 900, color: done ? UI.gold : UI.white }}>{a.name}</div>
+                <div style={{ fontWeight: 900, color: done ? UI.gold : UI.white }}>{achievementText(a).name}</div>
                 <div style={{ fontSize: 13, opacity: 0.85 }}>
-                  {a.description}
-                  {ONE_RUN.has(a.requirement_type) && !/one run/i.test(a.description) ? " · one run" : ""}
+                  {achievementText(a).description}
+                  {ONE_RUN.has(a.requirement_type) && !/one run/i.test(a.description) ? tr("", " · one run") : ""}
                 </div>
                 {!done && playerName && (
                   <div style={{ height: 6, borderRadius: 4, background: "rgba(0,0,0,0.4)", marginTop: 6, overflow: "hidden" }}>

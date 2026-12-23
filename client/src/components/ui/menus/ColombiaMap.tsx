@@ -1,3 +1,4 @@
+import { tr } from "@/lib/lang";
 import { useState } from "react";
 import { Lock, Play, Star } from "lucide-react";
 import { REGIONS, COLOMBIA_OUTLINE, project, MAP_ASPECT } from "@/lib/game/regions";
@@ -43,7 +44,7 @@ export function ColombiaMap({ mode, onClose, onPlayChapter }: { mode: "story" | 
   const selRegion = sel.kind === "region" ? REGIONS.find((r) => r.biome === sel.biome)! : selChapter ? REGIONS.find((r) => r.biome === selChapter.biome) : null;
 
   return (
-    <MenuShell title={mode === "story" ? "📖 La Ruta de Pixel" : "🗺️ Map of Colombia"} onClose={onClose} wide>
+    <MenuShell title={mode === "story" ? tr("📖 La Ruta de Pixel", "📖 Pixel's Route") : tr("🗺️ Mapa de Colombia", "🗺️ Map of Colombia")} onClose={onClose} wide>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start", justifyContent: "center" }}>
         {/* the map */}
         <div style={{ flex: "0 1 380px", maxWidth: "100%" }}>
@@ -55,10 +56,10 @@ export function ColombiaMap({ mode, onClose, onPlayChapter }: { mode: "story" | 
               </linearGradient>
             </defs>
             <text x={20} y={30} fill="#5fd8ff" opacity={0.5} fontSize={14} fontWeight={800}>
-              Mar Caribe
+              {tr("Mar Caribe", "Caribbean Sea")}
             </text>
             <text x={10} y={H * 0.45} fill="#5fd8ff" opacity={0.5} fontSize={14} fontWeight={800} transform={`rotate(-70 10 ${H * 0.45})`}>
-              Océano Pacífico
+              {tr("Océano Pacífico", "Pacific Ocean")}
             </text>
             <polygon points={outline} fill="url(#land)" stroke="#FDC6B5" strokeWidth={3} strokeLinejoin="round" />
             {/* tricolor ribbon */}
@@ -116,7 +117,7 @@ export function ColombiaMap({ mode, onClose, onPlayChapter }: { mode: "story" | 
             })}
           </svg>
           <div style={{ textAlign: "center", fontWeight: 800, opacity: 0.85 }}>
-            {regions.length}/{REGIONS.length} regions visited · ⭐ {totalStars}/{CHAPTERS.length * 3}
+            {regions.length}/{REGIONS.length} {tr("regiones visitadas", "regions visited")} · ⭐ {totalStars}/{CHAPTERS.length * 3}
           </div>
         </div>
 
@@ -124,22 +125,22 @@ export function ColombiaMap({ mode, onClose, onPlayChapter }: { mode: "story" | 
         <div style={{ flex: "1 1 320px", display: "grid", gap: 10, minWidth: 0 }}>
           {selChapter && (
             <Card active>
-              <div style={{ fontSize: 13, fontWeight: 800, color: UI.warm }}>CHAPTER {selChapter.num} · {selChapter.region}</div>
+              <div style={{ fontSize: 13, fontWeight: 800, color: UI.warm }}>{tr("CAPÍTULO", "CHAPTER")} {selChapter.num} · {selChapter.region}</div>
               <div style={{ fontFamily: UI.display, fontSize: 22 }}>{selChapter.title}</div>
               <div style={{ margin: "6px 0", fontWeight: 800 }}>🎯 {selChapter.goal.label}</div>
               <div style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 800, fontSize: 14 }}>
-                <Stars n={story[selChapter.id] ?? 0} /> <span>Reward: 🍯 {selChapter.reward}</span>
+                <Stars n={story[selChapter.id] ?? 0} /> <span>{tr("Premio", "Reward")}: 🍯 {selChapter.reward}</span>
               </div>
               <div style={{ marginTop: 10 }}>
                 {chapterUnlocked(story, selChapter) ? (
                   <BigButton onClick={() => onPlayChapter(selChapter.id)} color={UI.gold} style={{ width: "100%" }}>
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                      <Play size={24} fill="currentColor" /> {story[selChapter.id] ? "PLAY AGAIN" : "PLAY CHAPTER"}
+                      <Play size={24} fill="currentColor" /> {story[selChapter.id] ? tr("JUGAR OTRA VEZ", "PLAY AGAIN") : tr("JUGAR CAPÍTULO", "PLAY CHAPTER")}
                     </span>
                   </BigButton>
                 ) : (
                   <div style={{ fontWeight: 800, color: UI.warm, display: "flex", gap: 6, alignItems: "center" }}>
-                    <Lock size={18} /> Finish chapter {selChapter.num - 1} first
+                    <Lock size={18} /> {tr(`Primero termina el capítulo ${selChapter.num - 1}`, `Finish chapter ${selChapter.num - 1} first`)}
                   </div>
                 )}
               </div>
@@ -155,7 +156,7 @@ export function ColombiaMap({ mode, onClose, onPlayChapter }: { mode: "story" | 
                 </div>
               </div>
               <p style={{ margin: "8px 0 0", fontWeight: 700, lineHeight: 1.4 }}>
-                {regions.includes(selRegion.biome) ? selRegion.fact : "Not visited yet — drive further in the Endless Rally (or play the story) to discover it."}
+                {regions.includes(selRegion.biome) ? selRegion.fact : tr("Todavía no la visitas. Llega más lejos en el Rally Infinito (o juega la historia) para descubrirla.", "Not visited yet — drive further in the Endless Rally (or play the story) to discover it.")}
               </p>
             </Card>
           )}

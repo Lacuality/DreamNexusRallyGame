@@ -1,3 +1,4 @@
+import { switchLang, tr } from "@/lib/lang";
 import { asset } from "@/lib/env";
 import { version } from "../../../../package.json";
 import { useEffect, useState } from "react";
@@ -113,51 +114,51 @@ function Credits() {
   return (
     <div style={{ ...panelStyle, padding: 18, color: UI.white, maxHeight: "min(78vh, 620px)", overflowY: "auto", fontWeight: 700, fontSize: 14, lineHeight: 1.45 }}>
       <Tricolor height={8} radius={4} />
-      <div style={{ fontFamily: UI.display, fontSize: 24, marginTop: 10 }}>CRÉDITOS <span style={{ fontFamily: UI.body, fontWeight: 800, fontSize: 14, opacity: 0.8 }}>v{version}</span></div>
-      <div style={h}>EL JUEGO</div>
+      <div style={{ fontFamily: UI.display, fontSize: 24, marginTop: 10 }}>{tr("CRÉDITOS", "CREDITS")} <span style={{ fontFamily: UI.body, fontWeight: 800, fontSize: 14, opacity: 0.8 }}>v{version}</span></div>
+      <div style={h}>{tr("EL JUEGO", "THE GAME")}</div>
       <div>
-        Dream Nexus Rally, hecho con cariño por{" "}
+        {tr("Dream Nexus Rally, hecho con cariño por", "Dream Nexus Rally, made with love by")}{" "}
         <a href="https://dreamnexus.digital" target="_blank" rel="noreferrer" style={a}>
           dreamnexus.digital
         </a>
       </div>
-      <div style={h}>MÚSICA</div>
+      <div style={h}>{tr("MÚSICA", "MUSIC")}</div>
       <div>
         Kevin MacLeod (
         <a href="https://incompetech.com" target="_blank" rel="noreferrer" style={a}>
           incompetech.com
         </a>
-        ), licensed under{" "}
+        {tr("), con licencia", "), licensed under")}{" "}
         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" style={a}>
           Creative Commons: By Attribution 4.0
         </a>
         :
       </div>
       <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
-        <li>“Cumbia No Frills” (menú) · “Cumbia No Frills Faster” (Eje Cafetero, Cartagena)</li>
-        <li>“No Frills Salsa” (Cali) · “Notanico Merengue” (Tatacoa, Ciudad Perdida)</li>
-        <li>“Arroz Con Pollo” (los Andes) · “Peppy Pepe” (Guatapé) · “Latin Industries” (Comuna 13)</li>
+        <li>{tr("“Cumbia No Frills” (menú) · “Cumbia No Frills Faster” (Eje Cafetero, Cartagena)", "“Cumbia No Frills” (menu) · “Cumbia No Frills Faster” (Coffee Triangle, Cartagena)")}</li>
+        <li>{tr("“No Frills Salsa” (Cali) · “Notanico Merengue” (Tatacoa, Ciudad Perdida)", "“No Frills Salsa” (Cali) · “Notanico Merengue” (Tatacoa, Lost City)")}</li>
+        <li>{tr("“Arroz Con Pollo” (los Andes) · “Peppy Pepe” (Guatapé) · “Latin Industries” (Comuna 13)", "“Arroz Con Pollo” (the Andes) · “Peppy Pepe” (Guatapé) · “Latin Industries” (Comuna 13)")}</li>
       </ul>
-      <div style={h}>EFECTOS DE SONIDO</div>
+      <div style={h}>{tr("EFECTOS DE SONIDO", "SOUND EFFECTS")}</div>
       <div>
         <a href="https://kenney.nl" target="_blank" rel="noreferrer" style={a}>
           Kenney
         </a>{" "}
-        (CC0), con efectos sintetizados propios.
+        {tr("(CC0), con efectos sintetizados propios.", "(CC0), plus our own synthesised effects.")}
       </div>
-      <div style={h}>MODELOS 3D</div>
+      <div style={h}>{tr("MODELOS 3D", "3D MODELS")}</div>
       <div>
         <a href="https://kenney.nl" target="_blank" rel="noreferrer" style={a}>
           Kenney
         </a>{" "}
-        y{" "}
+        {tr("y", "and")}{" "}
         <a href="https://quaternius.com" target="_blank" rel="noreferrer" style={a}>
           Quaternius
         </a>{" "}
-        (CC0). Pilotos, objetos y pistas: propios.
+        {tr("(CC0). Pilotos, objetos y pistas: propios.", "(CC0). Drivers, items and tracks: our own.")}
       </div>
-      <div style={h}>TIPOGRAFÍAS</div>
-      <div>Bungee y Nunito (SIL Open Font License).</div>
+      <div style={h}>{tr("TIPOGRAFÍAS", "FONTS")}</div>
+      <div>{tr("Bungee y Nunito (SIL Open Font License).", "Bungee and Nunito (SIL Open Font License).")}</div>
     </div>
   );
 }
@@ -166,7 +167,7 @@ function Modal({ children, onClose }: { children: React.ReactNode; onClose: () =
   return (
     <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(14,18,40,0.82)", zIndex: 30, display: "flex", overflowY: "auto", padding: "26px 16px" }}>
       <div onClick={(e) => e.stopPropagation()} style={{ position: "relative", width: "min(520px, 100%)", margin: "auto" }}>
-        <IconButton label="Close" onClick={onClose} size={52} style={{ position: "absolute", top: -18, right: -10, zIndex: 2 }}>
+        <IconButton label={tr("Cerrar", "Close")} onClick={onClose} size={52} style={{ position: "absolute", top: -18, right: -10, zIndex: 2 }}>
           <X size={28} strokeWidth={3} />
         </IconButton>
         {children}
@@ -246,14 +247,14 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
   const chaptersDone = CHAPTERS.filter((c) => (story[c.id] ?? 0) > 0).length;
 
   const MENU: MenuItem[] = [
-    { id: "gp", title: "GRAND PRIX", sub: "4 copas · 8 karts · poderes", emoji: "🏆", color: UI.gold, badge: trophyCount ? `🏆 ${trophyCount}` : undefined, info: ["Cuatro copas por Colombia contra 7 rivales.", "Puntos 9 · 6 · 3 · 1 por carrera.", "Gana el oro para desbloquear 150cc y karts nuevos."], go: () => open("gp") },
-    { id: "circuits", title: "CARRERA", sub: "Una carrera, tu pista, tu cilindraje", emoji: "🏎️", color: UI.cyanBright, info: ["Elige circuito y cilindraje.", "7 rivales, cajas de poderes en la pista.", "Derrapa en las curvas para cargar el turbo."], go: () => open("circuits") },
-    { id: "knockout", title: "ELIMINACIÓN", sub: "El último se va. Queda uno.", emoji: "❌", color: UI.red, info: ["8 karts. Cada 11 segundos el último queda fuera.", "La pista cambia en cada vuelta.", "Maneja con estilo y suelta tu súper."], go: () => open("knockout") },
-    { id: "timetrial", title: "CONTRARRELOJ", sub: "Tú contra el reloj", emoji: "⏱️", color: UI.orange, info: ["Sin rivales ni poderes: solo la línea perfecta.", "La curva por dentro es más corta.", "Persigue tu fantasma y reta a tus amigos con un enlace."], go: () => open("timetrial") },
-    { id: "online", title: "AMIGOS", sub: "Corre con tus amigos en línea", emoji: "👥", color: UI.pink, info: ["Crea una sala y comparte el código.", "Carreras, Rally Loco o Eliminación.", "Hasta 8 jugadores."], go: () => open("online") },
-    { id: "endless", title: "RALLY INFINITO", sub: highScore > 0 ? `Récord ${highScore.toLocaleString()}` : "Tombos, huecos, fotomultas", emoji: "🚔", color: UI.green, info: ["Una carretera sin fin por toda Colombia.", "Esquiva huecos, el mono de los vidrios y la policía.", "Cada kilómetro, más rápido."], go: startEndless },
-    { id: "story", title: "HISTORIA", sub: `${chaptersDone}/${CHAPTERS.length} capítulos · ⭐ ${starCount}`, emoji: "📖", color: "#8fa8ff", info: [`${CHAPTERS.length} capítulos por las regiones de Colombia.`, "Retos con estrellas en cada uno.", "Los pilotos te cuentan la historia."], go: () => open("story") },
-    { id: "garage", title: "GARAJE", sub: "Karts, pilotos y pinturas", emoji: "🔧", color: "#ffb38a", info: ["Cambia de kart, piloto y pintura.", "Gasta tus tarros de arequipe.", "Los trofeos desbloquean la chiva y el DN."], go: () => open("garage") },
+    { id: "gp", title: "GRAND PRIX", sub: tr("4 copas · 8 karts · poderes", "4 cups · 8 karts · items"), emoji: "🏆", color: UI.gold, badge: trophyCount ? `🏆 ${trophyCount}` : undefined, info: [tr("Cuatro copas por Colombia contra 7 rivales.", "Four cups across Colombia against 7 rivals."), tr("Puntos 9 · 6 · 3 · 1 por carrera.", "Points per race: 9 · 6 · 3 · 1."), tr("Gana el oro para desbloquear 150cc y karts nuevos.", "Win gold to unlock 150cc and new karts.")], go: () => open("gp") },
+    { id: "circuits", title: tr("CARRERA", "RACE"), sub: tr("Una carrera, tu pista, tu cilindraje", "One race, your track, your engine class"), emoji: "🏎️", color: UI.cyanBright, info: [tr("Elige circuito y cilindraje.", "Pick a circuit and an engine class."), tr("7 rivales, cajas de poderes en la pista.", "7 rivals, item boxes on the track."), tr("Derrapa en las curvas para cargar el turbo.", "Drift through the corners to charge your turbo.")], go: () => open("circuits") },
+    { id: "knockout", title: tr("ELIMINACIÓN", "ELIMINATION"), sub: tr("El último se va. Queda uno.", "Last place is out. One remains."), emoji: "❌", color: UI.red, info: [tr("8 karts. Cada 11 segundos el último queda fuera.", "8 karts. Every 11 seconds last place is out."), tr("La pista cambia en cada vuelta.", "The track changes every lap."), tr("Maneja con estilo y suelta tu súper.", "Drive with style and unleash your super.")], go: () => open("knockout") },
+    { id: "timetrial", title: tr("CONTRARRELOJ", "TIME TRIAL"), sub: tr("Tú contra el reloj", "You against the clock"), emoji: "⏱️", color: UI.orange, info: [tr("Sin rivales ni poderes: solo la línea perfecta.", "No rivals, no items: just the perfect line."), tr("La curva por dentro es más corta.", "The inside of a corner is shorter."), tr("Persigue tu fantasma y reta a tus amigos con un enlace.", "Chase your ghost and challenge friends with a link.")], go: () => open("timetrial") },
+    { id: "online", title: tr("AMIGOS", "FRIENDS"), sub: tr("Corre con tus amigos en línea", "Race your friends online"), emoji: "👥", color: UI.pink, info: [tr("Crea una sala y comparte el código.", "Create a room and share the code."), tr("Carreras, Rally Loco o Eliminación.", "Races, Crazy Rally or Elimination."), tr("Hasta 8 jugadores.", "Up to 8 players.")], go: () => open("online") },
+    { id: "endless", title: tr("RALLY INFINITO", "ENDLESS RALLY"), sub: highScore > 0 ? tr(`Récord ${highScore.toLocaleString()}`, `Best ${highScore.toLocaleString()}`) : tr("Tombos, huecos, fotomultas", "Cops, potholes, speed cameras"), emoji: "🚔", color: UI.green, info: [tr("Una carretera sin fin por toda Colombia.", "A never-ending road across Colombia."), tr("Esquiva huecos, el mono de los vidrios y la policía.", "Dodge potholes, the window washer and the police."), tr("Cada kilómetro, más rápido.", "Faster with every kilometre.")], go: startEndless },
+    { id: "story", title: tr("HISTORIA", "STORY"), sub: tr(`${chaptersDone}/${CHAPTERS.length} capítulos · ⭐ ${starCount}`, `${chaptersDone}/${CHAPTERS.length} chapters · ⭐ ${starCount}`), emoji: "📖", color: "#8fa8ff", info: [tr(`${CHAPTERS.length} capítulos por las regiones de Colombia.`, `${CHAPTERS.length} chapters across the regions of Colombia.`), tr("Retos con estrellas en cada uno.", "Challenges with stars in each one."), tr("Los pilotos te cuentan la historia.", "The drivers tell you the story.")], go: () => open("story") },
+    { id: "garage", title: tr("GARAJE", "GARAGE"), sub: tr("Karts, pilotos y pinturas", "Karts, drivers and paint"), emoji: "🔧", color: "#ffb38a", info: [tr("Cambia de kart, piloto y pintura.", "Change your kart, driver and paint."), tr("Gasta tus tarros de arequipe.", "Spend your arequipe jars."), tr("Los trofeos desbloquean la chiva y el DN.", "Trophies unlock the chiva and the DN.")], go: () => open("garage") },
   ];
   const [sel, setSel] = useState(0);
   const item = MENU[Math.min(sel, MENU.length - 1)];
@@ -289,24 +290,27 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
       <TitleScene3D />
 
       {/* top bar */}
-      <div style={{ position: "absolute", top: "max(12px, env(safe-area-inset-top))", right: 12, display: "flex", gap: 8, zIndex: 20 }}>
-        <IconButton label="Mapa de Colombia" onClick={() => open("map")} size={touch ? 50 : 56}>
+      <div style={{ position: "absolute", top: "max(12px, env(safe-area-inset-top))", right: 12, display: "flex", flexWrap: "wrap", width: narrow ? 166 : undefined, gap: 8, zIndex: 20 }}>
+        <IconButton label={tr("Switch to English", "Cambiar a español")} onClick={switchLang} size={touch ? 50 : 56}>
+          <span style={{ fontFamily: UI.display, fontSize: 18 }}>{tr("EN", "ES")}</span>
+        </IconButton>
+        <IconButton label={tr("Mapa de Colombia", "Map of Colombia")} onClick={() => open("map")} size={touch ? 50 : 56}>
           <MapIcon size={26} strokeWidth={2.5} />
         </IconButton>
-        <IconButton label="Créditos" onClick={() => open("credits")} size={touch ? 50 : 56}>
+        <IconButton label={tr("Créditos", "Credits")} onClick={() => open("credits")} size={touch ? 50 : 56}>
           <Music size={26} strokeWidth={2.5} />
         </IconButton>
-        <IconButton label="Achievements" onClick={() => open("achievements")} size={touch ? 50 : 56}>
+        <IconButton label={tr("Logros", "Achievements")} onClick={() => open("achievements")} size={touch ? 50 : 56}>
           <Medal size={28} strokeWidth={2.5} />
         </IconButton>
-        <IconButton label="Leaderboard" onClick={() => open("leaderboard")} size={touch ? 50 : 56}>
+        <IconButton label={tr("Tabla de puntajes", "Leaderboard")} onClick={() => open("leaderboard")} size={touch ? 50 : 56}>
           <Trophy size={28} strokeWidth={2.5} />
         </IconButton>
-        <IconButton label={audio.muted ? "Unmute" : "Mute"} onClick={() => audioManager.toggleMute()} active={audio.muted} size={touch ? 50 : 56}>
+        <IconButton label={audio.muted ? tr("Activar sonido", "Unmute") : tr("Silenciar", "Mute")} onClick={() => audioManager.toggleMute()} active={audio.muted} size={touch ? 50 : 56}>
           {audio.muted ? <VolumeX size={28} strokeWidth={2.5} /> : <Volume2 size={28} strokeWidth={2.5} />}
         </IconButton>
         {isFullscreenSupported && !touch && (
-          <IconButton label={isFullscreen ? "Exit fullscreen" : "Fullscreen"} onClick={onToggleFullscreen}>
+          <IconButton label={isFullscreen ? tr("Salir de pantalla completa", "Exit fullscreen") : tr("Pantalla completa", "Fullscreen")} onClick={onToggleFullscreen}>
             {isFullscreen ? <Minimize size={28} strokeWidth={2.5} /> : <Maximize size={28} strokeWidth={2.5} />}
           </IconButton>
         )}
@@ -329,15 +333,15 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
           padding: short ? "4px 12px 4px 6px" : "6px 14px 6px 8px",
           color: UI.white,
           cursor: "pointer",
-          maxWidth: "min(46vw, 320px)",
+          maxWidth: narrow ? "calc(100vw - 202px)" : "min(46vw, 320px)", // phones: two rows of buttons sit next to it
           animationDelay: "0.05s",
         }}
-        aria-label="Your profile: name, picture, podium phrase and results"
+        aria-label={tr("Tu perfil: nombre, imagen, frase del podio y resultados", "Your profile: name, picture, podium phrase and results")}
       >
         <span style={{ fontSize: short ? 26 : 34, lineHeight: 1, background: UI.gold, border: `2px solid ${UI.ink}`, borderRadius: 12, padding: 4 }}>{avatarOf(avatar, driver)}</span>
         <span style={{ minWidth: 0, textAlign: "left" }}>
           <span style={{ display: "block", fontFamily: UI.display, fontSize: short ? 14 : 17, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-            {playerName || "Tu nombre"} <Pencil size={13} style={{ display: "inline", verticalAlign: "-1px", opacity: 0.7 }} />
+            {playerName || tr("Tu nombre", "Your name")} <Pencil size={13} style={{ display: "inline", verticalAlign: "-1px", opacity: 0.7 }} />
           </span>
           <span style={{ display: "block", fontWeight: 900, fontSize: 13, color: UI.gold }}>🍯 {wallet.toLocaleString()}</span>
         </span>
@@ -377,7 +381,7 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
 
       {/* phones: the logo over the showroom */}
       {narrow && (
-        <div className="dnr-title" style={{ position: "absolute", top: "calc(max(12px, env(safe-area-inset-top)) + 62px)", left: 0, right: 0, textAlign: "center", zIndex: 10, pointerEvents: "none" }}>
+        <div className="dnr-title" style={{ position: "absolute", top: `calc(max(12px, env(safe-area-inset-top)) + ${short ? 62 : 120}px)`, left: 0, right: 0, textAlign: "center", zIndex: 10, pointerEvents: "none" }}>
           <div style={{ display: "inline-block", transform: "rotate(-2deg)" }}>
             <div style={{ display: "inline-block", fontFamily: UI.display, fontSize: 12, letterSpacing: "0.22em", color: UI.ink, background: UI.white, border: `3px solid ${UI.ink}`, borderRadius: 999, padding: "0 12px", boxShadow: `0 3px 0 ${UI.ink}` }}>DREAM NEXUS</div>
             <div style={{ fontFamily: UI.display, fontSize: "clamp(56px, 18vw, 86px)", lineHeight: 0.86, marginTop: -3, color: UI.gold, WebkitTextStroke: `2px ${UI.ink}`, ...inkText(5) }}>RALLY</div>
@@ -422,15 +426,15 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
             onClick={() => go(item)}
             style={{ marginTop: 14, width: "100%", minHeight: 50, fontFamily: UI.display, fontSize: 20, borderRadius: 16, border: `3px solid ${UI.ink}`, background: item.color, color: UI.ink, boxShadow: `0 5px 0 ${UI.ink}`, cursor: "pointer" }}
           >
-            ¡VAMOS! <span style={{ fontSize: 14, opacity: 0.7 }}>ENTER ↵</span>
+            {tr("¡VAMOS!", "LET'S GO!")} <span style={{ fontSize: 14, opacity: 0.7 }}>ENTER ↵</span>
           </button>
-          {!touch && <div style={{ marginTop: 10, fontSize: 12, fontWeight: 800, opacity: 0.6, textAlign: "center" }}>↑ ↓ elegir · ENTER jugar · ESC volver</div>}
+          {!touch && <div style={{ marginTop: 10, fontSize: 12, fontWeight: 800, opacity: 0.6, textAlign: "center" }}>{tr("↑ ↓ elegir · ENTER jugar · ESC volver", "↑ ↓ choose · ENTER play · ESC back")}</div>}
         </div>
       )}
 
       {editingName && (
         <Modal onClose={() => setEditingName(false)}>
-          <ProfileForm title="TU PERFIL" button="¡LISTO!" onDone={() => setEditingName(false)} />
+          <ProfileForm title={tr("TU PERFIL", "YOUR PROFILE")} button={tr("¡LISTO!", "DONE!")} onDone={() => setEditingName(false)} />
         </Modal>
       )}
 
@@ -438,11 +442,11 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
         <Modal onClose={closeChallenge}>
           <div style={{ ...panelStyle, padding: 20, textAlign: "center" }}>
             {challenge === "bad" ? (
-              <div style={{ fontFamily: UI.display, fontSize: 20 }}>Este reto no se puede abrir. Pide que te manden el enlace otra vez.</div>
+              <div style={{ fontFamily: UI.display, fontSize: 20 }}>{tr("Este reto no se puede abrir. Pide que te manden el enlace otra vez.", "This challenge can't be opened. Ask your friend to send the link again.")}</div>
             ) : (
               <>
                 <div style={{ fontSize: 60, lineHeight: 1 }}>{driverById(challenge.driver).emoji}</div>
-                <div style={{ fontFamily: UI.display, fontSize: 26, color: UI.gold, margin: "8px 0", overflowWrap: "anywhere" }}>¡{challenge.name} te reta!</div>
+                <div style={{ fontFamily: UI.display, fontSize: 26, color: UI.gold, margin: "8px 0", overflowWrap: "anywhere" }}>{tr(`¡${challenge.name} te reta!`, `${challenge.name} challenges you!`)}</div>
                 <div style={{ display: "flex", justifyContent: "center" }}><CircuitThumb c={circuitById(challenge.circuitId)} size={120} /></div>
                 <div style={{ fontWeight: 800, margin: "6px 0 14px" }}>
                   {circuitById(challenge.circuitId).name} · 👻 {formatTime(challenge.time)}
@@ -455,7 +459,7 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
                     pickDriver(() => start({ mode: "timetrial", circuitId: c.id, laps: c.laps, rival: challenge }), false);
                   }}
                 >
-                  ¡ACEPTO!
+                  {tr("¡ACEPTO!", "I ACCEPT!")}
                 </BigButton>
               </>
             )}
@@ -493,8 +497,8 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
       )}
       {screen === "knockout" && (
         <CircuitSelect
-          title="❌ Eliminación"
-          intro="8 karts, no finish line. After 18 seconds the last kart is out, then another one every 11 seconds. Be the last one standing."
+          title={tr("❌ Eliminación", "❌ Elimination")}
+          intro={tr("8 karts, sin meta. A los 18 segundos sale el último, y luego otro cada 11 segundos. Sé el último en pie.", "8 karts, no finish line. After 18 seconds the last kart is out, then another one every 11 seconds. Be the last one standing.")}
           classes
           onClose={() => setScreen("home")}
           onRace={(id, cc) => {
@@ -505,7 +509,7 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
       )}
       {screen === "timetrial" && (
         <CircuitSelect
-          title="⏱️ Contrarreloj"
+          title={tr("⏱️ Contrarreloj", "⏱️ Time Trial")}
           timeTrial
           onClose={() => setScreen("home")}
           onRace={(id) => {
@@ -535,7 +539,7 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
       {dialog && (
         <StoryDialog
           title={chapterById(dialog).title}
-          subtitle={`CHAPTER ${chapterById(dialog).num} · ${chapterById(dialog).region}`}
+          subtitle={tr(`CAPÍTULO ${chapterById(dialog).num} · ${chapterById(dialog).region}`, `CHAPTER ${chapterById(dialog).num} · ${chapterById(dialog).region}`)}
           lines={chapterById(dialog).intro}
           onDone={() => {
             const id = dialog;

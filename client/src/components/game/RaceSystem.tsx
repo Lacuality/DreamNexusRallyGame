@@ -1,3 +1,4 @@
+import { tr } from "@/lib/lang";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -15,7 +16,7 @@ import { useRally, goalProgress } from "@/lib/stores/useRally";
 import { car, session, classSpeed, sessionCircuit, isBattle } from "@/lib/game/session";
 import { circuitById } from "@/lib/game/circuits";
 import { chapterById } from "@/lib/game/story";
-import { race, playerPosition, referee, type Racer } from "@/lib/game/race";
+import { ordinal, race, playerPosition, referee, type Racer } from "@/lib/game/race";
 import { EVENT_INFO, type LapEvent, circuitLayout, racingLine } from "@/lib/game/laps";
 import { recordGhost } from "@/lib/game/ghost";
 import { currentTerrain } from "@/lib/game/terrain";
@@ -122,7 +123,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       if (s.currentBiome !== prev.currentBiome) {
         audioManager.setMusicTheme(themeFor(s.currentBiome));
         const isNew = useProfile.getState().visitRegion(s.currentBiome);
-        if (isNew) rally.getState().popup("NEW REGION ON YOUR MAP!", COLORS.green, true);
+        if (isNew) rally.getState().popup(tr("¡NUEVA REGIÓN EN TU MAPA!", "NEW REGION ON YOUR MAP!"), COLORS.green, true);
       }
       if (s.currentBiome !== prev.currentBiome && rally.getState().phase === "playing") {
         const c = BIOME_CONFIGS[s.currentBiome];
@@ -334,7 +335,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
 
   const announceLap = () => {
     const gs = rally.getState();
-    const label = race.lap === race.laps - 1 ? "🏁 ¡ÚLTIMA VUELTA!" : `VUELTA ${race.lap + 1}`;
+    const label = race.lap === race.laps - 1 ? tr("🏁 ¡ÚLTIMA VUELTA!", "🏁 FINAL LAP!") : tr(`VUELTA ${race.lap + 1}`, `LAP ${race.lap + 1}`);
     const ev = race.events[race.lap];
     if (ev && ev !== "none") gs.showBanner(EVENT_INFO[ev].title, EVENT_INFO[ev].hint, label);
     else gs.popup(label, COLORS.gold, true);
@@ -347,7 +348,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     run.finishing = 1.4;
     run.timeScale = 0.3;
     audioManager.playCrowd("roar");
-    rally.getState().popup("👑 ¡ÚLTIMO EN PIE!", COLORS.gold, true);
+    rally.getState().popup(tr("👑 ¡ÚLTIMO EN PIE!", "👑 LAST ONE STANDING!"), COLORS.gold, true);
   };
   const knockOut = (last: Racer) => {
     race.racers = race.racers.filter((r) => r !== last);
@@ -404,7 +405,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       run.invulnerable = 1.0;
       run.shake = 0.6;
       audioManager.playShieldBreak();
-      rally.getState().popup("SHIELD SAVED YOU!", COLORS.cyan, true);
+      rally.getState().popup(tr("¡EL ESCUDO TE SALVÓ!", "SHIELD SAVED YOU!"), COLORS.cyan, true);
       return;
     }
     if (race.active) {
@@ -421,7 +422,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       run.flash = 0.5;
       audioManager.playCrash();
       if (navigator.vibrate) navigator.vibrate(100);
-      rally.getState().popup("💫 ¡TROMPO!", COLORS.red, true);
+      rally.getState().popup(tr("💫 ¡TROMPO!", "💫 SPIN-OUT!"), COLORS.red, true);
       return;
     }
     run.hearts--;
@@ -440,7 +441,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       setTimeout(() => rally.getState().gameOver(), 450);
       run.speed = 0;
     } else {
-      rally.getState().popup("OUCH! -1 ♥", COLORS.red, true);
+      rally.getState().popup(tr("¡AY! -1 ♥", "OUCH! -1 ♥"), COLORS.red, true);
     }
   };
 
@@ -490,12 +491,12 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
             run.speed = Math.max(run.speed, 12);
             fxCar(FX.nitro, 24, 8, 3);
             audioManager.playNitro();
-            rally.getState().popup("🚀 ¡ARRANCÓN PERFECTO!", COLORS.orange, true);
+            rally.getState().popup(tr("🚀 ¡ARRANCÓN PERFECTO!", "🚀 PERFECT START!"), COLORS.orange, true);
           } else if (held >= 1.3 && race.active) {
             run.busted = 1.1; // flooded engine: you sit there while they all go past
             audioManager.playShieldBreak();
-            rally.getState().popup("💨 ¡SE AHOGÓ EL MOTOR! (muy temprano)", COLORS.red, true);
-          } else rally.getState().popup("GO!", COLORS.gold, true);
+            rally.getState().popup(tr("💨 ¡SE AHOGÓ EL MOTOR! (muy temprano)", "💨 ENGINE STALLED! (too early)"), COLORS.red, true);
+          } else rally.getState().popup(tr("¡YA!", "GO!"), COLORS.gold, true);
           countdownTimer.current = 0;
           lastCount.current = 4;
           holdStart.current = -1;
@@ -566,7 +567,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         run.driftBoosts++;
         run.shake = Math.max(run.shake, 0.25);
         audioManager.playNitro();
-        rally.getState().popup(["¡MINI-TURBO!", "¡SUPER TURBO!", "¡ULTRA TURBO! 💜"][stage], [COLORS.cyan, COLORS.orange, "#c84bff"][stage], stage > 0);
+        rally.getState().popup([tr("¡MINI-TURBO!", "MINI-TURBO!"), tr("¡SÚPER TURBO!", "SUPER TURBO!"), tr("¡ULTRA TURBO! 💜", "ULTRA TURBO! 💜")][stage], [COLORS.cyan, COLORS.orange, "#c84bff"][stage], stage > 0);
         fxCar(FX.nitro, 10 + stage * 8, 7, 3);
       }
       run.drift = 0;
@@ -590,13 +591,13 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       run.shake = 0.5;
       fxCar(FX.nitro, 26, 9, 3);
       audioManager.playNitro();
-      rally.getState().popup("NITRO! x2 POINTS", COLORS.orange, true);
+      rally.getState().popup(tr("¡NITRO! PUNTOS x2", "NITRO! x2 POINTS"), COLORS.orange, true);
     }
     if (run.star > 0) {
       // Panela Power: invincible and flat out
       run.star -= dt;
       run.nitroTime = Math.max(run.nitroTime, 0.12);
-      if (run.star <= 0) rally.getState().popup("🌟 Se acabó la panela", COLORS.cyan);
+      if (run.star <= 0) rally.getState().popup(tr("🌟 Se acabó la panela", "🌟 Panela is over"), COLORS.cyan);
     }
     if (run.bullet > 0) {
       run.bullet -= dt;
@@ -625,7 +626,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
           run.shake = Math.max(run.shake, 0.3);
           if (run.time - gravelMsg.current > 4) {
             gravelMsg.current = run.time;
-            rally.getState().popup("¡FUERA DE PISTA! 🪨", COLORS.orange);
+            rally.getState().popup(tr("¡FUERA DE PISTA! 🪨", "OFF TRACK! 🪨"), COLORS.orange);
           }
         }
       } else target *= car.offroad;
@@ -642,7 +643,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         run.busted = 2.2;
         run.combo = 0;
         audioManager.playWhistle();
-        rally.getState().popup(hadShield ? "🚔 ¡TE PARARON! El escudo pagó el comparendo" : "🚔 ¡TE PARARON! Comparendo por exceso de velocidad −1 ❤️", COLORS.red, true);
+        rally.getState().popup(hadShield ? tr("🚔 ¡TE PARARON! El escudo pagó el comparendo", "🚔 PULLED OVER! The shield paid the fine") : tr("🚔 ¡TE PARARON! Comparendo por exceso de velocidad −1 ❤️", "🚔 PULLED OVER! Speeding ticket −1 ❤️"), COLORS.red, true);
       }
     }
     if (run.busted > 0) {
@@ -727,7 +728,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
           audioManager.playSmash();
           toWorld(run.z, side * wall, 0.7, tmpV);
           burst(tmpV.x, tmpV.y, tmpV.z, ["#ffd23f", "#ffffff", "#ff9f43"], 18, 7, 5, 0.12);
-          rally.getState().popup("¡CONTRA LA BARRERA! 💥", COLORS.orange);
+          rally.getState().popup(tr("¡CONTRA LA BARRERA! 💥", "INTO THE BARRIER! 💥"), COLORS.orange);
         }
       } else if (into > 2 && circ) {
         // scraping along the rail: sparks
@@ -758,7 +759,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
           audioManager.playJump();
           if (run.time - crestMsg.current > 3) {
             crestMsg.current = run.time;
-            rally.getState().popup("⛰️ ¡A VOLAR! NITRO = PIRUETA", COLORS.cyan);
+            rally.getState().popup(tr("⛰️ ¡A VOLAR! NITRO = PIRUETA", "⛰️ AIRTIME! NITRO = TRICK"), COLORS.cyan);
           }
         }
       }
@@ -786,13 +787,13 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
           turbo(1.1, 0.13);
           audioManager.playNitro();
           fxCar(FX.nitro, 18, 8, 3);
-          rally.getState().popup("🤸 ¡PIRUETA! TURBO", COLORS.orange, true);
+          rally.getState().popup(tr("🤸 ¡PIRUETA! TURBO", "🤸 TRICK! TURBO"), COLORS.orange, true);
         }
         if (run.airTime > 0.4) {
           const pts = award(Math.round(run.airTime * 120 * car.airBonus));
           run.totalAir += run.airTime;
           bumpCombo();
-          rally.getState().popup(`BIG AIR +${pts}`, COLORS.cyan);
+          rally.getState().popup(tr(`¡GRAN SALTO! +${pts}`, `BIG AIR +${pts}`), COLORS.cyan);
         }
         run.airTime = 0;
       }
@@ -815,7 +816,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       const pts = award(250);
       const g = speedGear(run.nextMilestone);
       if (run.nextMilestone % 1000 === 0 && g > speedGear(run.nextMilestone - 1)) {
-        rally.getState().popup(`⚡ MARCHA ${g + 1} — ¡MÁS RÁPIDO!  +${pts}`, COLORS.orange, true);
+        rally.getState().popup(tr(`⚡ MARCHA ${g + 1} — ¡MÁS RÁPIDO!  +${pts}`, `⚡ GEAR ${g + 1} — FASTER!  +${pts}`), COLORS.orange, true);
         run.shake = Math.max(run.shake, 0.4);
         audioManager.playNitro();
       } else rally.getState().popup(`${run.nextMilestone} m!  +${pts}`, COLORS.gold, true);
@@ -830,7 +831,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       const ch = chapterById(session.chapterId);
       if (ch.stage.kind === "endless") {
         if (goalProgress() >= ch.goal.value) {
-          rally.getState().popup("GOAL COMPLETE!", COLORS.green, true);
+          rally.getState().popup(tr("¡META CUMPLIDA!", "GOAL COMPLETE!"), COLORS.green, true);
           rally.getState().syncHud();
           rally.getState().finishRace();
           return;
@@ -862,7 +863,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
           run.finishing = 1.4;
           run.timeScale = 0.3;
           const pos = playerPosition(run.z, run.time);
-          rally.getState().popup(pos === 1 ? "🏁 ¡GANASTE!" : pos <= 3 ? "🏁 ¡PODIO!" : "🏁 META", COLORS.gold, true);
+          rally.getState().popup(pos === 1 ? tr("🏁 ¡GANASTE!", "🏁 YOU WIN!") : pos <= 3 ? tr("🏁 ¡PODIO!", "🏁 PODIUM!") : tr("🏁 META", "🏁 FINISH"), COLORS.gold, true);
           return;
         }
         audioManager.playMilestone();
@@ -899,7 +900,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
           turbo(1.2, 0.09);
           run.shake = Math.max(run.shake, 0.25);
           audioManager.playNitro();
-          rally.getState().popup("💨 ¡REBUFO!", COLORS.cyan, true);
+          rally.getState().popup(tr("💨 ¡REBUFO!", "💨 SLIPSTREAM!"), COLORS.cyan, true);
         }
       } else run.draft = Math.max(0, run.draft - dt * 1.5);
       // overtakes: tell the player when positions change
@@ -908,7 +909,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         if (run.lastPos && pos !== run.lastPos && run.time > 3) {
           if (pos < run.lastPos) {
             const passed = race.racers.filter((r) => r.z < run.z && r.z > run.z - 12).sort((a, b) => b.z - a.z)[0];
-            rally.getState().popup(passed ? `⬆️ ¡Pasaste a ${passed.name}!` : `⬆️ ${pos}º`, COLORS.gold);
+            rally.getState().popup(passed ? tr(`⬆️ ¡Pasaste a ${passed.name}!`, `⬆️ You passed ${passed.name}!`) : `⬆️ ${ordinal(pos)}`, COLORS.gold);
             run.cheer = 1.1;
             gainFlow(0.06);
             if (pos === 1) audioManager.playMilestone();
@@ -916,7 +917,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
             const by = race.racers.filter((r) => r.z > run.z && r.z < run.z + 12).sort((a, b) => a.z - b.z)[0];
             if (by) by.cheer = 1.4;
             const line = by && Math.random() < 0.6 ? taunt(by.name, "pass") : null;
-            rally.getState().popup(by ? (line ? `${driverById(by.driver).emoji} ${by.name}: «${line}»` : `⬇️ ¡${by.name} te pasó!`) : `⬇️ ${pos}º`, COLORS.red);
+            rally.getState().popup(by ? (line ? `${driverById(by.driver).emoji} ${by.name}: ${tr(`«${line}»`, `“${line}”`)}` : tr(`⬇️ ¡${by.name} te pasó!`, `⬇️ ${by.name} passed you!`)) : `⬇️ ${ordinal(pos)}`, COLORS.red);
           }
         }
         run.lastPos = pos;
@@ -928,7 +929,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         audioManager.playNitroReady();
         if (navigator.vibrate) navigator.vibrate(40);
         const p = driverById(useProfile.getState().driver).power;
-        rally.getState().popup(`${p.emoji} ¡SÚPER LISTO!`, "#ff7ad9", true);
+        rally.getState().popup(tr(`${p.emoji} ¡SÚPER LISTO!`, `${p.emoji} SUPER READY!`), "#ff7ad9", true);
       }
       superReady.current = ready;
       netTimer.current += dt;
@@ -950,7 +951,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     const nextArchZ = Math.ceil((run.z + 1) / step) * step;
     if (nextArchZ - run.z < 220 && !arches.current.some((a) => a.userData.z === nextArchZ)) {
       const lapN = Math.round(nextArchZ / step) + 1;
-      const label = circ ? (lapN > race.laps ? "FINISH" : lapN === race.laps ? "FINAL LAP" : `LAP ${lapN}`) : `${nextArchZ} m`;
+      const label = circ ? (lapN > race.laps ? tr("META", "FINISH") : lapN === race.laps ? tr("ÚLTIMA VUELTA", "FINAL LAP") : tr(`VUELTA ${lapN}`, `LAP ${lapN}`)) : `${nextArchZ} m`;
       const a = makeArch(label);
       a.userData.z = nextArchZ;
       toWorld(nextArchZ, 0, 0, a.position);
@@ -1003,7 +1004,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
           run.y = 0.05;
           audioManager.playSmash();
           if (navigator.vibrate) navigator.vibrate(60);
-          rally.getState().popup("🕳️ ¡HUECO!", COLORS.orange, true);
+          rally.getState().popup(tr("🕳️ ¡HUECO!", "🕳️ POTHOLE!"), COLORS.orange, true);
           continue;
         }
         if (e.kind === "limpiavidrios") {
@@ -1011,7 +1012,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
             // on nitro he jumps out of the way
             e.done = true;
             e.obj.visible = false;
-            rally.getState().popup("🧽 ¡El mono se quitó!", COLORS.cyan);
+            rally.getState().popup(tr("🧽 ¡El mono se quitó!", "🧽 The window washer jumped aside!"), COLORS.cyan);
             continue;
           }
           if (run.busted > 0 || run.washing > 0) continue;
@@ -1019,7 +1020,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
           e.obj.visible = false;
           if (run.shield) {
             // the shield keeps the water off
-            rally.getState().popup("🧽 El mono rebotó en el escudo", COLORS.cyan);
+            rally.getState().popup(tr("🧽 El mono rebotó en el escudo", "🧽 The window washer bounced off the shield"), COLORS.cyan);
             continue;
           }
           // agua, rasqueta y "una monedita": you're stuck for a moment and it costs jars (not a life)
@@ -1030,7 +1031,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
           const tip = Math.min(run.jars, 25);
           run.jars -= tip;
           audioManager.playSplash();
-          rally.getState().popup(`🧽 ¡EL MONO TE ECHÓ AGUA!${tip ? ` «Una monedita» −${tip} 🍯` : " «¿Y la monedita?»"}`, COLORS.orange, true);
+          rally.getState().popup(`${tr("🧽 ¡EL MONO TE ECHÓ AGUA!", "🧽 THE WINDOW WASHER SOAKED YOU!")}${tip ? tr(` «Una monedita» −${tip} 🍯`, ` “Spare a coin?” −${tip} 🍯`) : tr(" «¿Y la monedita?»", " “Where's my coin?”")}`, COLORS.orange, true);
           continue;
         }
         if (e.kind === "ramp") {
@@ -1040,7 +1041,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
             run.y = 0.05;
             run.jumps++;
             audioManager.playJump();
-            rally.getState().popup(circ ? "🚀 ¡NITRO = PIRUETA!" : "JUMP!", COLORS.cyan, circ);
+            rally.getState().popup(circ ? tr("🚀 ¡NITRO = PIRUETA!", "🚀 NITRO = TRICK!") : tr("¡SALTO!", "JUMP!"), COLORS.cyan, circ);
           }
           e.done = true;
           continue;
@@ -1053,7 +1054,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
             run.boosts++;
             run.shake = Math.max(run.shake, 0.25);
             audioManager.playNitroReady();
-            rally.getState().popup("BOOST!", COLORS.cyan);
+            rally.getState().popup(tr("¡TURBO!", "BOOST!"), COLORS.cyan);
           }
           e.done = true;
           continue;
@@ -1067,14 +1068,14 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
           run.slowTime = 0.7;
           e.done = true;
           audioManager.playSplash();
-          rally.getState().popup("SPLASH!", COLORS.cyan);
+          rally.getState().popup(tr("¡SPLASH!", "SPLASH!"), COLORS.cyan);
           continue;
         }
         // solid hit
         if (run.nitroTime > 0) {
-          smash(e, "SMASH!");
+          smash(e, tr("¡PUM!", "SMASH!"));
         } else if (car.smashSmall && SMALL.includes(e.kind as ObstacleKind)) {
-          smash(e, "CHIVA SMASH!");
+          smash(e, tr("¡CHIVAZO!", "CHIVA SMASH!"));
         } else if (run.invulnerable > 0) {
           e.passed = true;
         } else {
@@ -1177,12 +1178,12 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         run.score = Math.max(0, run.score - 300);
         run.combo = 0;
         audioManager.playShieldBreak();
-        gs.popup(`📸 ¡FOTOMULTA! COMPARENDO −${fine} 🍯`, COLORS.red, true);
+        gs.popup(tr(`📸 ¡FOTOMULTA! COMPARENDO −${fine} 🍯`, `📸 SPEED CAMERA! FINE −${fine} 🍯`), COLORS.red, true);
       } else {
         run.cleanCams++;
         const pts = award(150);
         audioManager.playMilestone();
-        gs.popup(`📸 ¡LIMPIO! +${pts}`, COLORS.gold, true);
+        gs.popup(tr(`📸 ¡LIMPIO! +${pts}`, `📸 CLEAN! +${pts}`), COLORS.gold, true);
       }
       return;
     }
@@ -1193,7 +1194,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       run.nearMisses++;
       bumpCombo();
       const pts = award(40);
-      rally.getState().popup(`NEAR MISS +${pts}`, COLORS.pink);
+      rally.getState().popup(tr(`¡RASPANDO! +${pts}`, `NEAR MISS +${pts}`), COLORS.pink);
       audioManager.playNearMiss();
     }
   }
@@ -1215,7 +1216,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         gs.popup(`+${pts}`, COLORS.gold);
         if (!wasReady && run.nitro >= 1) {
           audioManager.playNitroReady();
-          gs.popup("NITRO READY!", COLORS.orange, true);
+          gs.popup(tr("¡NITRO LISTO!", "NITRO READY!"), COLORS.orange, true);
         }
         break;
       }
@@ -1223,13 +1224,13 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         run.nitro = 1;
         award(100);
         audioManager.playNitroReady();
-        gs.popup("NITRO READY!", COLORS.orange, true);
+        gs.popup(tr("¡NITRO LISTO!", "NITRO READY!"), COLORS.orange, true);
         break;
       case "shield":
         run.shield = true;
         award(100);
         audioManager.playShield();
-        gs.popup("SHIELD UP!", COLORS.cyan, true);
+        gs.popup(tr("¡ESCUDO!", "SHIELD UP!"), COLORS.cyan, true);
         break;
       case "tunjo": {
         run.tunjos++;
@@ -1237,7 +1238,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         const pts = award(500);
         audioManager.playShield();
         audioManager.playMilestone();
-        gs.popup(`GOLDEN TUNJO! +${pts}`, COLORS.gold, true);
+        gs.popup(tr(`¡TUNJO DE ORO! +${pts}`, `GOLDEN TUNJO! +${pts}`), COLORS.gold, true);
         break;
       }
       case "heart":

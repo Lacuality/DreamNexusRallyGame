@@ -1,3 +1,4 @@
+import { tr } from "../lang";
 import type { BiomeType } from "../track";
 
 /** The regions of Colombia you drive through, for the map screen. */
@@ -14,21 +15,21 @@ export interface Region {
 export const REGIONS: Region[] = [
   {
     biome: "coffee_hills",
-    name: "Eje Cafetero",
-    place: "Quindío · Salento & Valle de Cocora",
+    name: tr("Eje Cafetero", "Coffee Triangle"),
+    place: tr("Quindío · Salento y Valle de Cocora", "Quindío · Salento & Cocora Valley"),
     emoji: "☕",
     lon: -75.57,
     lat: 4.64,
-    fact: "Colombia's coffee triangle. The wax palm, Colombia's national tree, grows here and can reach about 60 m — the tallest palm on Earth.",
+    fact: tr("El corazón del café de Colombia. Aquí crece la palma de cera, el árbol nacional, que puede llegar a unos 60 m: la palma más alta del mundo.", "Colombia's coffee triangle. The wax palm, Colombia's national tree, grows here and can reach about 60 m — the tallest palm on Earth."),
   },
   {
     biome: "andes_highland",
-    name: "Páramo Andino",
-    place: "Boyacá · Andes mountains",
+    name: tr("Páramo Andino", "Andean Páramo"),
+    place: tr("Boyacá · cordillera de los Andes", "Boyacá · Andes mountains"),
     emoji: "🏔️",
     lon: -72.9,
     lat: 5.6,
-    fact: "Páramos are high mountain wetlands that supply much of Colombia's water. Their frailejón plants grow only about 1 cm a year.",
+    fact: tr("Los páramos son humedales de alta montaña que dan gran parte del agua de Colombia. Sus frailejones crecen apenas 1 cm al año.", "Páramos are high mountain wetlands that supply much of Colombia's water. Their frailejón plants grow only about 1 cm a year."),
   },
   {
     biome: "pueblo",
@@ -37,16 +38,16 @@ export const REGIONS: Region[] = [
     emoji: "🏘️",
     lon: -75.16,
     lat: 6.23,
-    fact: "Famous for zócalos — colourful painted panels at the base of every house — and El Peñol, a giant rock you climb by around 700 steps.",
+    fact: tr("Famoso por sus zócalos, los paneles pintados de colores al pie de cada casa, y por El Peñol, una roca gigante que se sube por unos 700 escalones.", "Famous for zócalos — colourful painted panels at the base of every house — and El Peñol, a giant rock you climb by around 700 steps."),
   },
   {
     biome: "ciudad_perdida",
-    name: "Ciudad Perdida",
+    name: tr("Ciudad Perdida", "Lost City"),
     place: "Sierra Nevada de Santa Marta",
     emoji: "🗿",
     lon: -73.93,
     lat: 11.04,
-    fact: "Teyuna, the 'Lost City', was built by the Tayrona around 800 AD — centuries before Machu Picchu. It takes a multi-day jungle trek to reach it.",
+    fact: tr("Teyuna, la 'Ciudad Perdida', fue construida por los tayronas hacia el año 800, siglos antes que Machu Picchu. Se llega tras varios días de caminata por la selva.", "Teyuna, the 'Lost City', was built by the Tayrona around 800 AD — centuries before Machu Picchu. It takes a multi-day jungle trek to reach it."),
   },
   {
     biome: "comuna_13",
@@ -55,16 +56,16 @@ export const REGIONS: Region[] = [
     emoji: "🎨",
     lon: -75.62,
     lat: 6.25,
-    fact: "Once one of Medellín's toughest neighbourhoods, now famous for its street art, hip-hop and the outdoor escalators that opened in 2011.",
+    fact: tr("Antes uno de los barrios más duros de Medellín, hoy famoso por su arte callejero, el hip-hop y las escaleras eléctricas al aire libre que abrieron en 2011.", "Once one of Medellín's toughest neighbourhoods, now famous for its street art, hip-hop and the outdoor escalators that opened in 2011."),
   },
   {
     biome: "tatacoa",
-    name: "Desierto de la Tatacoa",
+    name: tr("Desierto de la Tatacoa", "Tatacoa Desert"),
     place: "Huila",
     emoji: "🌵",
     lon: -75.17,
     lat: 3.23,
-    fact: "Not really a desert but a dry tropical forest, with red and grey canyons and some of the clearest night skies in Colombia for stargazing.",
+    fact: tr("No es un desierto sino un bosque seco tropical, con cañones rojos y grises y uno de los cielos más claros de Colombia para ver estrellas.", "Not really a desert but a dry tropical forest, with red and grey canyons and some of the clearest night skies in Colombia for stargazing."),
   },
   {
     biome: "cali",
@@ -73,16 +74,16 @@ export const REGIONS: Region[] = [
     emoji: "💃",
     lon: -76.53,
     lat: 3.45,
-    fact: "Cali calls itself the world capital of salsa. The Cristo Rey statue watches over the city from the western hills, and El Gato del Río sits by the Cali River.",
+    fact: tr("Cali se llama a sí misma la capital mundial de la salsa. Cristo Rey cuida la ciudad desde los cerros del occidente y El Gato del Río descansa junto al río Cali.", "Cali calls itself the world capital of salsa. The Cristo Rey statue watches over the city from the western hills, and El Gato del Río sits by the Cali River."),
   },
   {
     biome: "cartagena",
     name: "Cartagena de Indias",
-    place: "Bolívar · Caribbean coast",
+    place: tr("Bolívar · costa Caribe", "Bolívar · Caribbean coast"),
     emoji: "🏰",
     lon: -75.51,
     lat: 10.39,
-    fact: "Its walled old city, forts and colourful balconies are a UNESCO World Heritage Site since 1984.",
+    fact: tr("Su ciudad amurallada, sus fuertes y sus balcones de colores son Patrimonio de la Humanidad de la UNESCO desde 1984.", "Its walled old city, forts and colourful balconies are a UNESCO World Heritage Site since 1984."),
   },
 ];
 

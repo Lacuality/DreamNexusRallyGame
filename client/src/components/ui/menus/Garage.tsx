@@ -1,3 +1,4 @@
+import { tr } from "@/lib/lang";
 import { useEffect, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -84,12 +85,12 @@ export function Garage({ onClose }: { onClose: () => void }) {
   );
 
   return (
-    <MenuShell title="🏁 Garage" onClose={onClose}>
+    <MenuShell title={tr("🏁 Garaje", "🏁 Garage")} onClose={onClose}>
       <Preview car={show.car} paint={show.paint} driver={show.driver} />
       <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-        {tabBtn("drivers", "🐾 Drivers")}
-        {tabBtn("cars", "🚗 Cars")}
-        {tabBtn("paint", "🎨 Paint")}
+        {tabBtn("drivers", tr("🐾 Pilotos", "🐾 Drivers"))}
+        {tabBtn("cars", tr("🚗 Karts", "🚗 Cars"))}
+        {tabBtn("paint", tr("🎨 Pintura", "🎨 Paint"))}
       </div>
 
       {tab === "drivers" && (
@@ -142,10 +143,10 @@ export function Garage({ onClose }: { onClose: () => void }) {
                 </div>
                 <div style={{ fontSize: 13, fontWeight: 700, margin: "4px 0 8px", opacity: 0.9 }}>{c.desc}</div>
                 <div style={{ display: "grid", gap: 4 }}>
-                  <StatBar label="Speed" value={c.stats.top} />
-                  <StatBar label="Accel" value={c.stats.accel} />
-                  <StatBar label="Handling" value={c.stats.handling} />
-                  <div style={{ fontSize: 12, fontWeight: 800 }}>{"❤️".repeat(c.stats.hearts)} hearts</div>
+                  <StatBar label={tr("Velocidad", "Speed")} value={c.stats.top} />
+                  <StatBar label={tr("Aceleración", "Accel")} value={c.stats.accel} />
+                  <StatBar label={tr("Manejo", "Handling")} value={c.stats.handling} />
+                  <div style={{ fontSize: 12, fontWeight: 800 }}>{"❤️".repeat(c.stats.hearts)} {tr("corazones", "hearts")}</div>
                 </div>
                 <div style={{ marginTop: 8 }}>
                   {owned ? (
@@ -158,7 +159,7 @@ export function Garage({ onClose }: { onClose: () => void }) {
                         color={UI.cyanBright}
                         style={{ width: "100%", fontSize: 16, minHeight: 44, padding: "8px 12px" }}
                       >
-                        DRIVE IT
+                        {tr("USAR ESTE", "DRIVE IT")}
                       </BigButton>
                     )
                   ) : (
@@ -173,7 +174,7 @@ export function Garage({ onClose }: { onClose: () => void }) {
                       color={UI.gold}
                       style={{ width: "100%", fontSize: 16, minHeight: 44, padding: "8px 12px" }}
                     >
-                      {trophyOk ? `BUY · 🍯 ${c.price.toLocaleString()}` : `🔒 ${c.unlock!.label}`}
+                      {trophyOk ? tr(`COMPRAR · 🍯 ${c.price.toLocaleString()}`, `BUY · 🍯 ${c.price.toLocaleString()}`) : `🔒 ${c.unlock!.label}`}
                     </BigButton>
                   )}
                 </div>
@@ -214,7 +215,7 @@ export function Garage({ onClose }: { onClose: () => void }) {
         </div>
       )}
       <p style={{ textAlign: "center", opacity: 0.75, fontWeight: 700, marginTop: 14 }}>
-        Earn 🍯 arequipe jars in every race. Drivers unlock with achievements, paint jobs by visiting regions.
+        {tr("Gana 🍯 tarros de arequipe en cada carrera. Los pilotos se desbloquean con logros y las pinturas visitando regiones.", "Earn 🍯 arequipe jars in every race. Drivers unlock with achievements, paint jobs by visiting regions.")}
       </p>
     </MenuShell>
   );

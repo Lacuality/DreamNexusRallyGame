@@ -1,10 +1,11 @@
+import { tr } from "@/lib/lang";
 import { useEffect, useState } from "react";
 import type { Line } from "@/lib/game/story";
 import { audioManager } from "@/lib/audio";
 import { BigButton, UI, panelStyle } from "../gameUi";
 
 /** Comic-style conversation shown before (and after) a story chapter. */
-export function StoryDialog({ title, subtitle, lines, onDone, doneLabel = "LET'S GO!" }: { title?: string; subtitle?: string; lines: Line[]; onDone: () => void; doneLabel?: string }) {
+export function StoryDialog({ title, subtitle, lines, onDone, doneLabel = tr("¡VAMOS!", "LET'S GO!") }: { title?: string; subtitle?: string; lines: Line[]; onDone: () => void; doneLabel?: string }) {
   const [i, setI] = useState(0);
   const [shown, setShown] = useState("");
   const line = lines[i];
@@ -74,7 +75,7 @@ export function StoryDialog({ title, subtitle, lines, onDone, doneLabel = "LET'S
       </div>
       <div style={{ width: "min(720px, 100%)", display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 12 }}>
         <span style={{ fontWeight: 800, opacity: 0.7 }}>
-          {i + 1}/{lines.length} · tap to continue
+          {i + 1}/{lines.length} · {tr("toca para continuar", "tap to continue")}
         </span>
         {i === lines.length - 1 && shown.length >= line.text.length && (
           <BigButton onClick={onDone} color={UI.gold}>

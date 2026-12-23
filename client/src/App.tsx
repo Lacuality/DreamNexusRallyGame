@@ -1,3 +1,4 @@
+import { tr } from "@/lib/lang";
 import { useEffect, useState } from "react";
 import { preloadAssets } from "./lib/game/assets";
 import { asset } from "./lib/env";
@@ -71,8 +72,8 @@ function App() {
       {!ready ? (
         <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18, color: "#fff", fontFamily: "'Nunito', system-ui, sans-serif" }}>
           <img src={asset("/dream-nexus-logo.png")} alt="Dream Nexus" style={{ width: 160, filter: "drop-shadow(0 0 12px rgba(255,255,255,0.8))", animation: "dnrFloat 2s ease-in-out infinite" }} />
-          <div style={{ fontFamily: "'Bungee', sans-serif", fontSize: 28, color: "#5fd8ff", animation: "dnrPulse 1s ease-in-out infinite" }}>CARGANDO LA PISTA…</div>
-          <div style={{ fontWeight: 800, opacity: 0.8 }}>Preparando los karts 🏁</div>
+          <div style={{ fontFamily: "'Bungee', sans-serif", fontSize: 28, color: "#5fd8ff", animation: "dnrPulse 1s ease-in-out infinite" }}>{tr("CARGANDO LA PISTA…", "LOADING THE TRACK…")}</div>
+          <div style={{ fontWeight: 800, opacity: 0.8 }}>{tr("Preparando los karts 🏁", "Getting the karts ready 🏁")}</div>
         </div>
       ) : phase === "menu" ? (
         <TitleScreenImmersive isFullscreen={isFullscreen} onToggleFullscreen={toggle} isFullscreenSupported={isSupported} />

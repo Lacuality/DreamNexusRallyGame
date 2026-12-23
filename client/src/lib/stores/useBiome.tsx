@@ -1,3 +1,4 @@
+import { tr } from "../lang";
 import { create } from "zustand";
 import { biomeAt, type BiomeType } from "@/lib/track";
 import { mood } from "@/lib/game/laps";
@@ -36,8 +37,8 @@ export interface BiomeConfig {
 
 export const BIOME_CONFIGS: Record<BiomeType, BiomeConfig> = {
   coffee_hills: {
-    name: "Coffee Hills",
-    subtitle: "Eje Cafetero",
+    name: tr("Colinas del Café", "Coffee Hills"),
+    subtitle: tr("Eje Cafetero", "Colombia's Coffee Triangle"),
     skyTop: "#2f8fee",
     skyHorizon: "#bfe6f5",
     fogColor: "#bfe6f5",
@@ -51,8 +52,8 @@ export const BIOME_CONFIGS: Record<BiomeType, BiomeConfig> = {
     mountainColor: "#3f7f5a",
   },
   andes_highland: {
-    name: "Andes Highland",
-    subtitle: "Páramo de los Frailejones",
+    name: tr("Altiplano Andino", "Andes Highland"),
+    subtitle: tr("Páramo de los Frailejones", "Páramo of the Frailejones"),
     skyTop: "#3f86e0",
     skyHorizon: "#cfe9fb",
     fogColor: "#cfe9fb",
@@ -66,8 +67,8 @@ export const BIOME_CONFIGS: Record<BiomeType, BiomeConfig> = {
     mountainColor: "#5f7fb0",
   },
   pueblo: {
-    name: "Pueblo",
-    subtitle: "Colorful mountain village",
+    name: tr("Pueblo", "Painted Village"),
+    subtitle: tr("Pueblo de colores en la montaña", "Colorful mountain village"),
     skyTop: "#f47a3c",
     skyHorizon: "#ffd9a8",
     fogColor: "#ffd9a8",
@@ -81,7 +82,7 @@ export const BIOME_CONFIGS: Record<BiomeType, BiomeConfig> = {
     mountainColor: "#9a6a5a",
   },
   ciudad_perdida: {
-    name: "Ciudad Perdida",
+    name: tr("Ciudad Perdida", "Lost City"),
     subtitle: "Teyuna · Sierra Nevada de Santa Marta",
     skyTop: "#3fb0a8",
     skyHorizon: "#cfe3d6",
@@ -97,7 +98,7 @@ export const BIOME_CONFIGS: Record<BiomeType, BiomeConfig> = {
   },
   comuna_13: {
     name: "Comuna 13",
-    subtitle: "Medellín de noche · graffiti & neon",
+    subtitle: tr("Medellín de noche · graffiti & neon", "Medellín by night · graffiti & neon"),
     skyTop: "#140a2e",
     skyHorizon: "#ff4f9a",
     fogColor: "#3b1c55",
@@ -111,8 +112,8 @@ export const BIOME_CONFIGS: Record<BiomeType, BiomeConfig> = {
     mountainColor: "#2a1840",
   },
   tatacoa: {
-    name: "Desierto de la Tatacoa",
-    subtitle: "Huila · red canyons & starry skies",
+    name: tr("Desierto de la Tatacoa", "Tatacoa Desert"),
+    subtitle: tr("Huila · cañones rojos y cielo estrellado", "Huila · red canyons & starry skies"),
     skyTop: "#2a78e6",
     skyHorizon: "#f6d7a7",
     fogColor: "#f0cfa0",
@@ -127,7 +128,7 @@ export const BIOME_CONFIGS: Record<BiomeType, BiomeConfig> = {
   },
   cali: {
     name: "Cali",
-    subtitle: "Valle del Cauca · capital mundial de la salsa",
+    subtitle: tr("Valle del Cauca · capital mundial de la salsa", "Valle del Cauca · world capital of salsa"),
     skyTop: "#5a55d6",
     skyHorizon: "#ffb36b",
     fogColor: "#f4b27e",
@@ -142,7 +143,7 @@ export const BIOME_CONFIGS: Record<BiomeType, BiomeConfig> = {
   },
   cartagena: {
     name: "Cartagena de Indias",
-    subtitle: "Bolívar · walled city on the Caribbean",
+    subtitle: tr("Bolívar · ciudad amurallada del Caribe", "Bolívar · walled city on the Caribbean"),
     skyTop: "#1596ee",
     skyHorizon: "#bfefff",
     fogColor: "#c6f0ff",

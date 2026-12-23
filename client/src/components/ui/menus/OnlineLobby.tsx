@@ -1,3 +1,4 @@
+import { tr } from "@/lib/lang";
 import { useEffect, useState } from "react";
 import { Users, Copy, Play, LogOut, Wifi } from "lucide-react";
 import { room, makeRoomCode, myId, type Peer } from "@/lib/game/net";
@@ -27,7 +28,7 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
 
   const me = (host: boolean): Peer => ({
     id: myId,
-    name: playerName || "Racer",
+    name: playerName || tr("Piloto", "Racer"),
     car: profile.car,
     driver: profile.driver,
     paint: profile.paint,
@@ -38,7 +39,7 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
 
   // you can change driver while everyone waits: tell the room
   useEffect(() => {
-    room.update({ name: playerName || "Racer", car: profile.car, driver: profile.driver, paint: profile.paint, avatar: profile.avatar, phrase: profile.phrase });
+    room.update({ name: playerName || tr("Piloto", "Racer"), car: profile.car, driver: profile.driver, paint: profile.paint, avatar: profile.avatar, phrase: profile.phrase });
   }, [playerName, profile.car, profile.driver, profile.paint, profile.avatar, profile.phrase]);
 
   const join = async (c: string, host: boolean) => {
@@ -48,7 +49,7 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
       await room.join(c, me(host));
       setCode(room.code);
     } catch (e: any) {
-      setError(e?.message || "Could not connect");
+      setError(e?.message || tr("No se pudo conectar", "Could not connect"));
     } finally {
       setBusy(false);
     }
@@ -63,14 +64,14 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
   };
 
   const isHost = room.isHost();
-  if (picking) return <DriverSelect go="¡LISTO!" onClose={() => setPicking(false)} onGo={() => setPicking(false)} />;
+  if (picking) return <DriverSelect go={tr("¡LISTO!", "DONE!")} onClose={() => setPicking(false)} onGo={() => setPicking(false)} />;
 
   return (
-    <MenuShell title="👥 Race with Friends" onClose={onClose}>
-      {!playerName && <p style={{ color: UI.warm, fontWeight: 800 }}>Tip: tap your name at the top-left of the start screen so friends know who you are.</p>}
+    <MenuShell title={tr("👥 Corre con amigos", "👥 Race with Friends")} onClose={onClose}>
+      {!playerName && <p style={{ color: UI.warm, fontWeight: 800 }}>{tr("Consejo: toca tu nombre arriba a la izquierda en el inicio para que tus amigos sepan quién eres.", "Tip: tap your name at the top-left of the start screen so friends know who you are.")}</p>}
       {!room.online && (
         <p style={{ fontWeight: 800, opacity: 0.85, display: "flex", gap: 8, alignItems: "center" }}>
-          <Wifi size={16} style={{ flexShrink: 0 }} /> Online database not connected — rooms only work between tabs on this device.
+          <Wifi size={16} style={{ flexShrink: 0 }} /> {tr("Sin conexión al servidor: las salas solo funcionan entre pestañas de este dispositivo.", "Online database not connected — rooms only work between tabs on this device.")}
         </p>
       )}
 
@@ -81,27 +82,27 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
             <span style={{ display: "block", fontFamily: UI.display, fontSize: 17 }}>{driverById(profile.driver).name}</span>
             <span style={{ display: "block", fontWeight: 700, fontSize: 13, opacity: 0.85 }}>{driverById(profile.driver).power.emoji} {driverById(profile.driver).power.how}</span>
           </span>
-          <span style={{ fontFamily: UI.display, fontSize: 14, color: UI.gold }}>CAMBIAR</span>
+          <span style={{ fontFamily: UI.display, fontSize: 14, color: UI.gold }}>{tr("CAMBIAR", "CHANGE")}</span>
         </button>
       </Card>
 
       {!code ? (
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
           <Card>
-            <div style={{ fontFamily: UI.display, fontSize: 20, marginBottom: 8 }}>Create a room</div>
-            <p style={{ margin: "0 0 10px", fontWeight: 700 }}>You get a code to send to your friends (WhatsApp it!). Everyone races the same circuit live.</p>
+            <div style={{ fontFamily: UI.display, fontSize: 20, marginBottom: 8 }}>{tr("Crear una sala", "Create a room")}</div>
+            <p style={{ margin: "0 0 10px", fontWeight: 700 }}>{tr("Recibes un código para mandar a tus amigos (¡por WhatsApp!). Todos corren en vivo en el mismo circuito.", "You get a code to send to your friends (WhatsApp it!). Everyone races the same circuit live.")}</p>
             <BigButton onClick={() => join(makeRoomCode(), true)} disabled={busy} color={UI.gold} style={{ width: "100%" }}>
-              CREATE ROOM
+              {tr("CREAR SALA", "CREATE ROOM")}
             </BigButton>
           </Card>
           <Card>
-            <div style={{ fontFamily: UI.display, fontSize: 20, marginBottom: 8 }}>Join a room</div>
+            <div style={{ fontFamily: UI.display, fontSize: 20, marginBottom: 8 }}>{tr("Entrar a una sala", "Join a room")}</div>
             <div style={{ display: "flex", gap: 8 }}>
               <input
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4))}
-                placeholder="CODE"
-                aria-label="Room code"
+                placeholder={tr("CÓDIGO", "CODE")}
+                aria-label={tr("Código de la sala", "Room code")}
                 size={4}
                 autoCapitalize="characters"
                 autoComplete="off"
@@ -121,7 +122,7 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
                 }}
               />
               <BigButton onClick={() => join(joinCode, false)} disabled={busy || joinCode.length !== 4} color={UI.cyanBright}>
-                JOIN
+                {tr("ENTRAR", "JOIN")}
               </BigButton>
             </div>
           </Card>
@@ -132,12 +133,12 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
           <Card active>
             <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
               <div>
-                <div style={{ fontWeight: 800, color: UI.warm }}>ROOM CODE</div>
+                <div style={{ fontWeight: 800, color: UI.warm }}>{tr("CÓDIGO DE LA SALA", "ROOM CODE")}</div>
                 <div style={{ fontFamily: UI.display, fontSize: 44, letterSpacing: "0.2em", color: UI.gold }}>{code}</div>
               </div>
               <BigButton
                 onClick={() => {
-                  const text = `Race me in Dream Nexus Rally! Room code: ${code} — https://lacuality.github.io/DreamNexusRallyGame/`;
+                  const text = tr(`¡Corre contra mí en Dream Nexus Rally! Código de la sala: ${code} — https://lacuality.github.io/DreamNexusRallyGame/`, `Race me in Dream Nexus Rally! Room code: ${code} — https://lacuality.github.io/DreamNexusRallyGame/`);
                   if (navigator.share) navigator.share({ text }).catch(() => {});
                   else navigator.clipboard?.writeText(text);
                 }}
@@ -145,12 +146,12 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
                 style={{ fontSize: 16 }}
               >
                 <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
-                  <Copy size={18} /> SHARE
+                  <Copy size={18} /> {tr("COMPARTIR", "SHARE")}
                 </span>
               </BigButton>
               <BigButton onClick={() => room.leave().then(() => setCode(""))} color={UI.warm} style={{ fontSize: 16 }}>
                 <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
-                  <LogOut size={18} /> LEAVE
+                  <LogOut size={18} /> {tr("SALIR", "LEAVE")}
                 </span>
               </BigButton>
             </div>
@@ -158,27 +159,27 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
 
           <Card>
             <div style={{ fontFamily: UI.display, fontSize: 18, display: "flex", gap: 8, alignItems: "center", marginBottom: 6 }}>
-              <Users size={20} /> Racers ({peers.length})
+              <Users size={20} /> {tr("Pilotos", "Racers")} ({peers.length})
             </div>
             {peers.map((p) => (
               <div key={p.id} style={{ display: "flex", gap: 10, alignItems: "center", fontWeight: 800, padding: "4px 0" }}>
                 <span style={{ fontSize: 24 }}>{avatarOf(p.avatar, p.driver)}</span>
                 <span style={{ flex: 1 }}>
-                  {p.name} {p.id === myId && "(you)"} {p.host && "👑"}
+                  {p.name} {p.id === myId && tr("(tú)", "(you)")} {p.host && "👑"}
                 </span>
                 <span style={{ fontSize: 13, opacity: 0.8 }}>{carById(p.car).name}</span>
               </div>
             ))}
-            {peers.length < 2 && <div style={{ opacity: 0.7, fontWeight: 700 }}>Waiting for friends to join…</div>}
+            {peers.length < 2 && <div style={{ opacity: 0.7, fontWeight: 700 }}>{tr("Esperando a que entren tus amigos…", "Waiting for friends to join…")}</div>}
           </Card>
 
           {isHost ? (
             <>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8 }}>
                 {[
-                  { on: "race" as const, icon: "🏁", title: "Carrera", text: "Clean racing. Fastest driver wins." },
-                  { on: "loco" as const, icon: "🥑", title: "Rally Loco", text: "Power-ups on! Avocados, bananas, voladores…" },
-                  { on: "knockout" as const, icon: "❌", title: "Eliminación", text: "Power-ups on. When the clock hits zero, last place is out. One wins." },
+                  { on: "race" as const, icon: "🏁", title: tr("Carrera", "Race"), text: tr("Carrera limpia. Gana el más rápido.", "Clean racing. Fastest driver wins.") },
+                  { on: "loco" as const, icon: "🥑", title: tr("Rally Loco", "Crazy Rally"), text: tr("¡Con poderes! Aguacates, cáscaras, voladores…", "Items on! Avocados, bananas, rockets…") },
+                  { on: "knockout" as const, icon: "❌", title: tr("Eliminación", "Elimination"), text: tr("Con poderes. Cuando el reloj llega a cero, el último queda fuera. Gana uno.", "Items on. When the clock hits zero, last place is out. One wins.") },
                 ].map((o) => (
                   <Card key={o.title} active={kind === o.on} onClick={() => setKind(o.on)} style={{ padding: 10 }}>
                     <div style={{ fontFamily: UI.display, fontSize: 18 }}>
@@ -204,12 +205,12 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
               </div>
               <BigButton onClick={start} disabled={kind === "knockout" && peers.length < 2} color={UI.gold}>
                 <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
-                  <Play size={24} fill="currentColor" /> {kind === "loco" ? "START RALLY LOCO" : kind === "race" ? "START RACE FOR EVERYONE" : peers.length < 2 ? "YOU NEED A FRIEND FOR THIS ONE" : "START ELIMINACIÓN"}
+                  <Play size={24} fill="currentColor" /> {kind === "loco" ? tr("EMPEZAR RALLY LOCO", "START CRAZY RALLY") : kind === "race" ? tr("EMPEZAR LA CARRERA PARA TODOS", "START RACE FOR EVERYONE") : peers.length < 2 ? tr("PARA ESTA NECESITAS UN AMIGO", "YOU NEED A FRIEND FOR THIS ONE") : tr("EMPEZAR ELIMINACIÓN", "START ELIMINATION")}
                 </span>
               </BigButton>
             </>
           ) : (
-            <p style={{ textAlign: "center", fontWeight: 800 }}>The host 👑 picks the circuit and starts the race. Get ready!</p>
+            <p style={{ textAlign: "center", fontWeight: 800 }}>{tr("El anfitrión 👑 elige el circuito y empieza la carrera. ¡Prepárate!", "The host 👑 picks the circuit and starts the race. Get ready!")}</p>
           )}
         </div>
       )}
