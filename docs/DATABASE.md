@@ -24,6 +24,13 @@ visitors can only *read* the tables, scores can only be written through `submit_
 (keeps each player's best, rejects silly numbers) and stats through `record_run`
 (only adds one run). Achievements can only be inserted, not edited.
 
+## If online rooms stop working
+
+Supabase pauses free projects after about a week without use. The GitHub job
+`keep-database-awake.yml` reads one row every other day to prevent that. If it still pauses, open the
+project at https://supabase.com/dashboard and resume it (about 5 minutes). GitHub switches scheduled
+jobs off after 60 days without changes to the repo; turn it back on under Actions.
+
 ## Local development
 
 Create a `.env` file in the repo root (it is git-ignored):

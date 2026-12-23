@@ -1,0 +1,21 @@
+name: Keep the online database awake
+
+# Supabase pauses free projects after about a week without use, which breaks rooms and the leaderboard.
+# Reads one leaderboard row every other day; a failed run means the database is down.
+on:
+  schedule:
+    - cron: "17 6 */2 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read one leaderboard row
+        run: curl -fsS --retry 3 --retry-all-errors --max-time 30 -o /dev/null -w "HTTP %{http_code}\n" "$URL/rest/v1/leaderboard?select=*&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY"
+        env:
+          URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
+          KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY }}
