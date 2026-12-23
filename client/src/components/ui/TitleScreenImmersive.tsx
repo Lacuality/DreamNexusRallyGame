@@ -164,8 +164,8 @@ function Credits() {
 
 function Modal({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
   return (
-    <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(14,18,40,0.82)", zIndex: 30, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ position: "relative", width: "min(520px, 100%)" }}>
+    <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(14,18,40,0.82)", zIndex: 30, display: "flex", overflowY: "auto", padding: "26px 16px" }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ position: "relative", width: "min(520px, 100%)", margin: "auto" }}>
         <IconButton label="Close" onClick={onClose} size={52} style={{ position: "absolute", top: -18, right: -10, zIndex: 2 }}>
           <X size={28} strokeWidth={3} />
         </IconButton>
