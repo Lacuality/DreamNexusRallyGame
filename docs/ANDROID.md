@@ -8,20 +8,32 @@ internet, and we keep one codebase for web and Android.
 ## 1. Make the phone version good enough (no account needed)
 - [ ] Play on 2 or 3 real phones, one of them cheap: steering, speed, heat, sound
 - [ ] A full online Eliminación between two phones
-- [ ] Check the licence of every song, sound and 3D model in `client/public`
+- [x] Licences: music is CC BY 4.0 (allowed in a store app, keep the credits screen); sounds and models are CC0
+- [x] The app leaves out files the game never loads (16 MB): `models/rally-wheel.glb`, `pixel-bunny*`, `textures/`,
+      `geometries/`, `fonts/`. Nobody knows their licence, so they must not ship. They are still on the website
 
 ## 2. Build the app
-- [ ] Add Capacitor and an Android project, target Android 16 (API 36). Required since 31 August 2026;
-      API 37 is expected from August 2027
-- [ ] Full screen, back button, pause when the app goes to the background
-- [ ] Challenge and room links must still point to the public website
-- [ ] App icon and splash screen from the Dream Nexus logo
-- [ ] Signing key: make one and keep a backup outside this computer
+Test app: `npm run android` makes `android/app/build/outputs/apk/debug/app-debug.apk`.
+It needs Java 21 in `C:\Users\<you>\.jdks`, and `.env.android` in this folder (not in git) with
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`: the same two public values as in `docs/DATABASE.md`.
+The version comes from `package.json`: raise it before every upload to Google.
+
+- [x] Capacitor 8 and the Android project, for Android 16 (API 36); works from Android 7. API 36 is required
+      since 31 August 2026; API 37 is expected from August 2027
+- [x] Full screen, back button, share menu, vibration, app icon and start screen
+- [x] Challenge and room links always point to the public website (`client/src/lib/site.ts`)
+- [x] Fonts inside the app, so it works offline
+- [x] Full screen confirmed on a real phone (23 December, 2.3.0)
+- [ ] Still to try on a real phone: back,
+      sharing, music stopping when you leave the app, online room
+- [ ] Decide the app ID before the first upload: `digital.dreamnexus.rally`. It can never change afterwards
+- [ ] Signing key: make one and keep a backup outside this computer. Then `npm run android release`
 
 ## 3. Rules to be ready for
-- [ ] Privacy policy page: nickname, scores, player code; no email, no location, no ads
-- [ ] Deleting data: the profile already has "Borrar mi perfil en línea". Google also wants a web page
-      for this if the player code counts as an account. Leaderboard scores and achievements are stored
+- [x] Privacy page written: `client/public/privacy.html`, linked from Credits. Online since v2.4.0
+- [ ] Confirm what it promises: contact through dreamnexus.digital, scores deleted within 30 days, ages 13+
+- [ ] Deleting data: the profile already has "Borrar mi perfil en línea". The web page Google
+      may want for this is `privacy.html#delete`. Leaderboard scores and achievements are stored
       by name and are not deleted by that button yet
 - [ ] Names and podium phrases are seen by strangers: probably needs report/block and a word filter (check)
 - [ ] Age group: choose 13+ unless you want the stricter rules for children (check)

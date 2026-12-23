@@ -7,10 +7,11 @@ import { DRIVERS, driverById, isUnlocked, type DriverId } from "@/lib/game/garag
 import { useProfile } from "@/lib/stores/useProfile";
 import { audioManager } from "@/lib/audio";
 import { MenuShell } from "./MenuShell";
+import { CarSelect } from "./CarSelect";
 import { BigButton, UI, panelStyle } from "../gameUi";
 import { isTouchDevice } from "@/lib/input";
 
-/** Before a race: meet the drivers, see their super move, pick one. */
+/** Before a race: meet the drivers, see their super move, pick one; then the car. */
 export function DriverSelect({ onClose, onGo, go = tr("¡A CORRER!", "LET'S RACE!"), powers = true }: { onClose: () => void; onGo: () => void; go?: string; powers?: boolean }) {
   const profile = useProfile();
   const prog = profile.progressNow();
@@ -18,6 +19,7 @@ export function DriverSelect({ onClose, onGo, go = tr("¡A CORRER!", "LET'S RACE
   const d = driverById(seen);
   const ok = isUnlocked(d.unlock, prog);
   const touch = isTouchDevice();
+  const [step, setStep] = useState<"driver" | "car">("driver");
 
   const look = (id: DriverId) => {
     if (id === seen) return;
@@ -29,13 +31,14 @@ export function DriverSelect({ onClose, onGo, go = tr("¡A CORRER!", "LET'S RACE
     if (!ok) return;
     audioManager.unlock();
     audioManager.playConfirm();
-    onGo();
+    setStep("car");
   };
 
   useEffect(() => {
+    if (step === "car") return;
     const onKey = (e: KeyboardEvent) => {
-      const step = e.key === "ArrowRight" || e.key === "d" ? 1 : e.key === "ArrowLeft" || e.key === "a" ? -1 : 0;
-      if (step) look(DRIVERS[(DRIVERS.findIndex((x) => x.id === seen) + step + DRIVERS.length) % DRIVERS.length].id);
+      const dir = e.key === "ArrowRight" || e.key === "d" ? 1 : e.key === "ArrowLeft" || e.key === "a" ? -1 : 0;
+      if (dir) look(DRIVERS[(DRIVERS.findIndex((x) => x.id === seen) + dir + DRIVERS.length) % DRIVERS.length].id);
       // on a focused button Enter already clicks it
       else if (e.key === "Enter" && !e.repeat && !(e.target instanceof HTMLButtonElement)) start();
       else return;
@@ -45,8 +48,10 @@ export function DriverSelect({ onClose, onGo, go = tr("¡A CORRER!", "LET'S RACE
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  if (step === "car") return <CarSelect go={go} onBack={() => setStep("driver")} onGo={onGo} />;
+
   return (
-    <MenuShell title={tr("Elige tu piloto", "Choose your driver")} onClose={onClose}>
+    <MenuShell title={tr("Elige tu piloto", "Choose your driver")} onClose={onClose} column>
       <div style={{ ...panelStyle, padding: 0, overflow: "hidden", display: "flex", flexWrap: "wrap", marginBottom: 12 }}>
         <div style={{ flex: "1 1 280px", height: "clamp(150px, 27vh, 320px)", background: "radial-gradient(circle at 50% 70%, #ffd98a 0%, #ff8f5a 45%, #7a2f7a 100%)" }}>
           <Canvas dpr={touch ? [1, 1.5] : [1, 2]} camera={{ position: [0.9, 1.35, 3.9], fov: 36 }} onCreated={({ camera }) => camera.lookAt(0, 0.8, 0)}>
@@ -74,7 +79,7 @@ export function DriverSelect({ onClose, onGo, go = tr("¡A CORRER!", "LET'S RACE
         </div>
       </div>
 
-      <div role="group" aria-label={tr("Pilotos", "Drivers")} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(56px, 1fr))", gap: 8, marginBottom: 12 }}>
+      <div role="group" className="dnr-picks" aria-label={tr("Pilotos", "Drivers")} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(56px, 1fr))", gap: 8, marginBottom: 12 }}>
         {DRIVERS.map((x) => {
           const open = isUnlocked(x.unlock, prog);
           const on = x.id === seen;
@@ -104,7 +109,7 @@ export function DriverSelect({ onClose, onGo, go = tr("¡A CORRER!", "LET'S RACE
       <div style={{ position: "sticky", bottom: 0 }}>
         <BigButton onClick={start} disabled={!ok} color={UI.gold} style={{ width: "100%" }}>
           <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
-            {ok ? <Play size={22} fill="currentColor" /> : <Lock size={20} />} {ok ? go : tr("BLOQUEADO", "LOCKED")}
+            {ok ? <Play size={22} fill="currentColor" /> : <Lock size={20} />} {ok ? tr("AHORA TU CARRO", "NOW YOUR CAR") : tr("BLOQUEADO", "LOCKED")}
           </span>
         </BigButton>
       </div>

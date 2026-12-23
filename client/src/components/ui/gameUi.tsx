@@ -84,7 +84,7 @@ export function IconButton({
         onClick();
         (e.currentTarget as HTMLButtonElement).blur();
       }}
-      className="dnr-press"
+      className="dnr-press dnr-icon"
       style={{
         width: size,
         height: size,
@@ -172,6 +172,9 @@ export function GameStyles() {
       .dnr-card { transition: transform 0.16s cubic-bezier(.2,.9,.3,1.4), filter 0.15s ease; }
       .dnr-card:hover { transform: translateY(-6px) rotate(0deg) scale(1.03) !important; filter: brightness(1.06); z-index: 2; }
       .dnr-card:active { transform: translateY(3px) scale(0.97) !important; }
+      @media (max-height: 500px) { .dnr-picks { order: -1; } } /* sideways phones: the choices first */
+      .dnr-icon:active { background: ${UI.gold} !important; color: ${UI.ink} !important; }
+      @keyframes dnrFlash { from { opacity: 0.9; } to { opacity: 0; } }
       @keyframes dnrNudge { 0%,100% { transform: skewX(12deg) translateX(0); } 50% { transform: skewX(12deg) translateX(5px); } }
       @keyframes dnrWiggle { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
       @keyframes dnrStripes { from { background-position: 0 0; } to { background-position: 56px 0; } }

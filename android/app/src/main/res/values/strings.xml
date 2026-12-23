@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Dream Nexus Rally</string>
+    <string name="title_activity_main">Dream Nexus Rally</string>
+    <string name="package_name">digital.dreamnexus.rally</string>
+    <string name="custom_url_scheme">digital.dreamnexus.rally</string>
+</resources>

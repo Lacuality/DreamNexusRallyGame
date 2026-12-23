@@ -1,4 +1,5 @@
 import { tr } from "../lang";
+import { SITE } from "../site";
 import { CARS, DRIVERS, PAINTS } from "./garage";
 import { ALL_CIRCUITS } from "./circuits";
 import { loopData } from "../track";
@@ -132,7 +133,7 @@ export function challengeFromUrl(): Ghost | "bad" | null {
   return m ? decodeGhost(m[1]) ?? "bad" : null;
 }
 
-export const challengeUrl = (g: Ghost) => `${location.origin}${location.pathname}#reto=${encodeGhost(g)}`;
+export const challengeUrl = (g: Ghost) => `${SITE}#reto=${encodeGhost(g)}`;
 
 // shared live state: a hot patch would leave two copies running, so reload instead
 if (import.meta.hot) import.meta.hot.accept(() => location.reload());

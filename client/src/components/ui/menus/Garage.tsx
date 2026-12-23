@@ -19,10 +19,10 @@ function Turntable({ children }: { children: React.ReactNode }) {
   return <group ref={ref}>{children}</group>;
 }
 
-function Preview({ car, paint, driver }: { car: CarId; paint: PaintId; driver: DriverId }) {
+export function Preview({ car, paint, driver, style }: { car: CarId; paint: PaintId; driver: DriverId; style?: React.CSSProperties }) {
   const touch = isTouchDevice();
   return (
-    <div style={{ height: touch ? 200 : 260, borderRadius: 18, overflow: "hidden", background: "linear-gradient(#3d9be0,#bfe6f5)", marginBottom: 12 }}>
+    <div style={{ height: touch ? 200 : 260, borderRadius: 18, overflow: "hidden", background: "linear-gradient(#3d9be0,#bfe6f5)", marginBottom: 12, ...style }}>
       <Canvas dpr={[1, 1.5]} camera={{ position: [5.5, 3.2, 6.5], fov: 40 }} onCreated={({ camera }) => camera.lookAt(0, 1, 0)}>
         <hemisphereLight intensity={0.9} color="#ffffff" groundColor="#4f9a3c" />
         <directionalLight position={[5, 8, 5]} intensity={1.6} />

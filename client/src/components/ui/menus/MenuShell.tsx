@@ -5,7 +5,7 @@ import { IconButton, UI, panelStyle } from "../gameUi";
 import { useProfile } from "@/lib/stores/useProfile";
 
 /** Full-screen menu page with a title, the jar wallet and a close button. */
-export function MenuShell({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function MenuShell({ title, onClose, children, wide = false, column = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; column?: boolean }) {
   const wallet = useProfile((s) => s.wallet);
   return (
     <div
@@ -32,7 +32,7 @@ export function MenuShell({ title, onClose, children, wide = false }: { title: s
           <X size={28} strokeWidth={3} />
         </IconButton>
       </div>
-      <div style={{ width: wide ? "min(1100px, 100%)" : "min(760px, 100%)", minWidth: 0, maxWidth: "100%", animation: "dnrFadeIn 0.25s ease-out" }}>{children}</div>
+      <div style={{ width: wide ? "min(1100px, 100%)" : "min(760px, 100%)", minWidth: 0, maxWidth: "100%", ...(column && { display: "flex", flexDirection: "column" }), animation: "dnrFadeIn 0.25s ease-out" }}>{children}</div>
     </div>
   );
 }

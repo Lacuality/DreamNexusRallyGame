@@ -1,3 +1,4 @@
+import { isApp } from '@/lib/native';
 import { useRef, useState, useEffect, useCallback } from 'react';
 
 export function useFullscreen() {
@@ -70,7 +71,7 @@ export function useFullscreen() {
     }
   }, [isFullscreen, enter, exit]);
 
-  const isSupported = !!(
+  const isSupported = !isApp && !!(
     document.fullscreenEnabled ||
     (document as any).webkitFullscreenEnabled ||
     (document as any).mozFullScreenEnabled ||

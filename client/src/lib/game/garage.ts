@@ -135,6 +135,7 @@ export interface CarStats {
 
 export interface Car {
   id: CarId;
+  emoji: string;
   name: string;
   desc: string;
   price: number; // arequipe jars
@@ -146,6 +147,7 @@ export interface Car {
 export const CARS: Car[] = [
   {
     id: "rally7",
+    emoji: "🚗",
     name: "Rally 7",
     desc: tr("El fiel carro de rally de Pixel. Equilibrado en todo.", "Pixel's trusty rally hatch. Balanced at everything."),
     price: 0,
@@ -154,6 +156,7 @@ export const CARS: Car[] = [
   },
   {
     id: "cuatro",
+    emoji: "🚘",
     name: "El Cuatro",
     desc: tr("El clásico carrito familiar de las carreteras de Colombia. Súper ágil.", "The classic little family car of every Colombian road. Super nimble."),
     price: 250,
@@ -162,6 +165,7 @@ export const CARS: Car[] = [
   },
   {
     id: "willys",
+    emoji: "🚙",
     name: "Willys Cafetero",
     desc: tr("El jeep de las fincas cafeteras. Fuerte, y el barro no le importa.", "The coffee-farm jeep. Tough, and doesn't care about mud."),
     price: 500,
@@ -170,6 +174,7 @@ export const CARS: Car[] = [
   },
   {
     id: "taxi",
+    emoji: "🚕",
     name: tr("Taxi Amarillo", "Yellow Taxi"),
     desc: tr("La leyenda amarilla de Bogotá. Arranca rápido y se cuela en el tráfico.", "Bogotá's yellow legend. Quick off the line and slips through traffic."),
     price: 900,
@@ -178,6 +183,7 @@ export const CARS: Car[] = [
   },
   {
     id: "chiva",
+    emoji: "🚌",
     unlock: { label: tr("Gana cualquier trofeo en la Copa Tropical", "Win any trophy in the Tropical Cup"), test: (p) => hasTrophy(p, "tropical", "*") },
     name: tr("La Chiva Rumbera", "Party Chiva"),
     desc: tr("¡El bus de la rumba! Lento, pero tiene 5 corazones y se lleva por delante conos y bultos.", "The party bus! Slow, but 5 hearts and it ploughs through cones and sacks."),
@@ -187,8 +193,9 @@ export const CARS: Car[] = [
   },
   {
     id: "dn",
+    emoji: "🏎️",
     unlock: { label: tr("Oro en la Copa Dream Nexus (cualquier cilindraje)", "Gold in the Dream Nexus Cup (any class)"), test: (p) => hasTrophy(p, "nexus", "*", "gold") },
-    name: tr("DN Prototype", "Prototipo DN"),
+    name: tr("Prototipo DN", "DN Prototype"),
     desc: tr("El superdeportivo neón de Dream Nexus. El más rápido de Colombia, con nitro más largo.", "Dream Nexus' neon hypercar. Fastest car in Colombia, longer nitro."),
     price: 3000,
     defaultPaint: "rosaNeon",

@@ -1,3 +1,5 @@
+import { shareText } from "@/lib/native";
+import { SITE } from "@/lib/site";
 import { tr } from "@/lib/lang";
 import { useEffect, useState } from "react";
 import { Users, Copy, Play, LogOut, Wifi } from "lucide-react";
@@ -79,7 +81,7 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
         <button type="button" style={{ all: "unset", cursor: "pointer", display: "flex", gap: 12, alignItems: "center", width: "100%" }}>
           <span style={{ fontSize: 36, lineHeight: 1 }}>{driverById(profile.driver).emoji}</span>
           <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: "block", fontFamily: UI.display, fontSize: 17 }}>{driverById(profile.driver).name}</span>
+            <span style={{ display: "block", fontFamily: UI.display, fontSize: 17 }}>{driverById(profile.driver).name} · {carById(profile.car).emoji} {carById(profile.car).name}</span>
             <span style={{ display: "block", fontWeight: 700, fontSize: 13, opacity: 0.85 }}>{driverById(profile.driver).power.emoji} {driverById(profile.driver).power.how}</span>
           </span>
           <span style={{ fontFamily: UI.display, fontSize: 14, color: UI.gold }}>{tr("CAMBIAR", "CHANGE")}</span>
@@ -138,9 +140,8 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
               </div>
               <BigButton
                 onClick={() => {
-                  const text = tr(`¡Corre contra mí en Dream Nexus Rally! Código de la sala: ${code} — https://lacuality.github.io/DreamNexusRallyGame/`, `Race me in Dream Nexus Rally! Room code: ${code} — https://lacuality.github.io/DreamNexusRallyGame/`);
-                  if (navigator.share) navigator.share({ text }).catch(() => {});
-                  else navigator.clipboard?.writeText(text);
+                  const text = tr(`¡Corre contra mí en Dream Nexus Rally! Código de la sala: ${code} — ${SITE}`, `Race me in Dream Nexus Rally! Room code: ${code} — ${SITE}`);
+                  void shareText(text);
                 }}
                 color={UI.cyanBright}
                 style={{ fontSize: 16 }}

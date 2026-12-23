@@ -18,6 +18,7 @@ import { room } from "@/lib/game/net";
 import { session } from "@/lib/game/session";
 import { circuitById } from "@/lib/game/circuits";
 import { challengeUrl } from "@/lib/game/ghost";
+import { shareText } from "@/lib/native";
 import { cupById, TROPHY_EMOJI, TROPHY_NAME, type Trophy as TrophyKind } from "@/lib/game/cup";
 
 function useCountUp(target: number, ms = 900) {
@@ -132,9 +133,7 @@ export function GameOverScreen() {
   const shareGhost = async () => {
     const g = summary.myGhost!;
     const text = tr(`¡Te reto en ${circuitById(g.circuitId).name}! Mi tiempo: ${formatTime(g.time)}. ¿Le ganas a mi fantasma? 👻🏁 ${challengeUrl(g)}`, `I challenge you on ${circuitById(g.circuitId).name}! My time: ${formatTime(g.time)}. Can you beat my ghost? 👻🏁 ${challengeUrl(g)}`);
-    if (navigator.share) return navigator.share({ text }).catch(() => {});
-    await navigator.clipboard?.writeText(text);
-    setCopied(true);
+    if (await shareText(text)) setCopied(true);
   };
   if (gp?.finished) headline = gp.trophy ? `${TROPHY_EMOJI[gp.trophy as TrophyKind]} ${tr("¡TROFEO DE ", "")}${TROPHY_NAME[gp.trophy as TrophyKind]}${tr("!", " TROPHY!")}` : tr(`${ordinal(gp.rank)} EN LA COPA`, `${ordinal(gp.rank).toUpperCase()} IN THE CUP`);
   if (chapter) headline = summary.success ? tr("¡CAPÍTULO COMPLETO!", "CHAPTER COMPLETE!") : tr("¡CASI!", "SO CLOSE!");

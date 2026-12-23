@@ -1,4 +1,5 @@
-import { switchLang, tr } from "@/lib/lang";
+import { SITE } from "@/lib/site";
+import { lang, switchLang, tr } from "@/lib/lang";
 import { asset } from "@/lib/env";
 import { version } from "../../../../package.json";
 import { useEffect, useState } from "react";
@@ -58,12 +59,13 @@ function press(fn: () => void) {
 type MenuItem = { id: string; title: string; sub: string; emoji: string; color: string; info: string[]; badge?: string; go: () => void };
 
 /** One line of the main menu: a slanted bar that lights up and slides out when selected. */
-function MenuRow({ item, active, i, compact, onHover, onGo }: { item: MenuItem; active: boolean; i: number; compact: boolean; onHover: () => void; onGo: () => void }) {
+function MenuRow({ item, active, picked, i, compact, onHover, onGo }: { item: MenuItem; active: boolean; picked: boolean; i: number; compact: boolean; onHover: () => void; onGo: () => void }) {
   return (
     <button
       type="button"
       className="dnr-in"
       onMouseEnter={onHover}
+      onPointerDown={compact ? onHover : undefined} // phones: lights up under the finger
       onFocus={onHover}
       onClick={onGo}
       style={{
@@ -79,14 +81,15 @@ function MenuRow({ item, active, i, compact, onHover, onGo }: { item: MenuItem; 
         color: active ? UI.ink : UI.white,
         background: active
           ? `linear-gradient(90deg, ${item.color} 0%, ${item.color} 70%, rgba(255,255,255,0.0) 100%)`
-          : "linear-gradient(90deg, rgba(10,12,34,0.72) 0%, rgba(10,12,34,0.45) 70%, rgba(10,12,34,0) 100%)",
+          : `linear-gradient(90deg, ${item.color}${compact ? "66" : "00"} 0%, transparent 60%), linear-gradient(90deg, rgba(10,12,34,0.72) 0%, rgba(10,12,34,0.45) 70%, rgba(10,12,34,0) 100%)`,
         transform: `skewX(-12deg) translateX(${active ? (compact ? 10 : 22) : 0}px)`,
         transition: "transform 0.18s cubic-bezier(.2,.9,.3,1.3), background 0.15s, color 0.15s",
         borderLeft: `${active ? 8 : 4}px solid ${active ? UI.white : item.color}`,
         animationDelay: `${0.05 + i * 0.05}s`,
       }}
     >
-      <span style={{ display: "flex", alignItems: "center", gap: compact ? 8 : 12, transform: "skewX(12deg)", minWidth: 0 }}>
+      {picked && <span style={{ position: "absolute", inset: 0, background: UI.white, animation: "dnrFlash 0.2s ease-out both" }} />}
+      <span style={{ position: "relative", display: "flex", alignItems: "center", gap: compact ? 8 : 12, transform: "skewX(12deg)", minWidth: 0 }}>
         <span style={{ fontSize: compact ? 20 : 28, lineHeight: 1, filter: active ? "none" : "saturate(0.8)" }}>{item.emoji}</span>
         <span style={{ minWidth: 0 }}>
           <span style={{ display: "block", fontFamily: UI.display, fontSize: compact ? 16 : 24, lineHeight: 1.05, letterSpacing: "0.02em", textShadow: active ? "none" : "0 3px 0 rgba(0,0,0,0.5)" }}>
@@ -159,6 +162,10 @@ function Credits() {
       </div>
       <div style={h}>{tr("TIPOGRAFÍAS", "FONTS")}</div>
       <div>{tr("Bungee y Nunito (SIL Open Font License).", "Bungee and Nunito (SIL Open Font License).")}</div>
+      <div style={h}>{tr("PRIVACIDAD", "PRIVACY")}</div>
+      <a href={`${SITE}privacy.html#${lang}`} target="_blank" rel="noreferrer" style={a}>
+        {tr("Qué datos guarda el juego y cómo borrarlos", "What the game saves and how to delete it")}
+      </a>
     </div>
   );
 }
@@ -263,17 +270,31 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
     audioManager.unlock();
     audioManager.playClick();
   };
+  const [picked, setPicked] = useState("");
   const go = (it: MenuItem) => {
+    if (picked) return;
     audioManager.unlock();
     audioManager.playConfirm();
-    it.go();
+    // long enough to see your choice light up
+    setPicked(it.id);
+    setTimeout(() => {
+      setPicked("");
+      it.go();
+    }, 180);
   };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && editingName) setEditingName(false);
-      else if (e.key === "Escape" && race) setRace(null);
-      else if (e.key === "Escape" && screen !== "home") setScreen("home");
+      if (e.key === "Escape") {
+        if (editingName) setEditingName(false);
+        else if (dialog) setDialog(null);
+        else if (challenge) closeChallenge();
+        else if (race) setRace(null);
+        else if (screen !== "home") setScreen("home");
+        else return; // nothing to close: Android's back button leaves the app
+        e.preventDefault();
+        return;
+      }
       if (screen !== "home" || dialog || editingName || challenge || race || welcome) return;
       if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") move(1);
       else if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") move(-1);
@@ -374,7 +395,7 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
         )}
         <div style={{ display: "flex", flexDirection: "column", gap: narrow ? 4 : short ? 3 : 5, overflowY: "auto", scrollbarWidth: "none", maxHeight: narrow ? "52vh" : undefined, paddingRight: 26, paddingBottom: 6 }}>
           {MENU.map((it, i) => (
-            <MenuRow key={it.id} item={it} i={i} compact={narrow || short} active={i === sel} onHover={() => sel !== i && setSel(i)} onGo={() => (narrow || i === sel ? go(it) : setSel(i))} />
+            <MenuRow key={it.id} item={it} i={i} compact={narrow || short} active={i === sel} picked={it.id === picked} onHover={() => sel !== i && setSel(i)} onGo={() => (narrow || i === sel ? go(it) : setSel(i))} />
           ))}
         </div>
       </div>
