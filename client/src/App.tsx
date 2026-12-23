@@ -2,7 +2,7 @@ import { tr } from "@/lib/lang";
 import { useEffect, useState } from "react";
 import { preloadAssets } from "./lib/game/assets";
 import { asset } from "./lib/env";
-import { useRally } from "./lib/stores/useRally";
+import { onStartMessage, startRoomRace, useRally } from "./lib/stores/useRally";
 import { useAchievements } from "./lib/stores/useAchievements";
 import { TitleScreenImmersive } from "./components/ui/TitleScreenImmersive";
 import { GameScene } from "./components/game/GameScene";
@@ -10,7 +10,8 @@ import { GameOverScreen } from "./components/ui/GameOverScreen";
 import { GameStyles } from "./components/ui/gameUi";
 import { audioManager } from "./lib/audio";
 import { useFullscreen } from "./hooks/useFullscreen";
-import { room } from "./lib/game/net";
+import { myId, room } from "./lib/game/net";
+import { shouldStart } from "./lib/game/vote";
 import "@fontsource/inter";
 
 function App() {
@@ -54,17 +55,26 @@ function App() {
     return () => clearTimeout(t);
   }, []);
 
-  // online rooms: when the host starts a race, everyone starts it
+  // online rooms: the race starts by itself once everyone is ready
   useEffect(
     () =>
       room.onMessage((m) => {
-        if (m.t === "start") {
-          audioManager.unlock();
-          useRally.getState().start({ mode: "online", circuitId: m.circuitId, laps: m.laps, room: room.code, battle: !!m.battle, knockout: !!m.knockout });
-        }
+        if (m.t === "start") onStartMessage(m);
       }),
     [],
   );
+  useEffect(() => room.onPeers(() => shouldStart(myId, Array.from(room.peers.values())) && startRoomRace()), []);
+  useEffect(() => {
+    // looking at another app: you're not ready any more. Closing the game: say goodbye, so nobody waits
+    const hidden = () => document.hidden && room.me?.state === "ready" && room.update({ state: "lobby" });
+    const bye = () => void room.leave();
+    document.addEventListener("visibilitychange", hidden);
+    window.addEventListener("pagehide", bye);
+    return () => {
+      document.removeEventListener("visibilitychange", hidden);
+      window.removeEventListener("pagehide", bye);
+    };
+  }, []);
 
   return (
     <div ref={elementRef} style={{ width: "100vw", height: "100dvh", position: "relative", overflow: "hidden", background: "#0E1B24" }}>

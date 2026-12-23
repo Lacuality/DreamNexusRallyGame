@@ -16,7 +16,7 @@ import { useRally, goalProgress } from "@/lib/stores/useRally";
 import { car, session, classSpeed, sessionCircuit, isBattle } from "@/lib/game/session";
 import { circuitById } from "@/lib/game/circuits";
 import { chapterById } from "@/lib/game/story";
-import { ordinal, race, playerPosition, referee, type Racer } from "@/lib/game/race";
+import { GONE_MS, ordinal, race, playerPosition, referee, type Racer } from "@/lib/game/race";
 import { EVENT_INFO, type LapEvent, circuitLayout, racingLine } from "@/lib/game/laps";
 import { recordGhost } from "@/lib/game/ghost";
 import { currentTerrain } from "@/lib/game/terrain";
@@ -382,7 +382,14 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     else knockOut(last);
     return me;
   };
-  const refereeId = () => referee(myId, Array.from(room.peers.values()).find((p) => p.host)?.id, Date.now());
+  const refereeId = () => referee(myId, Date.now());
+  /** Friends see where you are, also on the grid and while you pause (silence means you lost the connection). */
+  const sendPos = (dt: number) => {
+    netTimer.current += dt;
+    if (session.mode !== "online" || netTimer.current <= 0.1) return;
+    netTimer.current = 0;
+    room.send({ t: "pos", id: myId, z: run.z, lat: run.lat, y: run.y, speed: run.speed, sh: run.shield, sp: run.spin > 0 ? run.spin : 0, n: run.nitroTime > 0, h: run.heading, c: race.knockout && refereeId() === myId ? race.cut : undefined });
+  };
 
   // elimination with friends: the referee's clock and verdicts
   const verdict = useRef(false);
@@ -461,6 +468,11 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     } else if (run.finishing <= 0) run.timeScale = 1;
     const dt = Math.min(delta, 1 / 20) * run.timeScale;
     lastDt.current = dt;
+    // the phone was asleep: in elimination the others have moved on without you, in a race you just carry on
+    if (session.mode === "online" && phase === "playing" && delta > 1) {
+      if (race.knockout && delta * 1000 > GONE_MS) verdict.current = true;
+      else race.racers.forEach((r) => r.lastSeen && (r.lastSeen = Date.now()));
+    }
     (window as any).__ents = ents.current; // debug
 
     // countdown 3-2-1-GO
@@ -504,6 +516,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       }
       updateVisuals(dt, state.clock.elapsedTime);
       writeCar();
+      sendPos(delta);
       hudTimer.current += dt;
       if (hudTimer.current > 0.2) {
         hudTimer.current = 0;
@@ -515,6 +528,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     lastCount.current = 4;
 
     if (phase !== "playing" || run.hearts <= 0) {
+      if (phase === "paused") sendPos(delta);
       updateVisuals(dt, state.clock.elapsedTime);
       return;
     }
@@ -932,11 +946,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         rally.getState().popup(tr(`${p.emoji} ¡SÚPER LISTO!`, `${p.emoji} SUPER READY!`), "#ff7ad9", true);
       }
       superReady.current = ready;
-      netTimer.current += dt;
-      if (session.mode === "online" && netTimer.current > 0.1) {
-        netTimer.current = 0;
-        room.send({ t: "pos", id: myId, z: run.z, lat: run.lat, y: run.y, speed: run.speed, sh: run.shield, sp: run.spin > 0 ? run.spin : 0, n: run.nitroTime > 0, h: run.heading, c: race.knockout && refereeId() === myId ? race.cut : undefined });
-      }
+      sendPos(dt);
     }
 
     /* --- spawn --- */

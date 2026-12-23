@@ -2,7 +2,7 @@ import { tr } from "@/lib/lang";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { race, type Racer } from "@/lib/game/race";
+import { isGone, race, type Racer } from "@/lib/game/race";
 import { run } from "@/lib/game/run";
 import { session, hasRivals, classRivals, classSpeed } from "@/lib/game/session";
 import { RIVALS } from "@/lib/game/circuits";
@@ -53,6 +53,7 @@ export function Rivals() {
   const pose = useMemo<RigPose>(() => ({ speed: 0, steer: 0, pitch: 0, air: false, vy: 0, offroad: false, nitro: false, drift: 0, dizzy: false, star: false, cheer: 0, throwing: 0 }), []);
   const bumpCd = useRef(new Map<string, number>());
   const targets = useRef(new Map<string, { z: number; lat: number; y: number; speed: number }>());
+  const said = useRef(new Set<string>());
   const online = session.mode === "online";
 
   // create the grid
@@ -126,10 +127,19 @@ export function Rivals() {
       } else if (m.t === "finish") {
         const r = race.racers.find((x) => x.id === m.id);
         if (r) r.finishedAt = m.time;
-      } else if (m.t === "leave") {
-        const gone = race.racers.find((x) => x.id === m.id);
-        race.racers = race.racers.filter((x) => x !== gone);
-        if (gone && race.knockout) race.out.push(gone);
+      } else if (m.t === "leave" || m.t === "quit") {
+        const r = race.racers.find((x) => x.id === m.id);
+        if (r && r.finishedAt === null) r.lastSeen = 0; // nobody waits for them
+      }
+    });
+  }, [online]);
+  // finish times we missed while our own connection was down
+  useEffect(() => {
+    if (!online) return;
+    return room.onPeers(() => {
+      for (const r of race.racers) {
+        const fin = room.peers.get(r.id)?.fin;
+        if (r.finishedAt === null && fin?.race === room.race && Number.isFinite(fin.time)) r.finishedAt = fin.time;
       }
     });
   }, [online]);
@@ -148,6 +158,20 @@ export function Rivals() {
     const phase = useRally.getState().phase;
     const t = state.clock.elapsedTime;
     const total = race.laps * race.length;
+
+    // friends who dropped out: say it once, and in elimination they're gone for good
+    if (online)
+      for (const r of race.racers) {
+        if (!isGone(r)) said.current.delete(r.id);
+        else if (!said.current.has(r.id)) {
+          said.current.add(r.id);
+          if (phase === "playing") useRally.getState().popup(tr(`📵 ${r.name} ya no está`, `📵 ${r.name} dropped out`), "#ff9f43", true);
+          if (race.knockout) {
+            race.racers = race.racers.filter((x) => x !== r);
+            race.out.push(r);
+          }
+        }
+      }
 
     for (const r of race.racers) {
       if (r.remote) {
@@ -304,7 +328,7 @@ export function Rivals() {
       if (Math.abs(rig.root.scale.x - size) > 0.005) rig.root.scale.setScalar(THREE.MathUtils.lerp(rig.root.scale.x, size, Math.min(1, dt * 9)));
       rig.flames.visible = pose.nitro;
       // fade remote cars that stopped sending
-      rig.root.visible = !r.remote || Date.now() - r.lastSeen < 6000;
+      rig.root.visible = !isGone(r);
     }
     // remove rigs for racers that left
     rigs.current.forEach((rig, id) => {

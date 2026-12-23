@@ -1,16 +1,17 @@
 import { tr } from "@/lib/lang";
 import { useEffect, useMemo, useState } from "react";
 import { RotateCcw, Home, Trophy, Star, Play, Timer } from "lucide-react";
-import { useRally } from "@/lib/stores/useRally";
+import { onlineRows, settleOnline, useRally } from "@/lib/stores/useRally";
 import { Leaderboard } from "./Leaderboard";
 import { achievementText, useAchievements } from "@/lib/stores/useAchievements";
 import { useProfile } from "@/lib/stores/useProfile";
 import { AchievementsPanel } from "./AchievementsPanel";
 import { BigButton, UI, panelStyle } from "./gameUi";
 import { StoryDialog } from "./menus/StoryDialog";
+import { RoomPanel } from "./menus/RoomPanel";
 import { CHAPTERS, chapterById } from "@/lib/game/story";
 import { avatarOf, driverById } from "@/lib/game/garage";
-import { formatTime, ordinal, race, standings } from "@/lib/game/race";
+import { formatTime, isGone, ordinal, race } from "@/lib/game/race";
 import { shown, useBlocked } from "@/lib/moderation";
 import { ReportPlayer } from "./ReportPlayer";
 import { PodiumCeremony, type PodiumRow } from "./PodiumCeremony";
@@ -58,15 +59,18 @@ export function GameOverScreen() {
 
   const mode = summary?.mode ?? "endless";
   const online = mode === "online";
-  const isHost = online && room.isHost();
   const chapter = summary?.chapterId ? chapterById(summary.chapterId) : null;
   const nextChapter = chapter && summary?.success ? CHAPTERS.find((c) => c.num === chapter.num + 1) : undefined;
 
   // online, friends are still driving when you finish: follow them in, then hold the podium together
   const [, tick] = useState(0);
-  const waiting = online && (!race.knockout || race.racers.length > 1) && race.racers.some((r) => r.finishedAt === null && Date.now() - r.lastSeen < 15000);
-  const playerName = useRally((s) => s.playerName);
-  const rows = online && summary?.standings ? standings(playerName, driver, summary.raceTime ?? 0, summary.raceTime ?? 0, summary.standings.some((s) => s.isPlayer && s.time !== null)) : summary?.standings;
+  // (not for whoever lost the connection, and never longer than a minute)
+  const [since] = useState(Date.now);
+  const waiting = online && !race.settled && Date.now() - since < 60000 && (!race.knockout || race.racers.length > 1) && race.racers.some((r) => r.finishedAt === null && !isGone(r));
+  useEffect(() => {
+    if (online && !waiting) settleOnline();
+  }, [online, waiting]);
+  const rows = online ? onlineRows() : summary?.standings;
   const [podium, setPodium] = useState(() => mode !== "timetrial" && (rows?.length ?? 0) > 1);
   useEffect(() => {
     if (!online) return;
@@ -97,23 +101,18 @@ export function GameOverScreen() {
       useRally.getState().startCup(gp.cupId, gp.cc as 50 | 100 | 150);
       return;
     }
-    if (online) {
-      if (!isHost || session.mode !== "online" || (waiting && race.knockout)) return; // let the last ones finish
-      const c = circuitById(session.circuitId);
-      room.send({ t: "start", circuitId: c.id, laps: session.laps, at: Date.now(), battle: !!session.battle, knockout: !!session.knockout });
-    }
-    start();
+    if (!online) start(); // with friends it starts when everyone is ready
   };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (nextDialog || onPodium) return;
-      if (e.key === "Enter") {
+      if (e.key === "Enter" && !online) {
         e.preventDefault();
         if (nextChapter) setNextDialog(nextChapter.id);
         else again();
       }
-      if (e.key === "Escape") restart();
+      if (e.key === "Escape" && !online) restart();
     };
     // small delay so a held key from the crash doesn't instantly restart
     const t = setTimeout(() => window.addEventListener("keydown", onKey), 700);
@@ -310,22 +309,23 @@ export function GameOverScreen() {
                   <span style={{ fontFamily: UI.display, color: i === 0 ? UI.gold : UI.white }}>{i + 1}</span>
                   <span style={{ fontSize: 22 }}>{avatarOf(s.isPlayer ? avatar : shown(room.peers.get(s.id)).avatar, s.driver)}</span>
                   <span style={{ textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{online && !s.isPlayer ? shown(room.peers.get(s.id), s.name).name : s.name}</span>
-                  <span style={{ opacity: 0.85 }}>{s.time !== null ? formatTime(s.time) : race.knockout ? (!race.racers.some((r) => r.id === s.id) ? "❌" : race.racers.length > 1 ? tr("corriendo…", "racing…") : "👑") : tr("corriendo…", "racing…")}</span>
+                  <span style={{ opacity: 0.85 }}>{s.time !== null ? formatTime(s.time) : race.knockout ? (!race.racers.some((r) => r.id === s.id) ? "❌" : race.racers.length > 1 ? tr("corriendo…", "racing…") : "👑") : race.racers.some((r) => r.id === s.id && isGone(r)) ? "📵" : s.isPlayer ? "—" : tr("corriendo…", "racing…")}</span>
                   {online && !s.isPlayer && <ReportPlayer name={room.peers.get(s.id)?.name ?? s.name} phrase={room.peers.get(s.id)?.phrase} id={s.id} place="room" />}
                 </div>
               ))}
             </div>
           )}
 
-          <div className="dnr-stats" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
+          {/* with friends the room comes first: rematch, votes, points */}
+          {!online && <div className="dnr-stats" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
             {stats.map(([k, v]) => (
               <div key={k} style={{ background: "rgba(255,255,255,0.07)", borderRadius: 12, padding: "8px 6px" }}>
                 <div style={{ fontSize: 13, fontWeight: 700, opacity: 0.75 }}>{k}</div>
                 <div style={{ fontFamily: UI.display, fontSize: 20, color: UI.white }}>{v}</div>
               </div>
             ))}
-          </div>
-          {circuit && summary.lapTimes && summary.lapTimes.length > 0 && (
+          </div>}
+          {circuit && !online && summary.lapTimes && summary.lapTimes.length > 0 && (
             <div style={{ marginTop: 8, fontWeight: 800, fontSize: 13, opacity: 0.85, display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
               <Timer size={15} /> {summary.lapTimes.map((t, i) => `${tr("V", "L")}${i + 1} ${formatTime(t)}`).join(" · ")}
             </div>
@@ -358,7 +358,8 @@ export function GameOverScreen() {
         )}
 
         {online && (
-          <div style={{ marginTop: 14 }}>
+          <div style={{ marginTop: 14, display: "grid", gap: 14 }}>
+            <RoomPanel busy={waiting} />
             <TeaseBar />
           </div>
         )}
@@ -367,20 +368,18 @@ export function GameOverScreen() {
             {copied ? tr("✅ ¡ENLACE COPIADO!", "✅ LINK COPIED!") : rival && beatRival ? tr("👻 DEVOLVER EL RETO", "👻 CHALLENGE THEM BACK") : tr("👻 RETAR A UN AMIGO", "👻 CHALLENGE A FRIEND")}
           </BigButton>
         )}
-        <div className="dnr-actions" style={{ display: "flex", gap: 12, marginTop: 18, flexWrap: "wrap", justifyContent: "center" }}>
+        <div className={online ? undefined : "dnr-actions"} style={{ display: "flex", gap: 12, marginTop: 18, flexWrap: "wrap", justifyContent: "center" }}>
           {nextChapter ? (
             <BigButton onClick={() => setNextDialog(nextChapter.id)} color={UI.gold} style={{ flex: "1 1 220px" }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
                 <Play size={26} fill="currentColor" /> {tr("SIGUIENTE CAPÍTULO", "NEXT CHAPTER")}
               </span>
             </BigButton>
-          ) : online && !isHost ? (
-            <div style={{ ...panelStyle, padding: "14px 18px", fontWeight: 800, flex: "1 1 220px" }}>{tr("Esperando a que el anfitrión empiece la próxima carrera…", "Waiting for the host to start the next race…")}</div>
-          ) : (
-            <BigButton onClick={again} disabled={waiting && race.knockout} color={UI.gold} style={{ flex: "1 1 220px" }}>
+          ) : online ? null : (
+            <BigButton onClick={again} color={UI.gold} style={{ flex: "1 1 220px" }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
                 {gp && !gp.finished ? <Play size={28} fill="currentColor" /> : <RotateCcw size={28} strokeWidth={3} />}{" "}
-                {gp && !gp.finished ? `${tr("SIGUE", "NEXT")}: ${circuitById(cupById(gp.cupId).circuits[gp.round + 1]).name.split(" ").slice(-1)[0].toUpperCase()}` : gp ? tr("REPETIR LA COPA", "RACE CUP AGAIN") : online ? tr("SIGUIENTE CARRERA", "NEXT RACE") : chapter && !summary.success ? tr("INTENTAR OTRA VEZ", "TRY AGAIN") : tr("CORRER OTRA VEZ", "RACE AGAIN")}
+                {gp && !gp.finished ? `${tr("SIGUE", "NEXT")}: ${circuitById(cupById(gp.cupId).circuits[gp.round + 1]).name.split(" ").slice(-1)[0].toUpperCase()}` : gp ? tr("REPETIR LA COPA", "RACE CUP AGAIN") : chapter && !summary.success ? tr("INTENTAR OTRA VEZ", "TRY AGAIN") : tr("CORRER OTRA VEZ", "RACE AGAIN")}
               </span>
             </BigButton>
           )}
@@ -391,18 +390,21 @@ export function GameOverScreen() {
           )}
           <BigButton
             onClick={() => {
-              if (online) room.leave();
+              if (online) {
+                settleOnline(); // leaving before the last ones are in still counts
+                room.leave();
+              }
               restart();
             }}
             color={UI.warm}
-            style={{ flex: "0 1 160px" }}
+            style={{ flex: online ? "1 1 160px" : "0 1 160px" }}
           >
             <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-              <Home size={26} strokeWidth={3} /> {tr("MENÚ", "MENU")}
+              <Home size={26} strokeWidth={3} /> {online ? tr("SIN REVANCHA, SALIR", "NO REMATCH, LEAVE") : tr("MENÚ", "MENU")}
             </span>
           </BigButton>
         </div>
-        {!isTouchDevice() && <p style={{ opacity: 0.7, fontWeight: 700, marginTop: 10 }}>{tr("Pulsa Enter para continuar", "Press Enter to continue")}</p>}
+        {!isTouchDevice() && !online && <p style={{ opacity: 0.7, fontWeight: 700, marginTop: 10 }}>{tr("Pulsa Enter para continuar", "Press Enter to continue")}</p>}
 
         {mode === "endless" && (
           <button type="button" onClick={() => setShowBoard((v) => !v)} style={{ marginTop: 6, background: "none", border: "none", color: UI.cyanBright, fontWeight: 800, fontSize: 18, cursor: "pointer", padding: 10 }}>

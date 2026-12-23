@@ -30,6 +30,7 @@ export function PauseMenu() {
   const resume = useRally((s) => s.resume);
   const restart = useRally((s) => s.restart);
   const start = useRally((s) => s.start);
+  const online = useRally((s) => s.session.mode === "online"); // friends don't start over with you
   const audio = useAudioSettings();
   const { reducedMotion, toggleReducedMotion, graphics, toggleGraphics } = useSettings();
 
@@ -58,11 +59,11 @@ export function PauseMenu() {
               <Play size={28} strokeWidth={3} fill="currentColor" /> {tr("SEGUIR", "RESUME")}
             </span>
           </BigButton>
-          <BigButton onClick={start} color={UI.gold}>
+          {!online && <BigButton onClick={() => start()} color={UI.gold}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
               <RotateCcw size={26} strokeWidth={3} /> {tr("REINICIAR", "RESTART")}
             </span>
-          </BigButton>
+          </BigButton>}
           <BigButton onClick={restart} color={UI.warm}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
               <Home size={26} strokeWidth={3} /> {tr("MENÚ", "MENU")}

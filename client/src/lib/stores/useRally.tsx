@@ -10,10 +10,11 @@ import { run, resetRun, multiplierFor, MAX_HEARTS, speedGear } from "@/lib/game/
 import type { BiomeType } from "@/lib/track";
 import { lapLength, roadCurvature, cornerSpeed } from "@/lib/track";
 import { applySession, car as carLoadout, session, sessionCircuit, isBattle, type Session } from "@/lib/game/session";
-import { room } from "@/lib/game/net";
-import { race, resetRace, paceKnockout, endRaceState, playerPosition, standings, type Standing } from "@/lib/game/race";
+import { myId, room, type NetMessage } from "@/lib/game/net";
+import { pickRace } from "@/lib/game/vote";
+import { isGone, race, resetRace, paceKnockout, endRaceState, playerPosition, standings, type Standing } from "@/lib/game/race";
 import { chapterById, CHAPTERS } from "@/lib/game/story";
-import { cup, recordCupRace, cupPlayerRank, trophyFor, cupById, startCup, clearCup, cupCircuit, type EngineClass } from "@/lib/game/cup";
+import { cup, recordCupRace, cupPlayerRank, trophyFor, cupById, startCup, clearCup, cupCircuit, POINTS, type EngineClass } from "@/lib/game/cup";
 import { RIVALS, circuitById } from "@/lib/game/circuits";
 import { useProfile } from "./useProfile";
 import { jumpSpots, lapEventFor } from "@/lib/game/laps";
@@ -313,12 +314,8 @@ function endRun(completed: boolean) {
       bonus += [0, 150, 100, 70, 50, 40, 30][Math.min(pos, 6)] ?? 30;
       if (pos === 1) profile.recordWin(c.id);
     }
-    // friends still driving when you cross the line are behind you
-    const friends = sess.mode === "online" ? summary.standings.filter((s) => !s.isPlayer) : [];
-    if (friends.length) {
-      const place = summary.standings.findIndex((s) => s.isPlayer);
-      profile.recordOnline(pos === 1, friends.filter((f) => f.name !== BLOCKED && !isBlocked(f.name, f.id)).map((f) => ({ name: f.name, beaten: summary.standings!.indexOf(f) > place })));
-    }
+    // the points and records against friends wait until everyone is in: settleOnline
+    if (sess.mode === "online") room.update({ state: "lobby", fin: completed && !race.knockout ? { race: room.race, time } : undefined });
     if (sess.mode === "timetrial" && completed) {
       summary.newBestTime = profile.recordTime(c.id, time);
       summary.myGhost = saveGhost({ circuitId: c.id, name: state.playerName, car: profile.car, driver: profile.driver, paint: profile.paint, time, z: ghostRun.z, lat: ghostRun.lat });
@@ -423,6 +420,46 @@ function endRun(completed: boolean) {
   }
 }
 
+/** The order with friends: it keeps changing until everyone is in. */
+export function onlineRows(): Standing[] {
+  const { summary, playerName } = useRally.getState();
+  if (race.settled || !summary?.standings) return race.settled ?? [];
+  const time = summary.raceTime ?? 0;
+  return standings(playerName, useProfile.getState().driver, time, time, summary.standings.some((s) => s.isPlayer && s.time !== null));
+}
+
+/** Everyone is in (or gone): fix the order, give the points and count who beat whom. Once per race. */
+export function settleOnline() {
+  if (session.mode !== "online" || race.settled || !useRally.getState().summary) return;
+  const rows = (race.settled = onlineRows());
+  const place = rows.findIndex((s) => s.isPlayer);
+  if (rows.length < 2) return; // nobody else ever made it to the start
+  room.award(POINTS[place] ?? 0);
+  const friends = rows.filter((f) => {
+    if (f.isPlayer || f.name === BLOCKED || isBlocked(f.name, f.id)) return false;
+    const r = race.racers.find((x) => x.id === f.id);
+    return !r || !isGone(r); // losing the connection is not losing the race
+  });
+  if (friends.length) useProfile.getState().recordOnline(place === 0, friends.map((f) => ({ name: f.name, beaten: rows.indexOf(f) > place })));
+}
+
+/** The room's race begins. Everyone who said they're ready is in it. */
+export function onStartMessage(m: Extract<NetMessage, { t: "start" }>) {
+  if (!room.begin(m)) return;
+  audioManager.unlock();
+  const knockout = m.kind === "knockout";
+  // elimination ends when one is left; nine laps is far more than anyone gets to drive
+  useRally.getState().start({ mode: "online", room: room.code, circuitId: m.circuitId, laps: knockout ? 9 : circuitById(m.circuitId).laps, battle: m.kind !== "race", knockout });
+}
+export function startRoomRace() {
+  const peers = Array.from(room.peers.values());
+  const who = peers.filter((p) => p.state === "ready").map((p) => p.id);
+  if (who.length < 2 || !who.includes(myId)) return;
+  const m = { t: "start" as const, race: Math.random().toString(36).slice(2, 10), by: myId, who, ...pickRace(peers.filter((p) => who.includes(p.id)), room.last) };
+  room.send(m);
+  onStartMessage(m);
+}
+
 export const useRally = create<RallyState>()(
   subscribeWithSelector((set, get) => ({
     phase: "menu",
@@ -457,7 +494,7 @@ export const useRally = create<RallyState>()(
         if (next.mode !== "timetrial") race.events = Array.from({ length: c.laps }, (_, i) => lapEventFor(def.biome, i));
         race.jumps = jumpSpots(L, (off) => !!def.setPieces?.some((s) => off >= s.at * L && off < s.at * L + s.length));
         race.knockout = (next.mode === "circuit" || next.mode === "online") && !!next.knockout;
-        if (race.knockout && next.mode === "online") paceKnockout(room.peers.size);
+        if (race.knockout && next.mode === "online") paceKnockout(room.who.length);
       }
       else endRaceState();
       ghostRun.z = [];
@@ -537,6 +574,7 @@ export const useRally = create<RallyState>()(
     },
 
     restart: () => {
+      if (session.mode === "online") room.quit();
       look.rich = false;
       endRaceState();
       audioManager.setMusicRate(1);

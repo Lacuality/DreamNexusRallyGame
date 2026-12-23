@@ -43,13 +43,12 @@ assert.deepEqual(standings("yo", "pixel", 40, 40, false).map((s) => s.id), ["a",
 // with friends: you went out second, two more after you while you watched
 race.outAt = 1;
 assert.deepEqual(standings("yo", "pixel", 40, 40, false).map((s) => s.id), ["a", "b", "second-out", "me", "first-out"]);
-// every game picks the same referee: the host while in the race and connected, then the first by id
+// every game picks the same referee: the first by id who is still connected
 const seen = (id: string, lastSeen: number) => ({ id, z: 0, lastSeen }) as Racer;
 race.racers = [seen("b", 9000), seen("c", 9000)];
-assert.equal(referee("a", "c", 10000), "c");
-assert.equal(referee("a", "gone", 10000), "a");
-race.racers = [seen("b", 9000), seen("c", 1000)];
-assert.equal(referee("d", "c", 10000), "b");
+assert.equal(referee("a", 10000), "a");
+race.racers = [seen("b", 1000), seen("c", 9000)];
+assert.equal(referee("d", 10000), "c");
 console.log("laps ok");
 
 // podium phrases come from other players: always one short, clean line

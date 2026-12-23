@@ -55,6 +55,7 @@ export const race = {
   out: [] as Racer[], // eliminated, first one first
   gap: 11, // seconds between eliminations
   outAt: null as number | null, // how many were out before you were
+  settled: null as Standing[] | null, // online: the final order, once nobody is left to wait for
 };
 
 export const FIRST_CUT = 18; // seconds
@@ -76,7 +77,11 @@ export function resetRace(laps: number, length: number) {
   race.out = [];
   race.gap = NEXT_CUT;
   race.outAt = null;
+  race.settled = null;
 }
+
+export const GONE_MS = 6000; // a friend we haven't heard from for this long has lost the connection
+export const isGone = (r: Racer) => r.remote && r.finishedAt === null && Date.now() - r.lastSeen > GONE_MS;
 
 /** Elimination with friends: a small group gets more time, so two players don't just race for 18 seconds. */
 export function paceKnockout(players: number) {
@@ -85,12 +90,11 @@ export function paceKnockout(players: number) {
 }
 
 /**
- * Elimination with friends: one game keeps the clock and says who is out. The host, or whoever
- * comes first by id once the host is eliminated or hasn't been heard from.
+ * Elimination with friends: one game keeps the clock and says who is out: the first by id
+ * who is still in and has been heard from.
  */
-export function referee(me: string, host: string | undefined, now: number) {
-  const ids = [me, ...race.racers.filter((r) => now - r.lastSeen < 3000).map((r) => r.id)];
-  return host && ids.includes(host) ? host : ids.sort()[0];
+export function referee(me: string, now: number) {
+  return [me, ...race.racers.filter((r) => now - r.lastSeen < 3000).map((r) => r.id)].sort()[0];
 }
 
 export function endRaceState() {
