@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { Users, Copy, Play, LogOut, Wifi } from "lucide-react";
 import { room, makeRoomCode, myId, type Peer } from "@/lib/game/net";
-import { CIRCUITS, circuitById } from "@/lib/game/circuits";
+import { CIRCUITS, MIRRORED, circuitById } from "@/lib/game/circuits";
 import { driverById, carById } from "@/lib/game/garage";
 import { useProfile } from "@/lib/stores/useProfile";
 import { useRally } from "@/lib/stores/useRally";
 import { MenuShell, Card } from "./MenuShell";
-import { CircuitThumb } from "./CircuitSelect";
+import { CircuitThumb, MirrorToggle } from "./CircuitSelect";
 import { BigButton, UI } from "../gameUi";
 
 /** Race with friends: create or join a room with a 4-letter code. */
@@ -164,8 +164,12 @@ export function OnlineLobby({ onClose }: { onClose: () => void }) {
                   </Card>
                 ))}
               </div>
+              <MirrorToggle
+                on={circuit.endsWith("_espejo")}
+                onChange={(m) => setCircuit(circuit.replace("_espejo", "") + (m ? "_espejo" : ""))}
+              />
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 8 }}>
-                {CIRCUITS.map((c) => (
+                {(circuit.endsWith("_espejo") ? MIRRORED : CIRCUITS).map((c) => (
                   <Card key={c.id} active={circuit === c.id} onClick={() => setCircuit(c.id)} style={{ padding: 8, textAlign: "center" }}>
                     <div style={{ display: "flex", justifyContent: "center" }}>
                       <CircuitThumb c={c} size={70} />

@@ -16,6 +16,7 @@ import { car, session, classSpeed, sessionCircuit } from "@/lib/game/session";
 import { circuitById } from "@/lib/game/circuits";
 import { chapterById } from "@/lib/game/story";
 import { race, playerPosition } from "@/lib/game/race";
+import { recordGhost } from "@/lib/game/ghost";
 import { currentTerrain } from "@/lib/game/terrain";
 import { room, myId } from "@/lib/game/net";
 import { useProfile } from "@/lib/stores/useProfile";
@@ -707,6 +708,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     /* --- move --- */
     const dz = run.speed * Math.cos(run.vdir) * run.along * dt;
     run.z += dz;
+    if (session.mode === "timetrial" && race.finishedAt === null) recordGhost(run.time, run.z, run.lat, dt > 0 ? dz / dt : 0);
     run.score += dz * (run.speed * 3.6 / 100) * 0.5 * multiplierFor(run.combo) * (run.nitroTime > 0 ? 2 : 1);
     run.maxSpeedKmh = Math.max(run.maxSpeedKmh, run.speed * 3.6);
 

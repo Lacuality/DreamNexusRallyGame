@@ -10,6 +10,7 @@ import { Car } from "./Car";
 import { Camera } from "./Camera";
 import { RaceSystem, Scenery } from "./RaceSystem";
 import { Rivals } from "./Rivals";
+import { GhostCar } from "./GhostCar";
 import { Battle } from "./Battle";
 import { Bursts } from "./Bursts";
 import { Police } from "./Police";
@@ -100,6 +101,7 @@ export function GameScene({ isFullscreen = false, onToggleFullscreen }: GameScen
             <Scenery />
             <Car />
             <Rivals />
+            {session.mode === "timetrial" && <GhostCar />}
             {isCircuit() && <StartLine />}
             {isBattle() && <Battle />}
             {(session.mode === "endless" || session.mode === "story") && <Police />}

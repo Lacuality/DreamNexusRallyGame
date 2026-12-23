@@ -13,6 +13,7 @@ import { chapterById, CHAPTERS } from "@/lib/game/story";
 import { cup, recordCupRace, cupPlayerRank, trophyFor, cupById, startCup, clearCup, cupCircuit, type EngineClass } from "@/lib/game/cup";
 import { RIVALS, circuitById } from "@/lib/game/circuits";
 import { useProfile } from "./useProfile";
+import { ghostRun, ghostTimeAt, savedGhost, saveGhost, type Ghost } from "@/lib/game/ghost";
 import { DRIVERS, PAINTS, isUnlocked } from "@/lib/game/garage";
 
 export type RallyPhase = "menu" | "countdown" | "playing" | "paused" | "gameover";
@@ -59,6 +60,7 @@ export interface HudSnapshot {
   racers: number;
   raceTime: number;
   lapTime: number;
+  ghostGap: number | null; // seconds behind (+) or ahead (-) of the ghost
   // story goal
   goalLabel: string;
   goalProgress: number;
@@ -94,6 +96,7 @@ export interface RunSummary {
   // time trial
   newBestTime?: boolean;
   bestTime?: number;
+  myGhost?: Ghost; // your fastest run here, to send as a challenge
   reward: number; // jars added to the wallet
   newUnlocks: string[]; // drivers / paint jobs unlocked by this race
 }
@@ -161,6 +164,7 @@ const emptyHud: HudSnapshot = {
   racers: 1,
   raceTime: 0,
   lapTime: 0,
+  ghostGap: null,
   goalLabel: "",
   goalProgress: 0,
   goalValue: 0,
@@ -281,11 +285,12 @@ function endRun(completed: boolean) {
   // circuit results
   const c = sessionCircuit();
   if (c) {
-    const pos = completed ? playerPosition(run.z, run.time) : race.racers.length + 1;
+    const time = race.finishedAt ?? run.time; // run.time keeps going through the slow-motion finish
+    const pos = completed ? playerPosition(run.z, time) : race.racers.length + 1;
     summary.position = pos;
-    summary.raceTime = run.time;
+    summary.raceTime = time;
     summary.lapTimes = [...race.lapTimes];
-    summary.standings = standings(state.playerName, profile.driver, run.time, run.time, completed);
+    summary.standings = standings(state.playerName, profile.driver, time, run.time, completed);
     if (race.lapTimes.length) {
       const best = Math.min(...race.lapTimes);
       summary.bestLap = best;
@@ -296,7 +301,8 @@ function endRun(completed: boolean) {
       if (pos === 1) profile.recordWin(c.id);
     }
     if (sess.mode === "timetrial" && completed) {
-      summary.newBestTime = profile.recordTime(c.id, run.time);
+      summary.newBestTime = profile.recordTime(c.id, time);
+      summary.myGhost = saveGhost({ circuitId: c.id, name: state.playerName, car: profile.car, driver: profile.driver, paint: profile.paint, time, z: ghostRun.z, lat: ghostRun.lat });
       summary.bestTime = useProfile.getState().bestTimes[c.id];
       bonus += 40;
     }
@@ -425,6 +431,10 @@ export const useRally = create<RallyState>()(
       const c = sessionCircuit();
       if (c) resetRace(c.laps, lapLength());
       else endRaceState();
+      ghostRun.z = [];
+      ghostRun.lat = [];
+      const mine = next.mode === "timetrial" ? savedGhost(next.circuitId) : null;
+      ghostRun.rival = next.mode === "timetrial" ? next.rival ?? (mine && { ...mine, name: "Tú" }) : null;
       audioManager.setMusicTheme("default");
       audioManager.setMusicRate(1);
       useAchievements.getState().clearLastRun();
@@ -537,6 +547,7 @@ export const useRally = create<RallyState>()(
         racers: race.active ? race.racers.length + 1 : 1,
         raceTime: run.time,
         lapTime: run.time - race.lapStart,
+        ghostGap: ghostRun.rival && run.time > 1 ? run.time - ghostTimeAt(ghostRun.rival, run.z) : null,
         goalLabel: session.mode === "story" ? chapterById(session.chapterId).goal.label : "",
         goalProgress: goalProgress(),
         goalValue: session.mode === "story" ? chapterById(session.chapterId).goal.value : 0,

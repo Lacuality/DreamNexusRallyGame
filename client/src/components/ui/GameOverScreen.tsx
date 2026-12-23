@@ -16,6 +16,7 @@ import { TeaseBar, TeaseFeed } from "./Tease";
 import { room } from "@/lib/game/net";
 import { session } from "@/lib/game/session";
 import { circuitById } from "@/lib/game/circuits";
+import { challengeUrl } from "@/lib/game/ghost";
 import { cupById, TROPHY_EMOJI, type Trophy as TrophyKind } from "@/lib/game/cup";
 
 function useCountUp(target: number, ms = 900) {
@@ -44,6 +45,7 @@ export function GameOverScreen() {
   const driver = useProfile((s) => s.driver);
   const [showBoard, setShowBoard] = useState(false);
   const [showAch, setShowAch] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [nextDialog, setNextDialog] = useState<string | null>(null);
   const score = useCountUp(summary?.score ?? 0);
   const unlocks = useAchievements((s) => s.lastRunUnlocks);
@@ -122,6 +124,16 @@ export function GameOverScreen() {
   let headline = isNewBest ? "NEW RECORD!" : "RACE OVER";
   if (circuit) headline = summary.position === 1 ? "1ST PLACE! 🏆" : `${ordinal(summary.position!).toUpperCase()} PLACE`;
   if (mode === "timetrial") headline = summary.newBestTime ? "¡NUEVO RÉCORD! ⏱️" : "TIME TRIAL";
+  const rival = session.mode === "timetrial" ? session.rival : undefined;
+  const beatRival = !!rival && (summary.raceTime ?? 0) < rival.time;
+  if (rival) headline = beatRival ? `¡LE GANASTE A ${rival.name.toUpperCase()}! 👻` : `${rival.name.toUpperCase()} SIGUE ADELANTE 👻`;
+  const shareGhost = async () => {
+    const g = summary.myGhost!;
+    const text = `¡Te reto en ${circuitById(g.circuitId).name}! Mi tiempo: ${formatTime(g.time)}. ¿Le ganas a mi fantasma? 👻🏁 ${challengeUrl(g)}`;
+    if (navigator.share) return navigator.share({ text }).catch(() => {});
+    await navigator.clipboard?.writeText(text);
+    setCopied(true);
+  };
   if (gp?.finished) headline = gp.trophy ? `${TROPHY_EMOJI[gp.trophy as TrophyKind]} ${gp.trophy.toUpperCase()} TROPHY!` : `${ordinal(gp.rank).toUpperCase()} IN THE CUP`;
   if (chapter) headline = summary.success ? "CHAPTER COMPLETE!" : "SO CLOSE!";
 
@@ -189,7 +201,7 @@ export function GameOverScreen() {
       }}
     >
       {online && <TeaseFeed />}
-      {(isNewBest || summary.position === 1 || (chapter && summary.success) || gp?.trophy || summary.newBestTime) && <ConfettiRain />}
+      {(isNewBest || (summary.position === 1 && (!rival || beatRival)) || (chapter && summary.success) || gp?.trophy || summary.newBestTime) && <ConfettiRain />}
       <div style={{ width: "min(540px, 100%)", textAlign: "center", animation: "dnrFadeIn 0.35s ease-out", margin: "auto 0", position: "relative" }}>
         {d.id === "pixel" ? (
           <img
@@ -278,6 +290,7 @@ export function GameOverScreen() {
           {mode === "timetrial" && summary.bestTime !== undefined && (
             <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 8 }}>
               ⏱️ Race {formatTime(summary.raceTime ?? 0)} · Best {formatTime(summary.bestTime)} {summary.newBestTime && <span style={{ color: UI.gold }}>★ new!</span>}
+              {rival && <div>👻 {rival.name} {formatTime(rival.time)} ({beatRival ? "−" : "+"}{Math.abs((summary.raceTime ?? 0) - rival.time).toFixed(2)} s)</div>}
             </div>
           )}
           {circuit && rows && !gp && mode !== "timetrial" && (
@@ -350,6 +363,11 @@ export function GameOverScreen() {
           <div style={{ marginTop: 14 }}>
             <TeaseBar />
           </div>
+        )}
+        {summary.myGhost && (
+          <BigButton onClick={shareGhost} color={UI.pink} style={{ marginTop: 14, width: "100%" }}>
+            {copied ? "✅ ¡ENLACE COPIADO!" : rival && beatRival ? "👻 DEVOLVER EL RETO" : "👻 RETAR A UN AMIGO"}
+          </BigButton>
         )}
         <div style={{ display: "flex", gap: 12, marginTop: 18, flexWrap: "wrap", justifyContent: "center" }}>
           {nextChapter ? (

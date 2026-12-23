@@ -20,7 +20,7 @@ const tmpV = { x: 0, y: 0, z: 0 };
 /** Rough kart mass (relative): what wins a shoving match. */
 const massOf = (id: string) => (id === "chiva" ? 2.2 : id === "willys" ? 1.5 : id === "taxi" ? 1.3 : id === "cuatro" ? 0.9 : id === "dn" ? 1.1 : 1);
 
-function nameTag(text: string, color: string) {
+export function nameTag(text: string, color: string) {
   const c = document.createElement("canvas");
   c.width = 256;
   c.height = 64;

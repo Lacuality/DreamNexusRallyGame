@@ -11,13 +11,15 @@ import { isTouchDevice } from "@/lib/input";
 import { BigButton, IconButton, UI, panelStyle, useAudioSettings, Tricolor, inkText } from "./gameUi";
 import { Garage } from "./menus/Garage";
 import { ColombiaMap } from "./menus/ColombiaMap";
-import { CircuitSelect } from "./menus/CircuitSelect";
+import { CircuitSelect, CircuitThumb } from "./menus/CircuitSelect";
 import { CupSelect } from "./menus/CupSelect";
 import { OnlineLobby } from "./menus/OnlineLobby";
 import { StoryDialog } from "./menus/StoryDialog";
 import { CHAPTERS, chapterById } from "@/lib/game/story";
 import { circuitById } from "@/lib/game/circuits";
 import { driverById } from "@/lib/game/garage";
+import { challengeFromUrl } from "@/lib/game/ghost";
+import { formatTime } from "@/lib/game/race";
 
 interface TitleScreenImmersiveProps {
   isFullscreen: boolean;
@@ -184,6 +186,16 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
   const [screen, setScreen] = useState<Screen>("home");
   const [dialog, setDialog] = useState<string | null>(null);
   const [editingName, setEditingName] = useState(false);
+  const [challenge, setChallenge] = useState(challengeFromUrl);
+  useEffect(() => {
+    const on = () => setChallenge(challengeFromUrl());
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  const closeChallenge = () => {
+    history.replaceState(null, "", location.pathname + location.search);
+    setChallenge(null);
+  };
   const { narrow, short } = useViewport();
   const audio = useAudioSettings();
   const touch = isTouchDevice();
@@ -221,9 +233,9 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
   const chaptersDone = CHAPTERS.filter((c) => (story[c.id] ?? 0) > 0).length;
 
   const MENU: MenuItem[] = [
-    { id: "gp", title: "GRAND PRIX", sub: "3 copas · 8 karts · poderes", emoji: "🏆", color: UI.gold, badge: trophyCount ? `🏆 ${trophyCount}` : undefined, info: ["Tres copas por Colombia contra 7 rivales.", "Puntos 9 · 6 · 3 · 1 por carrera.", "Gana el oro para desbloquear 150cc y karts nuevos."], go: () => open("gp") },
+    { id: "gp", title: "GRAND PRIX", sub: "4 copas · 8 karts · poderes", emoji: "🏆", color: UI.gold, badge: trophyCount ? `🏆 ${trophyCount}` : undefined, info: ["Cuatro copas por Colombia contra 7 rivales.", "Puntos 9 · 6 · 3 · 1 por carrera.", "Gana el oro para desbloquear 150cc y karts nuevos."], go: () => open("gp") },
     { id: "circuits", title: "CARRERA", sub: "Una carrera, tu pista, tu cilindraje", emoji: "🏎️", color: UI.cyanBright, info: ["Elige circuito y cilindraje.", "7 rivales, cajas de poderes en la pista.", "Derrapa en las curvas para cargar el turbo."], go: () => open("circuits") },
-    { id: "timetrial", title: "CONTRARRELOJ", sub: "Tú contra el reloj", emoji: "⏱️", color: UI.orange, info: ["Sin rivales ni poderes: solo la línea perfecta.", "La curva por dentro es más corta.", "Bate tus mejores tiempos por pista."], go: () => open("timetrial") },
+    { id: "timetrial", title: "CONTRARRELOJ", sub: "Tú contra el reloj", emoji: "⏱️", color: UI.orange, info: ["Sin rivales ni poderes: solo la línea perfecta.", "La curva por dentro es más corta.", "Persigue tu fantasma y reta a tus amigos con un enlace."], go: () => open("timetrial") },
     { id: "online", title: "AMIGOS", sub: "Corre con tus amigos en línea", emoji: "👥", color: UI.pink, info: ["Crea una sala y comparte el código.", "Carreras o Rally Loco con poderes.", "Hasta 8 jugadores."], go: () => open("online") },
     { id: "endless", title: "RALLY INFINITO", sub: highScore > 0 ? `Récord ${highScore.toLocaleString()}` : "Tombos, huecos, fotomultas", emoji: "🚔", color: UI.green, info: ["Una carretera sin fin por toda Colombia.", "Esquiva huecos, el mono de los vidrios y la policía.", "Cada kilómetro, más rápido."], go: startEndless },
     { id: "story", title: "HISTORIA", sub: `${chaptersDone}/${CHAPTERS.length} capítulos · ⭐ ${starCount}`, emoji: "📖", color: "#8fa8ff", info: [`${CHAPTERS.length} capítulos por las regiones de Colombia.`, "Retos con estrellas en cada uno.", "Pixel y sus amigos te cuentan la historia."], go: () => open("story") },
@@ -245,7 +257,7 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && screen !== "home") setScreen("home");
-      if (screen !== "home" || dialog || editingName) return;
+      if (screen !== "home" || dialog || editingName || challenge) return;
       if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") move(1);
       else if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") move(-1);
       else if (e.key === "Enter" || e.key === " ") go(item);
@@ -441,6 +453,35 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
         </Modal>
       )}
 
+      {challenge && (
+        <Modal onClose={closeChallenge}>
+          <div style={{ ...panelStyle, padding: 20, textAlign: "center" }}>
+            {challenge === "bad" ? (
+              <div style={{ fontFamily: UI.display, fontSize: 20 }}>Este reto no se puede abrir. Pide que te manden el enlace otra vez.</div>
+            ) : (
+              <>
+                <div style={{ fontSize: 60, lineHeight: 1 }}>{driverById(challenge.driver).emoji}</div>
+                <div style={{ fontFamily: UI.display, fontSize: 26, color: UI.gold, margin: "8px 0", overflowWrap: "anywhere" }}>¡{challenge.name} te reta!</div>
+                <div style={{ display: "flex", justifyContent: "center" }}><CircuitThumb c={circuitById(challenge.circuitId)} size={120} /></div>
+                <div style={{ fontWeight: 800, margin: "6px 0 14px" }}>
+                  {circuitById(challenge.circuitId).name} · 👻 {formatTime(challenge.time)}
+                </div>
+                <BigButton
+                  color={UI.gold}
+                  onClick={() => {
+                    const c = circuitById(challenge.circuitId);
+                    closeChallenge();
+                    audioManager.unlock();
+                    start({ mode: "timetrial", circuitId: c.id, laps: c.laps, rival: challenge });
+                  }}
+                >
+                  ¡ACEPTO!
+                </BigButton>
+              </>
+            )}
+          </div>
+        </Modal>
+      )}
       {screen === "garage" && <Garage onClose={() => setScreen("home")} />}
       {(screen === "map" || screen === "story") && (
         <ColombiaMap

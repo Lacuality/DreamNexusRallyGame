@@ -365,6 +365,11 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
               {hud.lap >= hud.laps && hud.laps > 1 ? "¡ÚLTIMA VUELTA!" : `VUELTA ${hud.lap}/${hud.laps}`}
             </div>
             <div style={{ fontWeight: 900, fontSize: touch ? 13 : 16, fontVariantNumeric: "tabular-nums" }}>{formatTime(hud.lapTime)}</div>
+            {hud.ghostGap !== null && (
+              <div style={{ fontWeight: 900, fontSize: touch ? 13 : 16, fontVariantNumeric: "tabular-nums", color: hud.ghostGap <= 0 ? UI.green : hud.lap >= hud.laps ? UI.white : UI.red }}>
+                👻 {hud.ghostGap <= 0 ? "−" : "+"}{Math.abs(hud.ghostGap).toFixed(2)}
+              </div>
+            )}
             {hud.cupLabel && !touch && <div style={{ fontWeight: 900, fontSize: 10, color: UI.warm, letterSpacing: "0.08em" }}>{hud.cupLabel}</div>}
           </div>
         </div>

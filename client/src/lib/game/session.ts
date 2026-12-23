@@ -1,6 +1,7 @@
 import { setTrack } from "../track";
 import { loadout, type Loadout } from "./garage";
 import { circuitById } from "./circuits";
+import type { Ghost } from "./ghost";
 import { chapterById } from "./story";
 import { useProfile } from "../stores/useProfile";
 import { CLASS_INFO, type EngineClass } from "./cup";
@@ -10,7 +11,7 @@ export type Session =
   | { mode: "endless" }
   | { mode: "circuit"; circuitId: string; laps: number; cc?: EngineClass } // single VS race (items on)
   | { mode: "gp"; circuitId: string; laps: number; cc: EngineClass; cupId: string; round: number } // Grand Prix round
-  | { mode: "timetrial"; circuitId: string; laps: number } // alone, no items
+  | { mode: "timetrial"; circuitId: string; laps: number; rival?: Ghost } // alone, no items; rival = a friend's ghost to beat
   | { mode: "battle"; circuitId: string; laps: number }
   | { mode: "story"; chapterId: string }
   | { mode: "online"; circuitId: string; laps: number; room: string; battle?: boolean };

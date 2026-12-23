@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Play, Trophy, Timer } from "lucide-react";
 import { CLASSES, CLASS_INFO, type EngineClass } from "@/lib/game/cup";
-import { CIRCUITS, type Circuit } from "@/lib/game/circuits";
+import { CIRCUITS, MIRRORED, type Circuit } from "@/lib/game/circuits";
 import { useProfile } from "@/lib/stores/useProfile";
 import { formatTime } from "@/lib/game/race";
 import { loopPoint } from "../GameHUD";
@@ -25,6 +25,19 @@ export function CircuitThumb({ c, size = 90 }: { c: Circuit; size?: number }) {
   );
 }
 
+/** Switch between the normal circuits and their mirror images. */
+export function MirrorToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
+      {[false, true].map((m) => (
+        <button key={String(m)} type="button" aria-pressed={on === m} onClick={() => onChange(m)} className="dnr-press" style={{ padding: 10, borderRadius: 14, border: `3px solid ${on === m ? UI.gold : "rgba(255,255,255,0.4)"}`, background: on === m ? "rgba(252,209,22,0.25)" : "rgba(20,24,40,0.7)", color: UI.white, fontFamily: UI.display, fontSize: 16, cursor: "pointer" }}>
+          {m ? "🪞 ESPEJO" : "🏁 NORMAL"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Pick a circuit to race against 5 AI rivals. */
 export function CircuitSelect({
   onClose,
@@ -44,12 +57,13 @@ export function CircuitSelect({
   const bestLaps = useProfile((s) => s.bestLaps);
   const bestTimes = useProfile((s) => s.bestTimes);
   const wins = useProfile((s) => s.circuitWins);
+  const [mirror, setMirror] = useState(false);
   const [cc, setCc] = useState<EngineClass>(100);
   return (
     <MenuShell title={title} onClose={onClose}>
       <p style={{ fontWeight: 800, marginTop: 0, opacity: 0.85 }}>
         {intro ?? (timeTrial
-          ? "Just you and the clock: 3 laps, no rivals, no items. Beat your best time."
+          ? "Just you and the clock: 3 laps, no rivals, no items. Race the 👻 ghost of your best run, then send it to a friend."
           : "One race, 7 rivals, items on. Steer into the corners: the kart drifts by itself and fires a mini-turbo on the way out. 🏆 1st = 150 jars.")}
       </p>
       {classes && (
@@ -62,8 +76,9 @@ export function CircuitSelect({
           ))}
         </div>
       )}
+      <MirrorToggle on={mirror} onChange={setMirror} />
       <div style={{ display: "grid", gap: 10 }}>
-        {CIRCUITS.map((c) => (
+        {(mirror ? MIRRORED : CIRCUITS).map((c) => (
           <Card key={c.id}>
             <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
               <CircuitThumb c={c} />

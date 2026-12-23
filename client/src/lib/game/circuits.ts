@@ -104,7 +104,16 @@ export const CIRCUITS: Circuit[] = [
   },
 ];
 
-export const circuitById = (id: string) => CIRCUITS.find((c) => c.id === id) ?? CIRCUITS[0];
+/** Mirror mode: every circuit flipped left to right, with its own records. */
+export const MIRRORED: Circuit[] = CIRCUITS.map((c) => ({
+  ...c,
+  id: `${c.id}_espejo`,
+  name: `🪞 ${c.name}`,
+  shape: { ...c.shape, loop: c.shape.loop.map(([x, z, y]) => [-x, z, y]) },
+}));
+export const ALL_CIRCUITS = [...CIRCUITS, ...MIRRORED];
+
+export const circuitById = (id: string) => ALL_CIRCUITS.find((c) => c.id === id) ?? CIRCUITS[0];
 
 /** Fun rival names, each with a driver + car + paint. */
 export const RIVALS = [

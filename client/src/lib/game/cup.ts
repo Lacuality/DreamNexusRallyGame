@@ -1,4 +1,4 @@
-import { circuitById } from "./circuits";
+import { circuitById, MIRRORED } from "./circuits";
 
 /**
  * Grand Prix: a cup is a series of circuits raced back to back. Points per
@@ -26,6 +26,7 @@ export const CUPS: Cup[] = [
   { id: "andina", name: "Copa Andina", emoji: "⛰️", blurb: "The mountains: Tocancipá, Guatapé and the Nexus night race.", circuits: ["tocancipa", "guatape", "nexus"] },
   { id: "tropical", name: "Copa Tropical", emoji: "🌴", blurb: "Heat and salsa: Cali, the Tatacoa desert and Cartagena.", circuits: ["cali", "tatacoa", "cartagena"] },
   { id: "nexus", name: "Copa Dream Nexus", emoji: "💎", blurb: "The championship: all six circuits back to back.", circuits: ["tocancipa", "guatape", "cali", "tatacoa", "cartagena", "nexus"] },
+  { id: "espejo", name: "Copa Espejo", emoji: "🪞", blurb: "All six circuits flipped: every left is now a right.", circuits: MIRRORED.map((c) => c.id) },
 ];
 export const cupById = (id: string) => CUPS.find((c) => c.id === id) ?? CUPS[0];
 
