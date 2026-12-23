@@ -16,26 +16,29 @@ export function CupSelect({ onClose, onStart }: { onClose: () => void; onStart: 
   const [cc, setCc] = useState<EngineClass>(100);
   return (
     <MenuShell title="🏆 Grand Prix" onClose={onClose}>
+     <div className="dnr-split">
       <p style={{ fontWeight: 800, marginTop: 0, opacity: 0.85 }}>
         {tr("Una copa son varias carreras contra 7 rivales y con poderes. Puntos por carrera: 9 · 6 · 3 · 1. Quien tenga más al final se lleva el trofeo.", "A cup is a series of races against 7 rivals with items on. Points per race: 9 · 6 · 3 · 1. Most points at the end takes the trophy.")}
       </p>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginBottom: 12 }}>
+      <div className="dnr-side">
+      <div className="dnr-opts" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginBottom: 12 }}>
         {CLASSES.map((c) => {
           const locked = c === 150 && locked150;
           return (
             <Card key={c} active={cc === c} locked={locked} onClick={() => !locked && setCc(c)} style={{ padding: 10, textAlign: "center" }}>
               <div style={{ fontFamily: UI.display, fontSize: 20 }}>{locked ? "🔒 " : ""}{CLASS_INFO[c].label}</div>
-              <div style={{ fontSize: 12, fontWeight: 700, opacity: 0.85 }}>{locked ? tr("Gana un trofeo de oro en 100cc para desbloquear", "Win a gold trophy at 100cc to unlock") : CLASS_INFO[c].blurb}</div>
+              <div className={locked ? undefined : "dnr-extra"} style={{ fontSize: 12, fontWeight: 700, opacity: 0.85 }}>{locked ? tr("Gana un trofeo de oro en 100cc para desbloquear", "Win a gold trophy at 100cc to unlock") : CLASS_INFO[c].blurb}</div>
             </Card>
           );
         })}
+      </div>
       </div>
       <div style={{ display: "grid", gap: 10 }}>
         {CUPS.map((cup) => {
           const t = trophies[`${cup.id}:${cc}`];
           return (
             <Card key={cup.id}>
-              <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+              <div className="dnr-row" style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
                 <div style={{ fontSize: 44, lineHeight: 1 }}>{t ? TROPHY_EMOJI[t] : cup.emoji}</div>
                 <div style={{ flex: "1 1 220px", minWidth: 0 }}>
                   <div style={{ fontFamily: UI.display, fontSize: 19 }}>
@@ -61,6 +64,7 @@ export function CupSelect({ onClose, onStart }: { onClose: () => void; onStart: 
           );
         })}
       </div>
+     </div>
     </MenuShell>
   );
 }

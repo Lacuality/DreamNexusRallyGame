@@ -46,9 +46,11 @@ export function ProfileForm({ title, button, required = false, onDone }: { title
         e.preventDefault();
         if (ready) onDone();
       }}
+      className="dnr-form"
       style={{ ...panelStyle, padding: 18, display: "flex", flexDirection: "column", gap: 12, color: UI.white }}
     >
       <div style={{ fontFamily: UI.display, fontSize: 24, color: UI.gold }}>{title}</div>
+      <div className="dnr-half" style={{ display: "contents" }}>
       <label htmlFor="player-name-input" style={label}>{tr("¿Cómo te llamas?", "What's your name?")}</label>
       <div style={{ fontWeight: 700, opacity: 0.85, marginTop: -6 }}>{tr("Tu nombre sale en la tabla de puntajes y lo ven tus amigos en línea.", "Your name shows on the leaderboard and to friends online.")}</div>
       <input id="player-name-input" type="text" autoFocus={!isTouchDevice()} value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("Tu nombre", "Your name")} maxLength={20} autoComplete="off" style={field} />
@@ -64,6 +66,8 @@ export function ProfileForm({ title, button, required = false, onDone }: { title
           );
         })}
       </div>
+      </div>
+      <div className="dnr-half" style={{ display: "contents" }}>
       <label htmlFor="podium-phrase" style={label}>{tr("Tu frase en el podio", "Your podium phrase")}</label>
       <div style={{ fontWeight: 700, opacity: 0.85, marginTop: -6 }}>{tr("La dices cuando quedas entre los 3 primeros. Tus amigos en línea también la ven.", "You say this when you finish in the top 3. Friends online see it too.")}</div>
       <input id="podium-phrase" type="text" value={phrase} onChange={(e) => setPhrase(e.target.value)} placeholder={tr("Escribe tu frase…", "Type your phrase…")} maxLength={PHRASE_MAX} autoComplete="off" style={{ ...field, fontSize: 18, borderColor: UI.gold }} />
@@ -74,6 +78,7 @@ export function ProfileForm({ title, button, required = false, onDone }: { title
             {x}
           </button>
         ))}
+      </div>
       </div>
       <BigButton onClick={onDone} disabled={!ready} color={UI.gold}>
         {button}
@@ -113,13 +118,13 @@ export function Welcome({ onDone }: { onDone: () => void }) {
         <button type="button" onClick={next} style={{ all: "unset", cursor: "pointer", margin: "auto", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
           <img src={asset("/dream-nexus-logo.png")} alt="Dream Nexus" style={{ width: "min(240px, 56vw, 36vh)", background: UI.white, borderRadius: 22, padding: "16px 22px", boxShadow: UI.drop, animation: "dnrRise 0.8s ease-out both" }} />
           <span style={{ fontWeight: 900, letterSpacing: "0.22em", fontSize: 14, opacity: 0.9, animation: "dnrRise 0.6s ease-out 0.5s both" }}>{tr("PRESENTA", "PRESENTS")}</span>
-          <span style={{ fontFamily: UI.display, fontSize: "clamp(64px, 17vw, 130px)", lineHeight: 0.9, color: UI.gold, WebkitTextStroke: `3px ${UI.ink}`, ...inkText(6), animation: "dnrRise 0.6s cubic-bezier(.2,.9,.3,1.3) 1s both" }}>RALLY</span>
+          <span style={{ fontFamily: UI.display, fontSize: "min(clamp(64px, 17vw, 130px), 26vh)", lineHeight: 0.9, color: UI.gold, WebkitTextStroke: `3px ${UI.ink}`, ...inkText(6), animation: "dnrRise 0.6s cubic-bezier(.2,.9,.3,1.3) 1s both" }}>RALLY</span>
           <span style={{ width: "min(320px, 70vw)", animation: "dnrRise 0.5s ease-out 1.2s both" }}><Tricolor height={8} radius={4} /></span>
           <span style={{ fontWeight: 800, fontSize: 15, animation: "dnrRise 0.5s ease-out 1.5s both" }}>{tr("Desarrollado por", "Developed by")} <span style={{ color: UI.cyanBright }}>dreamnexus.digital</span> · v{version}</span>
           <span style={{ marginTop: 14, fontFamily: UI.display, fontSize: 20, animation: "dnrPulse 1.2s ease-in-out infinite" }}>{isTouchDevice() ? tr("TOCA PARA EMPEZAR", "TAP TO START") : tr("PRESIONA ENTER PARA EMPEZAR", "PRESS ENTER TO START")}</span>
         </button>
       ) : (
-        <div style={{ width: "min(520px, 100%)", margin: "auto" }}>
+        <div className="dnr-welcome" style={{ width: "min(520px, 100%)", margin: "auto" }}>
           <ProfileForm title={tr("¡BIENVENIDO A LA CARRERA!", "WELCOME TO THE RACE!")} button={tr("¡A JUGAR!", "LET'S PLAY!")} required onDone={onDone} />
         </div>
       )}

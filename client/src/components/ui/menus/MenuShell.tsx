@@ -9,6 +9,7 @@ export function MenuShell({ title, onClose, children, wide = false, column = fal
   const wallet = useProfile((s) => s.wallet);
   return (
     <div
+      className="dnr-shell"
       style={{
         position: "absolute",
         inset: 0,
@@ -23,7 +24,7 @@ export function MenuShell({ title, onClose, children, wide = false, column = fal
         color: UI.white,
       }}
     >
-      <div style={{ width: wide ? "min(1100px, 100%)" : "min(760px, 100%)", display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+      <div className="dnr-head" style={{ width: wide ? "min(1100px, 100%)" : "min(760px, 100%)", display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
         <h2 style={{ fontFamily: UI.display, fontSize: "clamp(22px, 5vw, 40px)", margin: 0, flex: 1, minWidth: 0, color: UI.gold, textShadow: "0 4px 0 #0a0c1e" }}>{title}</h2>
         <div style={{ ...panelStyle, padding: "6px 14px", fontFamily: UI.display, fontSize: 20, color: UI.gold }} title={tr("Tarros de arequipe para gastar", "Arequipe jars to spend")}>
           🍯 {wallet.toLocaleString()}
@@ -32,7 +33,7 @@ export function MenuShell({ title, onClose, children, wide = false, column = fal
           <X size={28} strokeWidth={3} />
         </IconButton>
       </div>
-      <div style={{ width: wide ? "min(1100px, 100%)" : "min(760px, 100%)", minWidth: 0, maxWidth: "100%", ...(column && { display: "flex", flexDirection: "column" }), animation: "dnrFadeIn 0.25s ease-out" }}>{children}</div>
+      <div className={column ? "dnr-body dnr-pick" : "dnr-body"} style={{ width: wide ? "min(1100px, 100%)" : "min(760px, 100%)", minWidth: 0, maxWidth: "100%", ...(column && { display: "flex", flexDirection: "column" }), animation: "dnrFadeIn 0.25s ease-out" }}>{children}</div>
     </div>
   );
 }

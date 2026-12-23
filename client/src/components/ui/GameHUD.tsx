@@ -63,7 +63,7 @@ function MiniMap({ touch }: { touch: boolean }) {
       height={size}
       style={{
         position: "absolute",
-        right: 14,
+        right: "max(14px, env(safe-area-inset-right))",
         ...(touch ? { top: "calc(max(12px, env(safe-area-inset-top)) + 72px)" } : { bottom: 22 }),
         background: "rgba(14,27,36,0.65)",
         borderRadius: 16,
@@ -276,7 +276,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
           display: touch && racing ? "none" : undefined,
           position: "absolute",
           top: "max(12px, env(safe-area-inset-top))",
-          left: 12,
+          left: "max(12px, env(safe-area-inset-left))",
           padding: touch ? "8px 14px" : "10px 18px",
           minWidth: touch ? 130 : 180,
         }}
@@ -517,7 +517,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
         <div
           style={{
             position: "absolute",
-            ...(touch ? { right: 14, bottom: "calc(max(18px, env(safe-area-inset-bottom)) + 230px)" } : { left: "50%", bottom: 90, transform: "translateX(-50%)" }),
+            ...(touch ? { right: "max(14px, env(safe-area-inset-right))", bottom: "calc(max(18px, env(safe-area-inset-bottom)) + 230px)" } : { left: "50%", bottom: 90, transform: "translateX(-50%)" }),
             display: "flex",
             alignItems: "center",
             gap: 10,
@@ -596,7 +596,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
         style={{
           position: "absolute",
           top: "max(12px, env(safe-area-inset-top))",
-          right: 12,
+          right: "max(12px, env(safe-area-inset-right))",
           display: "flex",
           gap: 10,
         }}
@@ -621,8 +621,8 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
           position: "absolute",
           ...(touch
             ? racing
-              ? { top: "max(12px, env(safe-area-inset-top))", left: 12, padding: "6px 12px" }
-              : { top: "calc(max(12px, env(safe-area-inset-top)) + 70px)", right: 12, padding: "6px 12px" }
+              ? { top: "max(12px, env(safe-area-inset-top))", left: "max(12px, env(safe-area-inset-left))", padding: "6px 12px" }
+              : { top: "calc(max(12px, env(safe-area-inset-top)) + 70px)", right: "max(12px, env(safe-area-inset-right))", padding: "6px 12px" }
             : { bottom: 20, left: 20, padding: "10px 20px" }),
           textAlign: touch && !racing ? "right" : "left",
         }}
@@ -731,7 +731,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
         style={{
           position: "absolute",
           top: touch ? "calc(max(12px, env(safe-area-inset-top)) + 96px)" : 178,
-          left: 14,
+          left: "max(14px, env(safe-area-inset-left))",
           display: "flex",
           flexDirection: "column",
           gap: 2,

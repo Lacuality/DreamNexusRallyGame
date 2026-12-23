@@ -18,7 +18,7 @@ export function CircuitThumb({ c, size = 90 }: { c: Circuit; size?: number }) {
   const d = "M" + pts.join("L");
   const [sx, sy] = loopPoint(0, c.shape);
   return (
-    <svg width={size} height={size} style={{ flex: "none", background: c.night ? "#1a0b2e" : "rgba(0,0,0,0.3)", borderRadius: 14 }}>
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ flex: "none", background: c.night ? "#1a0b2e" : "rgba(0,0,0,0.3)", borderRadius: 14 }}>
       <path d={d} fill="none" stroke="#fff" strokeWidth={6} strokeLinejoin="round" />
       <path d={d} fill="none" stroke={c.night ? "#ff4f9a" : "#3a3d42"} strokeWidth={3} strokeLinejoin="round" />
       <rect x={sx * size - 5} y={sy * size - 2} width={10} height={4} fill="#ffd23f" />
@@ -62,31 +62,34 @@ export function CircuitSelect({
   const [cc, setCc] = useState<EngineClass>(100);
   return (
     <MenuShell title={title} onClose={onClose}>
+     <div className="dnr-split">
       <p style={{ fontWeight: 800, marginTop: 0, opacity: 0.85 }}>
         {intro ?? (timeTrial
           ? tr("Solo tú y el reloj: 3 vueltas, sin rivales ni poderes. Corre contra el 👻 fantasma de tu mejor carrera y mándaselo a un amigo.", "Just you and the clock: 3 laps, no rivals, no items. Race the 👻 ghost of your best run, then send it to a friend.")
           : tr("Una carrera, 7 rivales y poderes. Pégate por dentro en las curvas: el kart derrapa, las chispas cambian de color y sales con turbo. 🏆 1º = 150 tarros.", "One race, 7 rivals, items on. Hold the inside of the corners: the kart drifts, the sparks change colour and you fire a turbo on the way out. 🏆 1st = 150 jars."))}
       </p>
+      <div className="dnr-side">
       {classes && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginBottom: 12 }}>
+        <div className="dnr-opts" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginBottom: 12 }}>
           {CLASSES.map((c) => (
             <Card key={c} active={cc === c} onClick={() => setCc(c)} style={{ padding: 8, textAlign: "center" }}>
               <div style={{ fontFamily: UI.display, fontSize: 18 }}>{CLASS_INFO[c].label}</div>
-              <div style={{ fontSize: 11, fontWeight: 700, opacity: 0.85 }}>{CLASS_INFO[c].blurb}</div>
+              <div className="dnr-extra" style={{ fontSize: 11, fontWeight: 700, opacity: 0.85 }}>{CLASS_INFO[c].blurb}</div>
             </Card>
           ))}
         </div>
       )}
       <MirrorToggle on={mirror} onChange={setMirror} />
+      </div>
       <div style={{ display: "grid", gap: 10 }}>
         {(mirror ? MIRRORED : CIRCUITS).map((c) => (
           <Card key={c.id}>
-            <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+            <div className="dnr-row" style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
               <CircuitThumb c={c} />
               <div style={{ flex: "1 1 200px", minWidth: 0 }}>
                 <div style={{ fontFamily: UI.display, fontSize: 19 }}>{c.name}</div>
                 <div style={{ fontWeight: 800, fontSize: 13, color: UI.warm }}>{c.place}</div>
-                <div style={{ fontWeight: 700, fontSize: 13, margin: "4px 0" }}>{c.blurb}</div>
+                <div className="dnr-extra" style={{ fontWeight: 700, fontSize: 13, margin: "4px 0" }}>{c.blurb}</div>
                 <div style={{ display: "flex", gap: 14, fontWeight: 800, fontSize: 13, opacity: 0.9 }}>
                   <span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
                     <Timer size={15} /> {tr("Mejor vuelta", "Best lap")} {bestLaps[c.id] ? formatTime(bestLaps[c.id]) : "—"}
@@ -111,6 +114,7 @@ export function CircuitSelect({
           </Card>
         ))}
       </div>
+     </div>
     </MenuShell>
   );
 }

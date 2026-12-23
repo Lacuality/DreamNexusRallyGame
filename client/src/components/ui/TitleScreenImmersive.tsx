@@ -3,7 +3,7 @@ import { lang, switchLang, tr } from "@/lib/lang";
 import { asset } from "@/lib/env";
 import { version } from "../../../../package.json";
 import { useEffect, useState } from "react";
-import { Volume2, VolumeX, Trophy, Maximize, Minimize, X, Medal, Car, Map as MapIcon, Pencil, Play, Music } from "lucide-react";
+import { Volume2, VolumeX, Trophy, Maximize, Minimize, X, Medal, Car, Map as MapIcon, Pencil, Play, Music, Smartphone } from "lucide-react";
 import { AchievementsPanel } from "./AchievementsPanel";
 import { useRally } from "@/lib/stores/useRally";
 import { useProfile } from "@/lib/stores/useProfile";
@@ -11,6 +11,7 @@ import { TitleScene3D } from "./TitleScene3D";
 import { Leaderboard } from "./Leaderboard";
 import { audioManager } from "@/lib/audio";
 import { isTouchDevice } from "@/lib/input";
+import { isTurned, turnSideways } from "@/lib/native";
 import { BigButton, IconButton, UI, panelStyle, useAudioSettings, Tricolor, inkText } from "./gameUi";
 import { Garage } from "./menus/Garage";
 import { ColombiaMap } from "./menus/ColombiaMap";
@@ -37,7 +38,10 @@ type Screen = "credits" | "home" | "garage" | "map" | "story" | "circuits" | "kn
 
 /** Phone in landscape (short) or portrait (narrow)? Updates on rotate/resize. */
 function useViewport() {
-  const read = () => ({ narrow: window.innerWidth < 760, short: window.innerHeight < 520 });
+  const read = () => {
+    const short = window.innerHeight < 520;
+    return { narrow: window.innerWidth < (short ? 560 : 760), short }; // a small phone on its side is short, not narrow
+  };
   const [v, setV] = useState(read);
   useEffect(() => {
     const on = () => setV(read());
@@ -60,7 +64,7 @@ function press(fn: () => void) {
 type MenuItem = { id: string; title: string; sub: string; emoji: string; color: string; info: string[]; badge?: string; go: () => void };
 
 /** One line of the main menu: a slanted bar that lights up and slides out when selected. */
-function MenuRow({ item, active, picked, i, compact, onHover, onGo }: { item: MenuItem; active: boolean; picked: boolean; i: number; compact: boolean; onHover: () => void; onGo: () => void }) {
+function MenuRow({ item, active, picked, i, compact, fill, onHover, onGo }: { item: MenuItem; active: boolean; picked: boolean; i: number; compact: boolean; fill: boolean; onHover: () => void; onGo: () => void }) {
   return (
     <button
       type="button"
@@ -75,7 +79,8 @@ function MenuRow({ item, active, picked, i, compact, onHover, onGo }: { item: Me
         alignItems: "center",
         gap: compact ? 8 : 12,
         width: "100%",
-        padding: compact ? "6px 14px" : "9px 22px",
+        padding: fill ? "0 14px" : compact ? "6px 14px" : "9px 22px",
+        ...(fill && { flex: "1 0 26px", maxHeight: 40 }), // all the modes share the height
         border: "none",
         cursor: "pointer",
         textAlign: "left",
@@ -107,6 +112,22 @@ function MenuRow({ item, active, picked, i, compact, onHover, onGo }: { item: Me
       {active && !compact && (
         <span style={{ marginLeft: "auto", transform: "skewX(12deg)", fontFamily: UI.display, fontSize: 22, animation: "dnrNudge 0.8s ease-in-out infinite" }}>▶</span>
       )}
+    </button>
+  );
+}
+
+/** Upright phones: the game also works sideways, and this turns it. */
+function TurnHint() {
+  const [byHand, setByHand] = useState(false);
+  return (
+    <button
+      type="button"
+      className="dnr-press dnr-in"
+      onClick={() => press(() => void turnSideways(true).then((ok) => setByHand(!ok)))}
+      style={{ alignSelf: "center", display: "flex", alignItems: "center", gap: 10, minHeight: 46, marginBottom: 8, padding: "4px 18px", borderRadius: 999, border: `3px solid ${UI.white}`, background: "rgba(26, 33, 68, 0.95)", color: UI.white, fontFamily: UI.body, fontWeight: 900, fontSize: 14, lineHeight: 1.2, textAlign: "left", cursor: "pointer", animationDelay: "0.5s" }}
+    >
+      <Smartphone size={24} strokeWidth={2.5} color={UI.gold} style={{ flex: "none", animation: "dnrTurn 3s ease-in-out infinite" }} />
+      <span role="status">{byHand ? tr("Gira el celular. ¿No cambia? Quita el bloqueo de rotación.", "Turn your phone. Nothing happens? Switch off the rotation lock.") : tr("También se juega de lado. Toca para girar", "It plays sideways too. Tap to turn")}</span>
     </button>
   );
 }
@@ -174,7 +195,7 @@ function Credits() {
 function Modal({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
   return (
     <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(14,18,40,0.82)", zIndex: 30, display: "flex", overflowY: "auto", padding: "26px 16px" }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ position: "relative", width: "min(520px, 100%)", margin: "auto" }}>
+      <div className="dnr-modal" onClick={(e) => e.stopPropagation()} style={{ position: "relative", width: "min(520px, 100%)", margin: "auto" }}>
         <IconButton label={tr("Cerrar", "Close")} onClick={onClose} size={52} style={{ position: "absolute", top: -18, right: -10, zIndex: 2 }}>
           <X size={28} strokeWidth={3} />
         </IconButton>
@@ -329,7 +350,7 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
       <TitleScene3D />
 
       {/* top bar */}
-      <div style={{ position: "absolute", top: "max(12px, env(safe-area-inset-top))", right: 12, display: "flex", flexWrap: "wrap", width: narrow ? 166 : undefined, gap: 8, zIndex: 20 }}>
+      <div style={{ position: "absolute", top: "max(12px, env(safe-area-inset-top))", right: "max(12px, env(safe-area-inset-right))", display: "flex", flexWrap: "wrap", width: narrow ? 166 : undefined, gap: 8, zIndex: 20 }}>
         <IconButton label={tr("Switch to English", "Cambiar a español")} onClick={switchLang} size={touch ? 50 : 56}>
           <span style={{ fontFamily: UI.display, fontSize: 18 }}>{tr("EN", "ES")}</span>
         </IconButton>
@@ -348,6 +369,11 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
         <IconButton label={audio.muted ? tr("Activar sonido", "Unmute") : tr("Silenciar", "Mute")} onClick={() => audioManager.toggleMute()} active={audio.muted} size={touch ? 50 : 56}>
           {audio.muted ? <VolumeX size={28} strokeWidth={2.5} /> : <Volume2 size={28} strokeWidth={2.5} />}
         </IconButton>
+        {touch && !narrow && isTurned() && (
+          <IconButton label={tr("Volver a poner vertical", "Back to upright")} onClick={() => void turnSideways(false)} size={50}>
+            <Smartphone size={26} strokeWidth={2.5} />
+          </IconButton>
+        )}
         {isFullscreenSupported && !touch && (
           <IconButton label={isFullscreen ? tr("Salir de pantalla completa", "Exit fullscreen") : tr("Pantalla completa", "Fullscreen")} onClick={onToggleFullscreen}>
             {isFullscreen ? <Minimize size={28} strokeWidth={2.5} /> : <Maximize size={28} strokeWidth={2.5} />}
@@ -364,7 +390,7 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
           ...panelStyle,
           position: "absolute",
           top: "max(12px, env(safe-area-inset-top))",
-          left: 12,
+          left: "max(12px, env(safe-area-inset-left))",
           zIndex: 20,
           display: "flex",
           alignItems: "center",
@@ -393,42 +419,43 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
           zIndex: 10,
           ...(narrow
             ? { left: 0, right: 0, bottom: "max(10px, env(safe-area-inset-bottom))", padding: "0 10px" }
-            : { left: "max(18px, env(safe-area-inset-left))", top: short ? 56 : 84, bottom: 18, width: short ? 300 : "min(470px, 42vw)" }),
+            : { left: "max(18px, env(safe-area-inset-left))", top: short ? "calc(max(12px, env(safe-area-inset-top)) + 60px)" : 84, bottom: short ? "max(8px, env(safe-area-inset-bottom))" : 18, width: short ? 300 : "min(470px, 42vw)" }),
           display: "flex",
           flexDirection: "column",
           justifyContent: narrow ? "flex-end" : "flex-start",
           gap: short ? 4 : 6,
         }}
       >
-        {!narrow && (
-          <div className="dnr-title" style={{ marginBottom: short ? 4 : 14, transform: "rotate(-2deg)", transformOrigin: "left", pointerEvents: "none" }}>
-            <div style={{ display: "inline-block", fontFamily: UI.display, fontSize: short ? 11 : 14, letterSpacing: "0.24em", color: UI.ink, background: UI.white, border: `3px solid ${UI.ink}`, borderRadius: 999, padding: "1px 14px", boxShadow: `0 4px 0 ${UI.ink}` }}>
+        {!narrow && !short && (
+          <div className="dnr-title" style={{ marginBottom: 14, transform: "rotate(-2deg)", transformOrigin: "left", pointerEvents: "none" }}>
+            <div style={{ display: "inline-block", fontFamily: UI.display, fontSize: 14, letterSpacing: "0.24em", color: UI.ink, background: UI.white, border: `3px solid ${UI.ink}`, borderRadius: 999, padding: "1px 14px", boxShadow: `0 4px 0 ${UI.ink}` }}>
               DREAM NEXUS
             </div>
-            <div className="dnr-shine" style={{ fontFamily: UI.display, fontSize: short ? 44 : "clamp(64px, 7vw, 104px)", lineHeight: 0.86, marginTop: -4, color: UI.gold, WebkitTextStroke: `3px ${UI.ink}`, ...inkText(6) }}>
+            <div className="dnr-shine" style={{ fontFamily: UI.display, fontSize: "clamp(64px, 7vw, 104px)", lineHeight: 0.86, marginTop: -4, color: UI.gold, WebkitTextStroke: `3px ${UI.ink}`, ...inkText(6) }}>
               RALLY
             </div>
-            <Tricolor height={short ? 6 : 9} radius={6} style={{ width: short ? 170 : "min(330px, 30vw)", border: `3px solid ${UI.ink}`, marginTop: 6, boxShadow: `0 4px 0 ${UI.ink}` }} />
+            <Tricolor height={9} radius={6} style={{ width: "min(330px, 30vw)", border: `3px solid ${UI.ink}`, marginTop: 6, boxShadow: `0 4px 0 ${UI.ink}` }} />
           </div>
         )}
-        <div style={{ display: "flex", flexDirection: "column", gap: narrow ? 4 : short ? 3 : 5, overflowY: "auto", scrollbarWidth: "none", maxHeight: narrow ? "52vh" : undefined, paddingRight: 26, paddingBottom: 6 }}>
+        {touch && narrow && !short && <TurnHint />}
+        <div style={{ display: "flex", flexDirection: "column", flex: short && !narrow ? 1 : undefined, minHeight: 0, gap: narrow ? 4 : short ? 3 : 5, overflowY: "auto", scrollbarWidth: "none", maxHeight: narrow ? "52vh" : undefined, paddingRight: 26, paddingBottom: 6 }}>
           {MENU.map((it, i) => (
-            <MenuRow key={it.id} item={it} i={i} compact={narrow || short} active={i === sel} picked={it.id === picked} onHover={() => sel !== i && setSel(i)} onGo={() => (narrow || i === sel ? go(it) : setSel(i))} />
+            <MenuRow key={it.id} item={it} i={i} compact={narrow || short} fill={short && !narrow} active={i === sel} picked={it.id === picked} onHover={() => sel !== i && setSel(i)} onGo={() => (narrow || i === sel ? go(it) : setSel(i))} />
           ))}
         </div>
       </div>
 
-      {/* phones: the logo over the showroom */}
-      {narrow && (
-        <div className="dnr-title" style={{ position: "absolute", top: `calc(max(12px, env(safe-area-inset-top)) + ${short ? 62 : 120}px)`, left: 0, right: 0, textAlign: "center", zIndex: 10, pointerEvents: "none" }}>
+      {/* phones: the logo over the showroom (sideways: under it) */}
+      {(narrow || short) && (
+        <div className="dnr-title" style={{ position: "absolute", ...(narrow ? { top: "calc(max(12px, env(safe-area-inset-top)) + 120px)", left: 0 } : { bottom: 14, left: 320 }), right: 0, textAlign: "center", zIndex: 10, pointerEvents: "none" }}>
           <div style={{ display: "inline-block", transform: "rotate(-2deg)" }}>
             <div style={{ display: "inline-block", fontFamily: UI.display, fontSize: 12, letterSpacing: "0.22em", color: UI.ink, background: UI.white, border: `3px solid ${UI.ink}`, borderRadius: 999, padding: "0 12px", boxShadow: `0 3px 0 ${UI.ink}` }}>DREAM NEXUS</div>
-            <div style={{ fontFamily: UI.display, fontSize: "clamp(56px, 18vw, 86px)", lineHeight: 0.86, marginTop: -3, color: UI.gold, WebkitTextStroke: `2px ${UI.ink}`, ...inkText(5) }}>RALLY</div>
+            <div style={{ fontFamily: UI.display, fontSize: narrow ? "clamp(56px, 18vw, 86px)" : 52, lineHeight: 0.86, marginTop: -3, color: UI.gold, WebkitTextStroke: `2px ${UI.ink}`, ...inkText(5) }}>RALLY</div>
           </div>
         </div>
       )}
 
-      <div style={{ position: "absolute", right: 12, bottom: "max(8px, env(safe-area-inset-bottom))", zIndex: 10, fontWeight: 800, fontSize: 13, opacity: 0.75, pointerEvents: "none" }}>v{version}</div>
+      <div style={{ position: "absolute", right: "max(12px, env(safe-area-inset-right))", bottom: "max(8px, env(safe-area-inset-bottom))", zIndex: 10, fontWeight: 800, fontSize: 13, opacity: 0.75, pointerEvents: "none" }}>v{version}</div>
 
       {/* right: what the selected mode is */}
       {!narrow && !short && (

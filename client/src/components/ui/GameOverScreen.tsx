@@ -20,6 +20,7 @@ import { session } from "@/lib/game/session";
 import { circuitById } from "@/lib/game/circuits";
 import { challengeUrl } from "@/lib/game/ghost";
 import { shareText } from "@/lib/native";
+import { isTouchDevice } from "@/lib/input";
 import { cupById, TROPHY_EMOJI, TROPHY_NAME, type Trophy as TrophyKind } from "@/lib/game/cup";
 
 function useCountUp(target: number, ms = 900) {
@@ -206,7 +207,7 @@ export function GameOverScreen() {
     >
       {online && <TeaseFeed />}
       {(isNewBest || (summary.position === 1 && (!rival || beatRival)) || (chapter && summary.success) || gp?.trophy || summary.newBestTime) && <ConfettiRain />}
-      <div style={{ width: "min(540px, 100%)", textAlign: "center", animation: "dnrFadeIn 0.35s ease-out", margin: "auto 0", position: "relative" }}>
+      <div className="dnr-results" style={{ width: "min(540px, 100%)", textAlign: "center", animation: "dnrFadeIn 0.35s ease-out", margin: "auto 0", position: "relative" }}>
         <div style={{ fontSize: 72, lineHeight: 1, animation: "dnrFloat 2s ease-in-out infinite" }}>{d.emoji}</div>
         {chapter && <div style={{ fontWeight: 800, color: UI.warm, marginTop: 6 }}>{tr("CAPÍTULO", "CHAPTER")} {chapter.num} · {chapter.title}</div>}
         <h1 style={{ fontFamily: UI.display, fontSize: "clamp(34px, 8vw, 60px)", color: summary.success === false ? UI.warm : UI.cyanBright, margin: "4px 0 6px", textShadow: "0 5px 0 rgba(0,0,0,0.4)" }}>
@@ -316,7 +317,7 @@ export function GameOverScreen() {
             </div>
           )}
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
+          <div className="dnr-stats" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
             {stats.map(([k, v]) => (
               <div key={k} style={{ background: "rgba(255,255,255,0.07)", borderRadius: 12, padding: "8px 6px" }}>
                 <div style={{ fontSize: 13, fontWeight: 700, opacity: 0.75 }}>{k}</div>
@@ -366,7 +367,7 @@ export function GameOverScreen() {
             {copied ? tr("✅ ¡ENLACE COPIADO!", "✅ LINK COPIED!") : rival && beatRival ? tr("👻 DEVOLVER EL RETO", "👻 CHALLENGE THEM BACK") : tr("👻 RETAR A UN AMIGO", "👻 CHALLENGE A FRIEND")}
           </BigButton>
         )}
-        <div style={{ display: "flex", gap: 12, marginTop: 18, flexWrap: "wrap", justifyContent: "center" }}>
+        <div className="dnr-actions" style={{ display: "flex", gap: 12, marginTop: 18, flexWrap: "wrap", justifyContent: "center" }}>
           {nextChapter ? (
             <BigButton onClick={() => setNextDialog(nextChapter.id)} color={UI.gold} style={{ flex: "1 1 220px" }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
@@ -401,7 +402,7 @@ export function GameOverScreen() {
             </span>
           </BigButton>
         </div>
-        <p style={{ opacity: 0.7, fontWeight: 700, marginTop: 10 }}>{tr("Pulsa Enter para continuar", "Press Enter to continue")}</p>
+        {!isTouchDevice() && <p style={{ opacity: 0.7, fontWeight: 700, marginTop: 10 }}>{tr("Pulsa Enter para continuar", "Press Enter to continue")}</p>}
 
         {mode === "endless" && (
           <button type="button" onClick={() => setShowBoard((v) => !v)} style={{ marginTop: 6, background: "none", border: "none", color: UI.cyanBright, fontWeight: 800, fontSize: 18, cursor: "pointer", padding: 10 }}>

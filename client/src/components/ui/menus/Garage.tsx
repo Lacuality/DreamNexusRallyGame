@@ -22,7 +22,7 @@ function Turntable({ children }: { children: React.ReactNode }) {
 export function Preview({ car, paint, driver, style }: { car: CarId; paint: PaintId; driver: DriverId; style?: React.CSSProperties }) {
   const touch = isTouchDevice();
   return (
-    <div style={{ height: touch ? 200 : 260, borderRadius: 18, overflow: "hidden", background: "linear-gradient(#3d9be0,#bfe6f5)", marginBottom: 12, ...style }}>
+    <div className="dnr-preview" style={{ height: touch ? 200 : 260, borderRadius: 18, overflow: "hidden", background: "linear-gradient(#3d9be0,#bfe6f5)", marginBottom: 12, ...style }}>
       <Canvas dpr={[1, 1.5]} camera={{ position: [5.5, 3.2, 6.5], fov: 40 }} onCreated={({ camera }) => camera.lookAt(0, 1, 0)}>
         <hemisphereLight intensity={0.9} color="#ffffff" groundColor="#4f9a3c" />
         <directionalLight position={[5, 8, 5]} intensity={1.6} />
@@ -86,11 +86,14 @@ export function Garage({ onClose }: { onClose: () => void }) {
 
   return (
     <MenuShell title={tr("🏁 Garaje", "🏁 Garage")} onClose={onClose}>
+     <div className="dnr-split">
+      <div className="dnr-side">
       <Preview car={show.car} paint={show.paint} driver={show.driver} />
-      <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+      <div className="dnr-tabs" style={{ display: "flex", gap: 8, marginBottom: 12 }}>
         {tabBtn("drivers", tr("🐾 Pilotos", "🐾 Drivers"))}
         {tabBtn("cars", tr("🚗 Karts", "🚗 Cars"))}
         {tabBtn("paint", tr("🎨 Pintura", "🎨 Paint"))}
+      </div>
       </div>
 
       {tab === "drivers" && (
@@ -217,6 +220,7 @@ export function Garage({ onClose }: { onClose: () => void }) {
       <p style={{ textAlign: "center", opacity: 0.75, fontWeight: 700, marginTop: 14 }}>
         {tr("Gana 🍯 tarros de arequipe en cada carrera. Los pilotos se desbloquean con logros y las pinturas visitando regiones.", "Earn 🍯 arequipe jars in every race. Drivers unlock with achievements, paint jobs by visiting regions.")}
       </p>
+     </div>
     </MenuShell>
   );
 }

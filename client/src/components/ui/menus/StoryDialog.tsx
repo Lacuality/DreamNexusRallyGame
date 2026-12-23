@@ -61,7 +61,7 @@ export function StoryDialog({ title, subtitle, lines, onDone, doneLabel = tr("¡
       {title && (
         <div style={{ position: "absolute", top: "max(24px, env(safe-area-inset-top))", left: 0, right: 0, textAlign: "center", padding: "0 16px" }}>
           {subtitle && <div style={{ fontWeight: 800, letterSpacing: "0.2em", color: UI.warm }}>{subtitle}</div>}
-          <div style={{ fontFamily: UI.display, fontSize: "clamp(28px, 7vw, 54px)", textShadow: "0 5px 0 rgba(0,0,0,0.4)" }}>{title}</div>
+          <div className="dnr-chapter" style={{ fontFamily: UI.display, fontSize: "clamp(28px, 7vw, 54px)", textShadow: "0 5px 0 rgba(0,0,0,0.4)" }}>{title}</div>
         </div>
       )}
       <div style={{ width: "min(720px, 100%)", display: "flex", gap: 14, alignItems: "flex-end" }}>

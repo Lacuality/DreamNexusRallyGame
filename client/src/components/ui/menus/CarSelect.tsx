@@ -47,7 +47,7 @@ export function CarSelect({ onBack, onGo, go }: { onBack: () => void; onGo: () =
 
   return (
     <MenuShell title={tr("Elige tu carro", "Choose your car")} onClose={onBack} column>
-      <div style={{ ...panelStyle, padding: 0, overflow: "hidden", display: "flex", flexWrap: "wrap", marginBottom: 12 }}>
+      <div className="dnr-look" style={{ ...panelStyle, padding: 0, overflow: "hidden", display: "flex", flexWrap: "wrap", marginBottom: 12 }}>
         <Preview car={seen} paint={profile.paint} driver={profile.driver} style={{ flex: "1 1 280px", height: "clamp(150px, 27vh, 320px)", borderRadius: 0, marginBottom: 0 }} />
         <div style={{ flex: "1 1 280px", padding: "12px 16px 14px", minWidth: 0 }} aria-live="polite">
           <div style={{ fontFamily: UI.display, fontSize: 28, lineHeight: 1.05, color: UI.gold }}>{c.name}</div>

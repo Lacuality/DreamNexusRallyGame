@@ -45,7 +45,7 @@ export function ColombiaMap({ mode, onClose, onPlayChapter }: { mode: "story" | 
 
   return (
     <MenuShell title={mode === "story" ? tr("📖 La Ruta de Pixel", "📖 Pixel's Route") : tr("🗺️ Mapa de Colombia", "🗺️ Map of Colombia")} onClose={onClose} wide>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start", justifyContent: "center" }}>
+      <div className="dnr-map" style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start", justifyContent: "center" }}>
         {/* the map */}
         <div style={{ flex: "0 1 380px", maxWidth: "100%" }}>
           <svg viewBox={`-10 -10 ${W + 20} ${H + 20}`} style={{ width: "100%", height: "auto", display: "block" }}>

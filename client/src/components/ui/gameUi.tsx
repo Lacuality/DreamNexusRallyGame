@@ -133,7 +133,7 @@ export function BigButton({
         audioManager.playClick();
         onClick();
       }}
-      className="dnr-press"
+      className="dnr-press dnr-big"
       style={{
         fontFamily: UI.display,
         fontSize: "clamp(20px, 3.2vw, 28px)",
@@ -172,8 +172,64 @@ export function GameStyles() {
       .dnr-card { transition: transform 0.16s cubic-bezier(.2,.9,.3,1.4), filter 0.15s ease; }
       .dnr-card:hover { transform: translateY(-6px) rotate(0deg) scale(1.03) !important; filter: brightness(1.06); z-index: 2; }
       .dnr-card:active { transform: translateY(3px) scale(0.97) !important; }
-      @media (max-height: 500px) { .dnr-picks { order: -1; } } /* sideways phones: the choices first */
+      /* sideways phones: a slim title bar that stays, choices on the left, details on the right */
+      @media (max-height: 500px) and (min-width: 560px) {
+        .dnr-shell { padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)) !important; overflow: hidden !important; }
+        .dnr-head { width: 100% !important; margin-bottom: 6px !important; }
+        .dnr-head h2 { font-size: 22px !important; }
+        .dnr-head > div { padding: 2px 12px !important; font-size: 15px !important; }
+        .dnr-head > button { width: 44px !important; height: 44px !important; }
+        .dnr-body { width: 100% !important; flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 14px; }
+        .dnr-big { min-height: 46px !important; padding: 8px 18px !important; font-size: 16px !important; }
+        .dnr-split { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 0 12px; align-items: start; }
+        .dnr-split > p { grid-column: 1 / -1; margin: 0 0 8px !important; font-size: 13px; }
+        .dnr-side { position: sticky; top: 0; }
+        .dnr-side > div { margin-bottom: 8px !important; }
+        .dnr-side .dnr-opts { grid-template-columns: minmax(0, 1fr) !important; gap: 8px !important; }
+        .dnr-side .dnr-opts > div { padding: 5px 8px !important; }
+        .dnr-side .dnr-tabs { flex-direction: column; gap: 6px !important; }
+        .dnr-side .dnr-tabs > button { padding: 7px 6px !important; min-height: 40px; }
+        .dnr-side .dnr-preview { height: calc(100dvh - 222px) !important; min-height: 90px; }
+        .dnr-pick { display: grid !important; grid-template-columns: 216px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 8px 12px; overflow: hidden; }
+        .dnr-pick > p { display: none; }
+        .dnr-pick > .dnr-picks { grid-area: 1 / 1 / 3 / 2; grid-auto-rows: minmax(0, 1fr); margin: 0 !important; }
+        .dnr-pick > .dnr-picks > button { min-height: 0 !important; }
+        .dnr-pick > .dnr-look { grid-area: 1 / 2; flex-wrap: nowrap !important; margin: 0 !important; min-height: 0; font-size: 13px; }
+        .dnr-look > :first-child { flex: 0 0 36% !important; height: 100% !important; }
+        .dnr-look > :last-child { flex: 1 1 0 !important; overflow-y: auto; padding: 8px 12px !important; }
+        .dnr-look > :last-child > :first-child { font-size: 20px !important; }
+        .dnr-pick > :last-child { grid-area: 2 / 2; }
+        .dnr-two { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+        .dnr-two > :nth-child(n + 3) { grid-column: 1 / -1; }
+        .dnr-two > .dnr-big { position: sticky; bottom: 0; }
+        .dnr-two .dnr-big { padding: 8px 12px !important; }
+        .dnr-code { font-size: 22px !important; }
+        .dnr-row { flex-wrap: nowrap !important; }
+        .dnr-row > svg { width: 64px; height: auto; }
+        .dnr-row > div { flex-basis: auto !important; flex-shrink: 1 !important; }
+        .dnr-row > .dnr-big { padding: 8px 12px !important; }
+        .dnr-extra { display: none; }
+        .dnr-chapter { font-size: 24px !important; }
+        .dnr-map { flex-wrap: nowrap !important; }
+        .dnr-map > :first-child { flex: 0 0 40% !important; position: sticky; top: 0; }
+        .dnr-map > :first-child > svg { height: calc(100dvh - 92px) !important; }
+        .dnr-modal { max-width: 100%; }
+        .dnr-modal:has(.dnr-form), .dnr-welcome { width: min(820px, 100%) !important; }
+        .dnr-form { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px !important; padding: 12px 16px !important; }
+        .dnr-form > * { grid-column: 1 / -1; }
+        .dnr-form > .dnr-half { display: flex !important; flex-direction: column; gap: 10px; grid-column: auto; }
+        .dnr-pause { width: min(800px, 100%) !important; padding: 14px 20px !important; display: grid; grid-template-columns: 5fr 6fr; gap: 10px 24px; align-items: center; }
+        .dnr-pause > h1 { grid-column: 1 / -1; font-size: 28px !important; margin: 0 !important; }
+        .dnr-pause > div { margin-top: 0 !important; gap: 10px !important; }
+        .dnr-pause > p { display: none; }
+        .dnr-results { width: min(760px, 100%) !important; }
+        .dnr-results > :first-child { font-size: 40px !important; }
+        .dnr-results > h1 { font-size: 28px !important; }
+        .dnr-stats { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+        .dnr-actions { position: sticky; bottom: -24px; z-index: 2; margin-top: 10px !important; padding: 8px 0 14px; background: linear-gradient(rgba(14, 27, 36, 0), #0e1b24 40%); }
+      }
       .dnr-icon:active { background: ${UI.gold} !important; color: ${UI.ink} !important; }
+      @keyframes dnrTurn { 0%, 25% { transform: none; } 45%, 80% { transform: rotate(-90deg); } 100% { transform: none; } }
       @keyframes dnrFlash { from { opacity: 0.9; } to { opacity: 0; } }
       @keyframes dnrNudge { 0%,100% { transform: skewX(12deg) translateX(0); } 50% { transform: skewX(12deg) translateX(5px); } }
       @keyframes dnrWiggle { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }

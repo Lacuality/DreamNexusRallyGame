@@ -47,7 +47,7 @@ The version comes from `package.json`: raise it before every upload to Google.
 - [ ] Personal account: at least 12 testers, opted in for 14 days in a row, before you can publish.
       Invite 15 to 18, because someone always drops out
 - [ ] Business account: should skip that test but needs a D-U-N-S number (check)
-- [ ] Store page: name, short text, screenshots, one wide picture
+- [x] Store page: name, texts, screenshots and wide picture are ready in `docs/store/` (`listing.md`)
 
 ## 5. Publish
 - [ ] Ask for production access (Google usually answers within 7 days), then release

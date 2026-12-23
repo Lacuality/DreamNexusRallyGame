@@ -100,7 +100,7 @@ export function OnlineLobby({ invite = "", onClose }: { invite?: string; onClose
       </Card>
 
       {!code ? (
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
+        <div className="dnr-two" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
           <Card>
             <div style={{ fontFamily: UI.display, fontSize: 20, marginBottom: 8 }}>{tr("Crear una sala", "Create a room")}</div>
             <p style={{ margin: "0 0 10px", fontWeight: 700 }}>{tr("Recibes un enlace para mandar a tus amigos (¡por WhatsApp!). Todos corren en vivo en el mismo circuito.", "You get a link to send to your friends (WhatsApp it!). Everyone races the same circuit live.")}</p>
@@ -143,12 +143,12 @@ export function OnlineLobby({ invite = "", onClose }: { invite?: string; onClose
           {error && <p style={{ color: UI.red, fontWeight: 800 }}>{error}</p>}
         </div>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
+        <div className="dnr-two" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
           <Card active>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <div className="dnr-row" style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
               <div>
                 <div style={{ fontWeight: 800, color: UI.warm }}>{tr("CÓDIGO DE LA SALA", "ROOM CODE")}</div>
-                <div style={{ fontFamily: UI.display, fontSize: 44, letterSpacing: "0.2em", color: UI.gold }}>{code}</div>
+                <div className="dnr-code" style={{ fontFamily: UI.display, fontSize: 44, letterSpacing: "0.2em", color: UI.gold }}>{code}</div>
               </div>
               <BigButton
                 onClick={() => {

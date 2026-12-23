@@ -3,6 +3,7 @@ import { Play, Home, RotateCcw, Music, Volume2 } from "lucide-react";
 import { useRally } from "@/lib/stores/useRally";
 import { useSettings } from "@/lib/stores/useSettings";
 import { audioManager } from "@/lib/audio";
+import { isTouchDevice } from "@/lib/input";
 import { BigButton, UI, panelStyle, useAudioSettings } from "./gameUi";
 
 function Slider({ label, icon, value, onChange }: { label: string; icon: React.ReactNode; value: number; onChange: (v: number) => void }) {
@@ -39,15 +40,14 @@ export function PauseMenu() {
         inset: 0,
         background: "rgba(14, 27, 36, 0.82)",
         display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
         zIndex: 1000,
         fontFamily: UI.body,
         color: UI.white,
         padding: 16,
+        overflowY: "auto",
       }}
     >
-      <div style={{ ...panelStyle, padding: "28px 28px", width: "min(460px, 100%)", animation: "dnrFadeIn 0.25s ease-out" }}>
+      <div className="dnr-pause" style={{ ...panelStyle, margin: "auto", padding: "28px 28px", width: "min(460px, 100%)", animation: "dnrFadeIn 0.25s ease-out" }}>
         <h1 style={{ fontFamily: UI.display, fontSize: "clamp(40px, 8vw, 60px)", color: UI.cyanBright, margin: "0 0 20px", textAlign: "center" }}>
           {tr("PAUSA", "PAUSED")}
         </h1>
@@ -87,7 +87,7 @@ export function PauseMenu() {
           </label>
         </div>
 
-        <p style={{ textAlign: "center", opacity: 0.7, marginTop: 18, marginBottom: 0, fontWeight: 700 }}>{tr("Pulsa P o Esc para seguir", "Press P or Esc to resume")}</p>
+        {!isTouchDevice() && <p style={{ textAlign: "center", opacity: 0.7, marginTop: 18, marginBottom: 0, fontWeight: 700 }}>{tr("Pulsa P o Esc para seguir", "Press P or Esc to resume")}</p>}
       </div>
     </div>
   );
