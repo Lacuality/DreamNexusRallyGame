@@ -8,6 +8,7 @@ import { toonMat, NOISE_GLSL } from "@/lib/game/toon";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { firCrown, leafyCrown, cactusColumn } from "@/lib/game/flora";
 import { palmCrown, buildSkyline, buildBoats } from "@/lib/game/caribe";
+import { buildLandmarks } from "@/lib/game/landmarks";
 import { mood } from "@/lib/game/laps";
 import { worldTime } from "@/lib/game/models";
 import { blendedBiome } from "@/lib/stores/useBiome";
@@ -358,83 +359,6 @@ function buildScatter(field: TerrainField, high: boolean) {
   return { a, b, windows };
 }
 
-/* ---------- landmarks ---------- */
-/** Landmarks stand far past where the road's fog ends: only the light haze of the distance reaches them. */
-function landmarkMat(p: Parameters<typeof toonMat>[0]) {
-  const m = toonMat(p);
-  m.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace("#include <fog_fragment>", "gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(250.0, 2400.0, vFogDepth) * 0.8);");
-  };
-  m.customProgramCacheKey = () => "landmark";
-  return m;
-}
-
-function buildLandmarks(field: TerrainField) {
-  const g = new THREE.Group();
-  const white = landmarkMat({ color: "#f4f1ea", emissive: "#ffffff", emissiveIntensity: 0.12 });
-  for (const l of field.landmarks) {
-    const y = field.height(l.x, l.z);
-    if (l.kind === "popa") {
-      // the convent on top of La Popa
-      const c = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(34, 10, 26), white);
-      body.position.y = 5;
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(36, 2, 28), landmarkMat({ color: "#b5583a" }));
-      roof.position.y = 11;
-      const tower = new THREE.Mesh(new THREE.BoxGeometry(7, 18, 7), white);
-      tower.position.set(-12, 9, 0);
-      c.add(body, roof, tower);
-      c.position.set(l.x, y - 1, l.z);
-      g.add(c);
-    } else if (l.kind === "cristo") {
-      // Cristo Rey, arms open over Cali
-      const c = new THREE.Group();
-      const base = new THREE.Mesh(new THREE.BoxGeometry(7, 9, 7), landmarkMat({ color: "#cfc8ba" }));
-      base.position.y = 4.5;
-      const robe = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 4.4, 24, 10), white);
-      robe.position.y = 21;
-      const arms = new THREE.Mesh(new THREE.BoxGeometry(27, 2.4, 2.4), white);
-      arms.position.y = 30;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(2.5, 12, 10), white);
-      head.position.y = 36;
-      c.add(base, robe, arms, head);
-      c.scale.setScalar(1.8); // bigger than life, to read from the road 400 m away
-      c.position.set(l.x, y - 1, l.z);
-      c.rotation.y = Math.atan2(field.cx - l.x, field.cz - l.z);
-      g.add(c);
-    } else if (l.kind === "torre") {
-      // Torre de Cali: slim, white floors over dark glass, a mast on top
-      const c = new THREE.Group();
-      const box = (w: number, h: number, yy: number, x = 0, z = 0) => new THREE.BoxGeometry(w, h, w).translate(x, yy, z);
-      const glass = new THREE.Mesh(box(20, 116, 58), landmarkMat({ color: "#4f6274" }));
-      const shell = [box(40, 10, 5), box(23, 5, 117), box(12, 8, 123)];
-      for (let f = 0; f < 21; f++) shell.push(box(21.5, 2.4, 13 + f * 5));
-      for (const x of [-10, 10]) for (const z of [-10, 10]) shell.push(box(4, 118, 59, x, z));
-      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 1.4, 34, 6), landmarkMat({ color: "#d8483a" }));
-      mast.position.y = 144;
-      c.add(glass, new THREE.Mesh(mergeGeometries(shell)!, white), mast);
-      c.position.set(l.x, y - 1, l.z);
-      g.add(c);
-    } else if (l.kind === "penol") {
-      // the 740 steps zig-zagging up the crack of El Peñol
-      const toTrack = Math.atan2(field.cx - l.x, field.cz - l.z);
-      const steps = landmarkMat({ color: "#ffffff" });
-      for (let i = 0; i < 16; i++) {
-        const t = i / 16;
-        const hh = 18 + t * 175;
-        // radius of the rock at this height (inverse of its profile)
-        const r = 82 * Math.pow(1 - Math.pow((hh) / 205, 1 / 0.42), 1 / 2.4) + 1.5;
-        const a = toTrack + (i % 2 ? 0.06 : -0.06);
-        const seg = new THREE.Mesh(new THREE.BoxGeometry(2.2, 11, 2.2), steps);
-        seg.position.set(l.x + Math.sin(a) * r, field.base + hh, l.z + Math.cos(a) * r);
-        seg.rotation.set(0, a, i % 2 ? 0.5 : -0.5);
-        g.add(seg);
-      }
-    }
-  }
-  return g;
-}
-
 export function Terrain() {
   const graphics = useSettings((s) => s.graphics);
   const field = useMemo(() => {
@@ -502,7 +426,8 @@ export function Terrain() {
     };
   }, [camera, field]);
 
-  useFrame(() => {
+  useFrame((state) => {
+    built?.landmarks.traverse((o) => o.userData.tick?.(state.clock.elapsedTime)); // cable cars
     if (built?.skyline) {
       built.skyline.userData.haze.set(blendedBiome().skyHorizon);
       built.skyline.emissiveIntensity = mood.dusk * 1.3; // the lights come on as the sun goes down

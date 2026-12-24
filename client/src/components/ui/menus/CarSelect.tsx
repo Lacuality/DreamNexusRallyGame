@@ -53,10 +53,11 @@ export function CarSelect({ onBack, onGo, go }: { onBack: () => void; onGo: () =
           <div style={{ fontFamily: UI.display, fontSize: 28, lineHeight: 1.05, color: UI.gold }}>{c.name}</div>
           <div style={{ fontWeight: 700, fontSize: 14, margin: "6px 0 10px" }}>{c.desc}</div>
           <div style={{ display: "grid", gap: 6 }}>
-            <StatBar label={tr("Velocidad", "Speed")} value={c.stats.top} />
+            <StatBar label={tr("Velocidad", "Speed")} value={1 + (c.race.top - 1.02) * 5} />
             <StatBar label={tr("Aceleración", "Accel")} value={c.stats.accel} />
             <StatBar label={tr("Manejo", "Handling")} value={c.stats.handling} />
-            <div style={{ fontSize: 13, fontWeight: 800 }}>{"❤️".repeat(c.stats.hearts)} {tr("corazones", "hearts")}</div>
+            <div style={{ fontSize: 13, fontWeight: 900, color: UI.gold }}>🏁 {c.race.perk}</div>
+            <div style={{ fontSize: 12, fontWeight: 800, opacity: 0.8 }}>{tr("Rally infinito", "Endless rally")}: {"❤️".repeat(c.stats.hearts)}</div>
           </div>
         </div>
       </div>

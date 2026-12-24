@@ -1,4 +1,7 @@
+import { playPlace, react } from "./ambience";
+import { STREET, type Feat } from "./game/street";
 import { asset } from "./env";
+import type { BiomeType } from "./track";
 /**
  * Sound for Dream Nexus Rally.
  *
@@ -299,8 +302,9 @@ export class AudioManager {
     if (this.samplesLoading || !this.ctx) return;
     this.samplesLoading = true;
     const ctx = this.ctx;
-    for (const name of SAMPLES) {
-      fetch(asset(`/sounds/sfx/${name}.mp3`))
+    const street = ["bichofue", ...Object.values(STREET).flatMap((s) => s!.calls.map(([clip]) => clip))];
+    for (const [dir, name] of [...SAMPLES.map((n) => ["sfx", n]), ...Array.from(new Set(street), (n) => ["calle", n])]) {
+      fetch(asset(`/sounds/${dir}/${name}.mp3`))
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
         .then((buf) => new Promise<AudioBuffer>((res, rej) => ctx.decodeAudioData(buf, res, rej)))
         .then((audio) => this.samples.set(name, audio))
@@ -671,6 +675,43 @@ export class AudioManager {
       src.start();
       this.rumble = { src, gain: rg };
     }
+  }
+
+  /* ---------------- the place ---------------- */
+  private nextPlace = 0;
+
+  /** Birds, frogs, waves, bells... call it every frame while racing: it decides when the next one sounds. */
+  private placeGain: GainNode | null = null;
+  playAmbience(biome: BiomeType) {
+    if (!this.ctx || !this.sfxGain || !this.noiseBuffer || this.ctx.currentTime < this.nextPlace) return;
+    if (!this.placeGain) {
+      this.placeGain = this.ctx.createGain();
+      this.placeGain.gain.value = 2; // loud enough to be heard over the engine
+      this.placeGain.connect(this.sfxGain);
+    }
+    this.nextPlace = this.ctx.currentTime + playPlace({ ctx: this.ctx, out: this.placeGain, noise: this.noiseBuffer, clip: this.clip }, biome);
+  }
+
+  /** Play a real street recording into `to`. False when it hasn't loaded. */
+  private clip = (name: string, to: AudioNode, vol: number) => {
+    const buffer = this.samples.get(name);
+    if (!buffer || !this.ctx) return false;
+    const src = new AudioBufferSourceNode(this.ctx, { buffer });
+    src.connect(new GainNode(this.ctx, { gain: vol })).connect(to);
+    src.start();
+    return true;
+  };
+  /** A seller by the road calls out. False when the recording hasn't loaded. */
+  call(name: string, side: number) {
+    if (!this.ctx || !this.sfxGain) return false;
+    const pan = new StereoPannerNode(this.ctx, { pan: side });
+    pan.connect(this.sfxGain);
+    return this.clip(name, pan, 0.55);
+  }
+
+  /** Someone by the road whistles or claps; `side` -1 is the left ear, 1 the right. */
+  react(what: Feat, side: number) {
+    if (this.ctx && this.sfxGain && this.noiseBuffer) react({ ctx: this.ctx, out: this.sfxGain, noise: this.noiseBuffer }, what, side);
   }
 
   private siren: { osc: OscillatorNode; lfo: OscillatorNode; gain: GainNode } | null = null;

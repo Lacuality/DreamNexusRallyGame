@@ -11,7 +11,7 @@ import { toonify, enrich } from "./toon";
  * game falls back to its procedural models, so nothing breaks offline.
  */
 export const MODEL_FILES = [
-  "kart_a", "kart_b", "kart_c", "kart_d", "kart_e", "race_car", "race_car_future", "taxi", "police_car", "suv", "van", "truck", "hatchback_sports", "tractor",
+  "police_car",
   "banana", "tree_palm", "tree_pine", "tree_pine_tall", "tree_oak", "tree_fat", "tree_autumn", "bush", "bush_large", "rock_large", "rock_small", "rock_tall", "cactus", "fence", "barrel", "crate", "log", "stump",
 ] as const;
 export type ModelName = (typeof MODEL_FILES)[number];

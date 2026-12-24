@@ -140,6 +140,8 @@ export interface Car {
   desc: string;
   price: number; // arequipe jars
   stats: CarStats;
+  /** On circuits, where hearts don't count: speeds are close, and each car is good at one thing. */
+  race: { top: number; perk: string; fill?: number; miniTurbo?: number; draft?: number; mud?: boolean; tough?: boolean };
   defaultPaint: PaintId;
   unlock?: Unlock; // besides the price: a trophy you need first
 }
@@ -151,6 +153,7 @@ export const CARS: Car[] = [
     name: "Rally 7",
     desc: tr("El fiel carro de rally de Pixel. Equilibrado en todo.", "Pixel's trusty rally hatch. Balanced at everything."),
     price: 0,
+    race: { top: 1.02, fill: 1.4, perk: tr("El nitro se le llena mucho más rápido.", "Its nitro fills up much faster.") },
     defaultPaint: "dn",
     stats: { top: 1, accel: 1, handling: 1, hearts: 3, nitro: 1, offroad: 0.62, smashSmall: false },
   },
@@ -160,6 +163,7 @@ export const CARS: Car[] = [
     name: "El Cuatro",
     desc: tr("El clásico carrito familiar de las carreteras de Colombia. Súper ágil.", "The classic little family car of every Colombian road. Super nimble."),
     price: 250,
+    race: { top: 1.01, miniTurbo: 1.5, perk: tr("Los turbos que ganas en las curvas duran mucho más.", "The turbos you earn in bends last much longer.") },
     defaultPaint: "cafe",
     stats: { top: 0.92, accel: 1.1, handling: 1.3, hearts: 3, nitro: 1, offroad: 0.62, smashSmall: false },
   },
@@ -169,6 +173,7 @@ export const CARS: Car[] = [
     name: "Willys Cafetero",
     desc: tr("El jeep de las fincas cafeteras. Fuerte, y el barro no le importa.", "The coffee-farm jeep. Tough, and doesn't care about mud."),
     price: 500,
+    race: { top: 1.01, mud: true, perk: tr("El pasto y la grava casi no lo frenan: corta las curvas por dentro.", "Grass and gravel barely slow it: cut the corners.") },
     defaultPaint: "esmeralda",
     stats: { top: 0.94, accel: 0.95, handling: 0.95, hearts: 4, nitro: 1, offroad: 0.95, smashSmall: false },
   },
@@ -178,6 +183,7 @@ export const CARS: Car[] = [
     name: tr("Taxi Amarillo", "Yellow Taxi"),
     desc: tr("La leyenda amarilla de Bogotá. Arranca rápido y se cuela en el tráfico.", "Bogotá's yellow legend. Quick off the line and slips through traffic."),
     price: 900,
+    race: { top: 1.02, draft: 2, perk: tr("Pégate detrás de un rival: el rebufo carga el doble de rápido.", "Tuck in behind a rival: the slipstream charges twice as fast.") },
     defaultPaint: "tricolor",
     stats: { top: 1.05, accel: 1.25, handling: 1.12, hearts: 3, nitro: 1, offroad: 0.62, smashSmall: false },
   },
@@ -186,8 +192,9 @@ export const CARS: Car[] = [
     emoji: "🚌",
     unlock: { label: tr("Gana cualquier trofeo en la Copa Tropical", "Win any trophy in the Tropical Cup"), test: (p) => hasTrophy(p, "tropical", "*") },
     name: tr("La Chiva Rumbera", "Party Chiva"),
-    desc: tr("¡El bus de la rumba! Lento, pero tiene 5 corazones y se lleva por delante conos y bultos.", "The party bus! Slow, but 5 hearts and it ploughs through cones and sacks."),
+    desc: tr("¡El bus de la rumba! Grande, pesada y se lleva por delante conos y bultos.", "The party bus! Big, heavy, and it ploughs through cones and sacks."),
     price: 1500,
+    race: { top: 1, tough: true, perk: tr("Los golpes la frenan menos, no pierde frascos y empuja a todos. Pero gira pesada.", "Hits slow it less, it keeps its jars and shoves everyone. But it turns heavily.") },
     defaultPaint: "caribe",
     stats: { top: 0.86, accel: 0.8, handling: 0.82, hearts: 5, nitro: 1.2, offroad: 0.75, smashSmall: true },
   },
@@ -198,6 +205,7 @@ export const CARS: Car[] = [
     name: tr("Prototipo DN", "DN Prototype"),
     desc: tr("El superdeportivo neón de Dream Nexus. El más rápido de Colombia, con nitro más largo.", "Dream Nexus' neon hypercar. Fastest car in Colombia, longer nitro."),
     price: 3000,
+    race: { top: 1.05, perk: tr("El más rápido en recta, con el nitro más largo. Un golpe le cuesta caro.", "Fastest on the straights, with the longest nitro. A hit costs it dearly.") },
     defaultPaint: "rosaNeon",
     stats: { top: 1.15, accel: 1.18, handling: 1.12, hearts: 3, nitro: 1.35, offroad: 0.62, smashSmall: false },
   },
@@ -252,6 +260,8 @@ export function loadout(carId: string, driverId: string) {
   const d = driverById(driverId).id;
   return {
     top: c.top * (d === "jaguar" ? 1.06 : 1),
+    raceTop: carById(carId).race.top * (d === "jaguar" ? 1.06 : 1),
+    race: carById(carId).race,
     accel: c.accel,
     handling: c.handling,
     hearts: c.hearts + (d === "oso" ? 1 : 0),

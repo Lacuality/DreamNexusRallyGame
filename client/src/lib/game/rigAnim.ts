@@ -85,6 +85,8 @@ export function animateRig(rig: CarRig, p: RigPose, t: number, dt: number): bool
   for (const w of rig.wheels) w.rotation.x += roll;
   for (const w of rig.frontWheels) w.rotation.y = a.steer * 0.4;
 
+  rig.steering.rotation.z = -a.steer * 0.9;
+
   // --- ears, crests, antennas stream back with speed
   const flow = Math.min(1, p.speed / 55);
   rig.wobble.forEach((w, i) => {

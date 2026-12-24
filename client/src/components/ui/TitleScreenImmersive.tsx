@@ -136,6 +136,11 @@ function TurnHint() {
 }
 
 /** Who made the things you see and hear. */
+const STREET_VOICES = [
+  ["Vendor of hormigas culonas, Bogotá Colombia", "DoeRoo", 659210],
+  ["Avocado Seller (voceador de aguacate)", "_VvVA", 515118],
+  ["knife sharpener", "noisradio", 379351],
+] as const;
 function Credits() {
   const h: React.CSSProperties = { fontFamily: UI.display, fontSize: 15, color: UI.gold, margin: "12px 0 4px" };
   const a: React.CSSProperties = { color: UI.cyanBright, fontWeight: 800 };
@@ -174,6 +179,25 @@ function Credits() {
         </a>{" "}
         {tr("(CC0), con efectos sintetizados propios.", "(CC0), plus our own synthesised effects.")}
       </div>
+      <div style={h}>{tr("VOCES DE LA CALLE", "STREET VOICES")}</div>
+      <div>
+        {tr("Grabaciones reales de Colombia en freesound.org, recortadas y limpiadas. Con licencia", "Real recordings from Colombia on freesound.org, trimmed and cleaned up. Licensed under")}{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" style={a}>
+          Creative Commons: By Attribution 4.0
+        </a>
+        :
+      </div>
+      <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+        {STREET_VOICES.map(([title, by, id]) => (
+          <li key={id}>
+            <a href={`https://freesound.org/people/${by}/sounds/${id}/`} target="_blank" rel="noreferrer" style={a}>
+              “{title}”
+            </a>{" "}
+            {tr("de", "by")} {by}
+          </li>
+        ))}
+      </ul>
+      <div>{tr("Y con licencia CC0: nicotep, Terrorplayero, paolacruz84 y guanescape.", "And under CC0: nicotep, Terrorplayero, paolacruz84 and guanescape.")}</div>
       <div style={h}>{tr("MODELOS 3D", "3D MODELS")}</div>
       <div>
         <a href="https://kenney.nl" target="_blank" rel="noreferrer" style={a}>

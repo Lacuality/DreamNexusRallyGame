@@ -56,7 +56,7 @@ const sstep = (a: number, b: number, x: number) => {
 
 /* ---------- the field ---------- */
 export interface Landmark {
-  kind: "penol" | "popa" | "cristo" | "torre";
+  kind: "penol" | "popa" | "cristo" | "torre" | "monserrate" | "bogota" | "coltejer" | "sanfelipe" | "fantasmas" | "domo";
   x: number;
   z: number;
 }
@@ -188,13 +188,22 @@ function build(def: Circuit, loop: LoopData): TerrainField {
 
   switch (biome) {
     case "andes_highland": {
-      // la Sabana de Bogotá: a high plain with soft hills, the Andes rising all round
+      // la Sabana de Bogotá: a high plain with soft hills, the Andes rising all round, Monserrate ahead of the start straight
+      const mx = cx + hx + 60, mz = cz + hz + 330;
+      landmarks.push({ kind: "monserrate", x: mx, z: mz }, { kind: "bogota", x: cx - hx * 0.6, z: cz - hz - 330 });
       natural = (x, z) => {
         const o = outside(x, z);
         const plain = base + 2.5 * fbm(x / 70, z / 70, 3) + 16 * Math.pow(fbm(x / 260, z / 260, 5), 2) * sstep(60, 260, o + 40);
         const ridge = ridged(x / 430, z / 430, 7);
         const mtn = 300 * sstep(140, 950, o) * (0.45 + 0.55 * ridge) + 40 * sstep(40, 300, o) * fbm(x / 120, z / 120, 9);
-        return plain + mtn;
+        // Monserrate: a long steep ridge with a level top for the church, and a lower shoulder beside it
+        const hill = (hx0: number, hz0: number, top: number) => {
+          const t = sstep(235, 26, Math.hypot((x - hx0) / 1.7, z - hz0));
+          return top * t + 34 * (ridged(x / 95, z / 150, 8) - 0.45) * Math.min(1, 4 * t * (1 - t));
+        };
+        const peak = base + Math.max(hill(mx, mz, 118), hill(mx + 250, mz + 90, 84));
+        const city = sstep(260, 150, Math.hypot(x - landmarks[1].x, z - landmarks[1].z)); // downtown stands on the plain
+        return Math.max(plain + mtn * (1 - city), peak);
       };
       break;
     }
@@ -219,6 +228,7 @@ function build(def: Circuit, loop: LoopData): TerrainField {
     }
     case "tatacoa": {
       // badlands: stepped mesas and gullies in red and grey, the Andes far off
+      landmarks.push({ kind: "fantasmas", x: cx + hx * 0.5, z: cz + hz + 170 }, { kind: "domo", x: cx - hx * 0.5, z: cz - hz - 190 });
       natural = (x, z) => {
         const o = outside(x, z);
         const raw = 46 * Math.pow(fbm(x / 150, z / 150, 21), 1.4) + 8 * fbm(x / 40, z / 40, 22);
@@ -236,12 +246,14 @@ function build(def: Circuit, loop: LoopData): TerrainField {
       // the Caribbean on one side, a lagoon under the bridge, La Popa hill on the other
       water = base - 1.2;
       const popaX = cx - hx - 230, popaZ = cz + hz * 0.1;
-      landmarks.push({ kind: "popa", x: popaX, z: popaZ });
+      const fx = cx - hx * 0.5, fz = cz + hz + 190; // Castillo San Felipe
+      landmarks.push({ kind: "popa", x: popaX, z: popaZ }, { kind: "sanfelipe", x: fx, z: fz });
       natural = (x, z) => {
         const sea = sstep(cx + hx + 2, cx + hx + 62, x) + sstep(cz - hz - 30, cz - hz - 140, z) * 0.8;
         let h = base + 0.8 + 2.2 * fbm(x / 60, z / 60, 31) - 14 * Math.min(1, sea);
         const r = Math.hypot(x - popaX, z - popaZ);
         h += 150 * Math.pow(Math.max(0, 1 - r / 260), 1.6) * (0.85 + 0.15 * fbm(x / 40, z / 40, 32));
+        h += 22 * sstep(130, 60, Math.hypot(x - fx, z - fz));
         const o = outside(x, z);
         h += 50 * sstep(500, 1300, o) * fbm(x / 200, z / 200, 33) * (1 - Math.min(1, sea));
         return h;
@@ -268,10 +280,13 @@ function build(def: Circuit, loop: LoopData): TerrainField {
       break;
     }
     case "comuna_13": {
-      // Medellín at night: a deep valley, its slopes covered in houses
+      // Medellín at night: a deep valley, its slopes covered in houses, downtown at the end of the start straight
+      const tx = cx + hx * 0.6, tz = cz + hz + 300;
+      landmarks.push({ kind: "coltejer", x: tx, z: tz });
       natural = (x, z) => {
         const o = outside(x, z);
-        return base + 18 * fbm(x / 120, z / 120, 51) + 320 * sstep(20, 950, o + 30 * fbm(x / 90, z / 90, 52)) * (0.75 + 0.25 * fbm(x / 240, z / 240, 53));
+        const flat = sstep(230, 330, Math.hypot(x - tx, z - tz));
+        return base + 18 * fbm(x / 120, z / 120, 51) + 320 * flat * sstep(20, 950, o + 30 * fbm(x / 90, z / 90, 52)) * (0.75 + 0.25 * fbm(x / 240, z / 240, 53));
       };
       bankW = 50;
       break;
@@ -326,12 +341,14 @@ function build(def: Circuit, loop: LoopData): TerrainField {
   let color: TerrainField["color"];
   switch (biome) {
     case "andes_highland": {
-      const grass = C("#86b84e"), dark = C("#5e9a3a"), paramo = C("#b8a85c"), rock = C("#8c8578"), snow = C("#f4f8ff");
+      const grass = C("#86b84e"), dark = C("#5e9a3a"), paramo = C("#b8a85c"), forest = C("#2f6a32"), rock = C("#8c8578"), snow = C("#f4f8ff");
       color = (hh, sl, x, z, out) => {
         const rel = hh - base;
         out.copy(grass).lerp(dark, fbm(x / 50, z / 50, 71) * 0.7);
-        out.lerp(paramo, sstep(40, 120, rel));
-        out.lerp(rock, sstep(0.55, 0.9, sl) * 0.85 + sstep(150, 210, rel) * 0.5);
+        const wood = sstep(330, 230, Math.hypot((x - landmarks[0].x - 60) / 1.9, z - landmarks[0].z)); // Monserrate is dark with trees
+        out.lerp(paramo, sstep(40, 120, rel) * (1 - wood));
+        out.lerp(forest, wood * sstep(6, 30, rel) * (0.75 + 0.25 * fbm(x / 25, z / 25, 76)));
+        out.lerp(rock, sstep(0.55, 0.9, sl) * 0.85 * (1 - wood * 0.7) + sstep(150, 210, rel) * 0.5);
         return out.lerp(snow, sstep(205, 225, rel + fbm(x / 30, z / 30, 72) * 20));
       };
       break;

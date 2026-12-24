@@ -4,16 +4,17 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { burst, FX } from "@/lib/game/fx";
 import { placeOnTrack, groundHeight } from "@/lib/game/physics";
-import { run, multiplierFor, MAX_HEARTS, NITRO_DURATION, INVULNERABLE_TIME, speedGear, loseCoins, untouchable, gainFlow, earnBoost } from "@/lib/game/run";
+import { run, multiplierFor, MAX_HEARTS, NITRO_DURATION, INVULNERABLE_TIME, speedGear, untouchable, gainFlow, earnBoost } from "@/lib/game/run";
 import { taunt } from "@/lib/game/taunts";
 import { driverById } from "@/lib/game/garage";
 import { input, steerInput, touch, pollGamepad } from "@/lib/input";
-import { toWorld, headingAt, frameAt, bendAhead, roadCurvature, roadHalf, lanes, hash, biomeAt, lapLength, isCircuit, roadY, roadVerticalCurve, roadPitch } from "@/lib/track";
+import { toWorld, headingAt, frameAt, bendAhead, roadCurvature, roadHalf, lanes, hash, biomeAt, lapLength, isCircuit, roadY, roadVerticalCurve, roadPitch, type BiomeType } from "@/lib/track";
 
 const tmpV = { x: 0, y: 0, z: 0 };
+import { bubbleTex, feat, sells, SIGHTS, STREET, type Doings } from "@/lib/game/street";
 import { ModelPool, animalFor, worldTime, crowdHype, OBSTACLE_SIZE, type ObstacleKind, type PickupKind, makeArch, makeFinishLine } from "@/lib/game/models";
 import { useRally, goalProgress } from "@/lib/stores/useRally";
-import { car, session, classSpeed, sessionCircuit, isBattle } from "@/lib/game/session";
+import { car, session, classSpeed, sessionCircuit, isBattle, spinOut } from "@/lib/game/session";
 import { circuitById } from "@/lib/game/circuits";
 import { chapterById } from "@/lib/game/story";
 import { GONE_MS, ordinal, race, playerPosition, referee, type Racer } from "@/lib/game/race";
@@ -437,11 +438,8 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       if (untouchable()) return;
       // kart racing: you spin, lose speed and get a moment of immunity; nobody is knocked out of a race
       fxCar(FX.hit, 22, 8, 6);
-      if (loseCoins()) fxCar(FX.jar, 14, 7, 7);
+      if (spinOut(0.7, 0.55)) fxCar(FX.jar, 14, 7, 7);
       run.hitStop = 0.07;
-      run.spin = 0.7;
-      run.speed *= 0.55;
-      run.invulnerable = 3;
       run.combo = 0;
       run.shake = 1;
       run.flash = 0.5;
@@ -566,7 +564,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     const gear = circ ? 0 : speedGear(run.z);
     // circuits: proper kart speed; lifting off costs you, so hold the throttle
     // in a race every jar you carry adds a little top speed (up to 10)
-    const top = ((circ ? 208 * classSpeed() * (1 + Math.min(10, run.coins) * 0.006) : 178 + gear * 12) / 3.6) * car.top;
+    const top = ((circ ? 208 * classSpeed() * (1 + Math.min(10, run.coins) * 0.006) : 178 + gear * 12) / 3.6) * (circ ? car.raceTop : car.top);
     const cruise = circ ? top * 0.8 : ((124 + gear * 14) / 3.6) * car.top;
     let target = input.up || touch.active ? top : cruise;
     // drifting is automatic: steer into a real bend and the kart slides and charges; leaving the bend fires the turbo
@@ -601,7 +599,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       const stage = driftTier(run.drift);
       if (stage >= 0 && run.spin <= 0 && !braking && !run.offroad) {
         // out of the bend = mini-turbo, bigger the longer you held the inside
-        turbo([0.7, 1.1, 1.7][stage], [0.05, 0.09, 0.15][stage]);
+        turbo([0.7, 1.1, 1.7][stage] * (circ ? car.race.miniTurbo ?? 1 : 1), [0.05, 0.09, 0.15][stage]);
         run.driftBoosts++;
         run.shake = Math.max(run.shake, 0.25);
         audioManager.playNitro();
@@ -658,9 +656,9 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       if (circ) {
         // circuits: grass costs a lot, the gravel trap nearly stops you
         const deep = Math.abs(run.lat) > roadHalf() + 1.4;
-        target = deep ? Math.min(target, 9 + car.offroad * 6) : target * car.offroad * 0.75;
-        if (Math.abs(run.lat) > roadHalf() + 3.9) target = Math.min(target, 12 + car.offroad * 8); // grass
-        if (deep && run.speed > 14) {
+        target = car.race.mud ? target * 0.85 : deep ? Math.min(target, 9 + car.offroad * 6) : target * car.offroad * 0.75;
+        if (!car.race.mud && Math.abs(run.lat) > roadHalf() + 3.9) target = Math.min(target, 12 + car.offroad * 8); // grass
+        if (deep && !car.race.mud && run.speed > 14) {
           run.shake = Math.max(run.shake, 0.3);
           if (run.time - gravelMsg.current > 4) {
             gravelMsg.current = run.time;
@@ -706,7 +704,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
        never changes how the kart answers. Bends push you outward, always less than you can steer.
        run.vdir = direction of travel and run.rel = where the nose points, both relative to the road. */
     const s = run.busted > 0 || run.washing > 0 || run.bullet > 0 ? 0 : steerInput();
-    run.steer += (s - run.steer) * Math.min(1, dt * 18);
+    run.steer += (s - run.steer) * Math.min(1, dt * (circ && car.race.tough ? 6 : 18)); // the chiva answers slowly
     const drifting = run.drift > 0;
     const v = Math.max(0, run.speed);
     const kappa = roadCurvature(run.z);
@@ -715,7 +713,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
     const roadTurn = kappa * v * Math.cos(run.vdir) * along; // how fast the road itself turns under you (rad/s)
     const surface = run.offroad ? 0.7 : 1;
     const push = Math.sign(kappa) * Math.min(8, Math.abs(bendLoad) * 0.12) * (touch.active ? 0.7 : 1);
-    const across = (run.steer * 13 * (0.82 + 0.18 * car.handling) - push) * surface;
+    const across = (run.steer * 13 * (0.82 + 0.18 * car.handling) * (circ && car.race.tough ? 0.8 : 1) - push) * surface;
     const aim = THREE.MathUtils.clamp(across / Math.max(v, 12), -0.6, 0.6);
     if (run.bullet > 0) {
       // Chiva Express: the chiva drives itself down the middle, much faster than anything else
@@ -920,7 +918,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
       // rebufo (slipstream): sit close behind a rival to charge a slingshot
       if (race.finishedAt === null && !run.airborne && run.speed > 28 && run.nitroTime <= 0 && run.spin <= 0) {
         const tow = race.racers.some((r) => r.z - run.z > 3 && r.z - run.z < 26 && Math.abs(r.lat - run.lat) < 1.8);
-        run.draft = Math.max(0, Math.min(1, run.draft + (tow ? dt / 3 : -dt * 1.2)));
+        run.draft = Math.max(0, Math.min(1, run.draft + (tow ? (dt / 3) * (car.race.draft ?? 1) : -dt * 1.2)));
         if (tow && Math.random() < dt * 14) {
           toWorld(run.z + 2, run.lat + (Math.random() - 0.5) * 2.4, 0.6 + Math.random(), tmpV);
           burst(tmpV.x, tmpV.y, tmpV.z, ["#ffffff", "#bfe9ff"], 1, 1, 0.5, 0.07);
@@ -1075,7 +1073,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         if (e.kind === "boost") {
           if (!run.airborne) {
             run.speed = Math.min(run.speed + 9, top + 12);
-            run.nitro = Math.min(1, run.nitro + (circ ? 0.05 : 0.15) * car.nitroFill);
+            run.nitro = Math.min(1, run.nitro + (circ ? 0.05 * (car.race.fill ?? 1) : 0.15) * car.nitroFill);
             if (run.chain > 0) run.chainTime = 1.6; // a pad keeps the chain alive
             run.boosts++;
             run.shake = Math.max(run.shake, 0.25);
@@ -1237,7 +1235,7 @@ export function RaceSystem({ carPositionRef, carSpeedRef }: {
         bumpCombo();
         const pts = award(50);
         const wasReady = run.nitro >= 1;
-        run.nitro = Math.min(1, run.nitro + (race.active ? 0.02 : 0.07) * car.nitroFill);
+        run.nitro = Math.min(1, run.nitro + (race.active ? 0.02 * (car.race.fill ?? 1) : 0.07) * car.nitroFill);
         audioManager.playPickup(run.combo);
         gs.popup(`+${pts}`, COLORS.gold);
         if (!wasReady && run.nitro >= 1) {
@@ -1410,6 +1408,9 @@ export function Scenery() {
   const group = useRef<THREE.Group>(null);
   const pool = useMemo(() => new ModelPool(), []);
   const placed = useRef<{ z: number; obj: THREE.Object3D; rotY: number; sway: number; seed: number }[]>([]);
+  const people = useRef<{ z: number; side: number; biome: BiomeType; seller: boolean; bubble: THREE.Sprite; arm: THREE.Object3D; since: number }[]>([]);
+  const doings = useRef<Doings>({ spin: 0, nitroUses: 0, hitsLanded: 0, lastPos: 0 });
+  const quietUntil = useRef(0);
   const nextZ = useRef(isCircuit() ? 0 : -30);
   const cullTick = useRef(0);
   const { scene } = useThree();
@@ -1452,6 +1453,36 @@ export function Scenery() {
         p.obj.scale.y = 1 + Math.sin(t * 7 + p.seed) * 0.04;
       }
     }
+    // people by the road wave as you pass; do something worth it near one and they say something
+    const L = lapLength(), ahead = (z: number) => (((z - run.z) % L) + L) % L;
+    if (useRally.getState().phase === "playing") {
+      audioManager.playAmbience(biomeAt(run.z));
+      const now = { spin: run.spin, nitroUses: run.nitroUses, hitsLanded: run.hitsLanded, lastPos: run.lastPos };
+      const did = run.time > 4 ? feat(doings.current, now) : null;
+      doings.current = now;
+      if (did && t > quietUntil.current) {
+        const p = people.current.filter((q) => ahead(q.z) > 12 && ahead(q.z) < 110).sort((x, y) => Number(y.seller) - Number(x.seller) || ahead(x.z) - ahead(y.z))[0]; // a seller first: they have a real voice
+        if (p) {
+          quietUntil.current = t + 14;
+          const any = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)], s = STREET[p.biome]!, [clip, says] = any(s.calls);
+          const called = p.seller && audioManager.call(clip, -p.side * 0.6);
+          p.bubble.material.map = bubbleTex(called ? says : any(s[did]));
+          p.bubble.material.needsUpdate = true;
+          p.since = t;
+          if (!called) audioManager.react(did, -p.side * 0.6);
+        }
+      }
+    }
+    for (const p of people.current) {
+      const gap = ahead(p.z), age = t - p.since;
+      if (gap < 110) p.arm.rotation.z = Math.sin(t * 9 + p.z) * 0.35;
+      p.bubble.visible = age < 4 && gap < 115;
+      if (p.bubble.visible) {
+        // pops up, and stays readable from far away
+        const s = Math.min(1, age * 6 + 0.05) * (1 + gap / 32);
+        p.bubble.scale.set(4.4 * s, 1.51 * s, 1);
+      }
+    }
     const circuitAll = isCircuit();
     const limit = circuitAll ? lapLength() : run.z + 250;
     while (nextZ.current < limit) {
@@ -1486,8 +1517,24 @@ export function Scenery() {
         }
       }
 
+      const crowd = STREET[biome], turn = Math.floor(i / 7);
       for (const side of [-1, 1]) {
         if (nearStart) break;
+        if (circ && i % 7 === 3 && side === (turn % 2 ? 1 : -1)) {
+          const away = heading + (side > 0 ? 0 : Math.PI), sight = SIGHTS[biome];
+          if (sight && turn % 5 === 2) {
+            place(sight[0], z, side * (roadHalf() + sight[1]), 1, away);
+            continue;
+          }
+          if (crowd) {
+            const n = turn % crowd.looks.length;
+            place(`gente_${biome}_${n}`, z, side * (roadHalf() + 2.7), 1, away);
+            const obj = placed.current[placed.current.length - 1].obj, bubble = obj.getObjectByName("bubble") as THREE.Sprite;
+            bubble.material = bubble.material.clone(); // each says their own thing
+            people.current.push({ z, side, biome, seller: sells(crowd.looks[n]), bubble, arm: obj.getObjectByName("arm")!, since: -99 });
+            continue;
+          }
+        }
         const near = side * (roadHalf() + 3 + r1 * 3);
         const far = side * (16 + r2 * 22);
         const face = heading + (side > 0 ? Math.PI : 0); // doors look at the road

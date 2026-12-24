@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { isGone, posAge, race, type Racer } from "@/lib/game/race";
 import { run } from "@/lib/game/run";
-import { session, hasRivals, classRivals, classSpeed } from "@/lib/game/session";
+import { session, hasRivals, classRivals, classSpeed, spinOut } from "@/lib/game/session";
 import { RIVALS } from "@/lib/game/circuits";
 import { carById, type CarId, type DriverId, type PaintId } from "@/lib/game/garage";
 import { buildVehicle, type CarRig } from "@/lib/game/vehicles";
@@ -241,17 +241,13 @@ export function Rivals() {
               }
             } else if ((r.star ?? 0) > 0) {
               if (run.spin <= 0 && run.invulnerable <= 0 && !run.shield) {
-                run.spin = 0.75;
-                run.invulnerable = 3;
-                run.speed *= 0.5;
+                spinOut(0.75, 0.5, false);
                 run.hitStop = 0.07;
                 useRally.getState().popup(tr(`🌟 ¡${r.name} venía con panela!`, `🌟 ${r.name} had panela power!`), "#ff5a5f", true);
               }
             } else if (hard && !rearEnd) {
               if (mR > mP * 1.15 && run.spin <= 0 && run.invulnerable <= 0 && !run.shield) {
-                run.spin = 0.65;
-                run.invulnerable = 3;
-                run.speed *= 0.6;
+                spinOut(0.65, 0.6, false);
                 useRally.getState().popup(tr(`💥 ¡${r.name} te mandó a volar!`, `💥 ${r.name} sent you flying!`), "#ff9f43", true);
               } else if (mP >= mR && r.spin <= 0 && (r.immune ?? 0) <= 0 && !r.shield) {
                 r.spin = 0.8;
@@ -348,7 +344,7 @@ export function Rivals() {
       return;
     }
     const c = carById(r.car).stats;
-    const base = (208 / 3.6) * c.top * r.skill * classSpeed() * classRivals();
+    const base = (208 / 3.6) * carById(r.car).race.top * r.skill * classSpeed() * classRivals();
     // brake for corners like a real driver: look ahead, judge more distance the faster you go
     const look = 10 + r.speed * 0.6;
     // rivals carry real speed through corners now (they 'drift' too): ~1.35x the plain cornering speed

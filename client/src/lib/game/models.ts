@@ -3,6 +3,7 @@ import { cloneModel, type ModelName } from "./assets";
 import { toonMat, addOutline, look } from "./toon";
 import { buildCaribePalm, buildCityWall, buildClockTower, buildColonial } from "./caribe";
 import { RICH_BUILDERS } from "./flora";
+import { STREET_BUILDERS } from "./street";
 import type { BiomeType } from "../track";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
@@ -1547,7 +1548,7 @@ function buildSalsaSign() {
     ctx.shadowColor = "#ffd23f";
     ctx.fillStyle = "#ffd23f";
     ctx.font = "bold 28px sans-serif";
-    ctx.fillText("♪ Cali Pachanguero ♪", 256, 132);
+    ctx.fillText("♪ Sabor caleño ♪", 256, 132);
   });
   const g = new THREE.Group();
   const face = mat("#ffffff", { map: tex, emissive: "#ffffff", emissiveMap: tex, emissiveIntensity: 1.3 });
@@ -1691,6 +1692,7 @@ function buildBoostLine() {
 }
 
 const BUILDERS: Record<string, Builder> = {
+  ...STREET_BUILDERS,
   tunnelSeg: () => buildTunnelSeg(false),
   tunnelNeon: () => buildTunnelSeg(true),
   bridgeRail: buildBridgeRail,
@@ -1882,7 +1884,7 @@ export class ModelPool {
         const [hw, hl] = OBSTACLE_SIZE[type as ObstacleKind];
         t.add(dangerMark(hw, hl));
       }
-      if (!NO_MERGE.has(kind)) t = mergeStatic(t);
+      if (!NO_MERGE.has(kind) && !kind.startsWith("gente")) t = mergeStatic(t);
       if (type in OBSTACLE_SIZE || PICKUP_KINDS.has(kind)) addOutline(t, 0.05);
       templates.set(key, t);
     }

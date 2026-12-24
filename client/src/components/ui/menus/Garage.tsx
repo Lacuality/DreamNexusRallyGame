@@ -146,10 +146,11 @@ export function Garage({ onClose }: { onClose: () => void }) {
                 </div>
                 <div style={{ fontSize: 13, fontWeight: 700, margin: "4px 0 8px", opacity: 0.9 }}>{c.desc}</div>
                 <div style={{ display: "grid", gap: 4 }}>
-                  <StatBar label={tr("Velocidad", "Speed")} value={c.stats.top} />
+                  <StatBar label={tr("Velocidad", "Speed")} value={1 + (c.race.top - 1.02) * 5} />
                   <StatBar label={tr("Aceleración", "Accel")} value={c.stats.accel} />
                   <StatBar label={tr("Manejo", "Handling")} value={c.stats.handling} />
-                  <div style={{ fontSize: 12, fontWeight: 800 }}>{"❤️".repeat(c.stats.hearts)} {tr("corazones", "hearts")}</div>
+                  <div style={{ fontSize: 12, fontWeight: 900, color: UI.gold }}>🏁 {c.race.perk}</div>
+                  <div style={{ fontSize: 12, fontWeight: 800, opacity: 0.8 }}>{tr("Rally infinito", "Endless rally")}: {"❤️".repeat(c.stats.hearts)}</div>
                 </div>
                 <div style={{ marginTop: 8 }}>
                   {owned ? (

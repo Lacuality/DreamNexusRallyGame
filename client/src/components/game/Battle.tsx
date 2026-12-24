@@ -24,7 +24,7 @@ import { BOX_ROWS } from "@/lib/game/laps";
 import { useProfile } from "@/lib/stores/useProfile";
 import { taunt } from "@/lib/game/taunts";
 import { driverById } from "@/lib/game/garage";
-import { session } from "@/lib/game/session";
+import { car, session, spinOut } from "@/lib/game/session";
 
 /**
  * Rally Loco: surprise boxes on the circuit give Colombian power-ups.
@@ -488,16 +488,13 @@ export function Battle() {
         return false;
       }
       boom(run.z, run.lat, 1.2, 4, PAL.fire, false);
-      run.spin = 0.8;
-      run.invulnerable = 3;
-      run.speed *= 0.4;
       run.shake = 1;
       run.flash = 0.6;
       audioManager.playCrash();
       if (navigator.vibrate) navigator.vibrate(100);
       gs.popup(label, COLORS.red, true);
       run.hitStop = 0.07;
-      if (loseCoins()) burstAt(run.z, run.lat, 1.2, FX.jar, 14, 7, 7);
+      if (spinOut(0.8, 0.4)) burstAt(run.z, run.lat, 1.2, FX.jar, 14, 7, 7);
       const who = racerById(by);
       if (who) who.cheer = 1.6;
       const line = who && !who.remote ? taunt(who.name, "hit") : null;
@@ -613,7 +610,7 @@ export function Battle() {
             run.tiny = 3.5;
             run.blackout = 3.5;
             run.shake = 0.9;
-            if (loseCoins()) burstAt(run.z, run.lat, 1.2, FX.jar, 10, 6, 6);
+            if (!car.race.tough && loseCoins()) burstAt(run.z, run.lat, 1.2, FX.jar, 10, 6, 6);
             gs.popup(tr("⚡ ¡APAGÓN! Te encogiste", "⚡ BLACKOUT! You shrank"), COLORS.red, true);
           } else {
             const r = racerById(c.id);

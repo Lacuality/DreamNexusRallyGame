@@ -1,11 +1,16 @@
 // Self-check: node --import tsx client/src/lib/game/laps.test.ts
 import assert from "node:assert";
 import { ALL_CIRCUITS } from "./circuits";
+import { CARS } from "./garage";
 import { BOX_ROWS, bends, circuitLayout, jumpSpots, lapEventFor, racingLine } from "./laps";
 import { race, posAge, referee, resetRace, standings, type Racer } from "./race";
 import { setTrack, lapLength, roadCurvature } from "../track";
 import { PHRASES, PHRASE_MAX, TEASES, cleanPhrase } from "./taunts";
 import { CHAT_MAX, cleanChat, cleanName, isRude } from "./words";
+
+// no car is hopeless on a circuit: top speeds stay close, and each has its own strength
+assert(Math.max(...CARS.map((c) => c.race.top)) / Math.min(...CARS.map((c) => c.race.top)) < 1.06);
+assert.equal(new Set(CARS.map((c) => c.race.perk)).size, CARS.length);
 
 for (const c of ALL_CIRCUITS) {
   setTrack({ kind: "circuit", biome: c.biome, shape: c.shape, laps: c.laps });

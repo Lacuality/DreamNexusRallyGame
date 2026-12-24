@@ -1,5 +1,6 @@
 import { setTrack } from "../track";
 import { loadout, type Loadout } from "./garage";
+import { loseCoins, run } from "./run";
 import { circuitById } from "./circuits";
 import type { Ghost } from "./ghost";
 import { chapterById } from "./story";
@@ -51,6 +52,15 @@ export function classRivals() {
 /** Is this a race against the AI grid? */
 export function hasRivals() {
   return session.mode !== "timetrial" && sessionCircuit() !== null && session.mode !== "online";
+}
+
+/** The player is knocked into a spin on a circuit. The chiva feels it less and keeps its jars. Returns the jars lost. */
+export function spinOut(seconds: number, keep: number, jars = true) {
+  const tough = car.race.tough;
+  run.spin = seconds * (tough ? 0.3 : 1);
+  run.speed *= tough ? (1 + keep) / 2 : keep;
+  run.invulnerable = 3;
+  return tough || !jars ? 0 : loseCoins();
 }
 
 export function applySession(s: Session) {
