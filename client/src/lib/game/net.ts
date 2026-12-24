@@ -29,7 +29,7 @@ export type NetMessage =
   // c = elimination clock (only from the referee), sh = shield on, sp = spinning, n = turbo on (so friends see it)
   | { t: "pos"; id: string; z: number; lat: number; y: number; speed: number; at?: number; sh?: boolean; sp?: number; n?: boolean; h?: number; c?: number }
   // Rally Loco: someone used a power-up
-  | { t: "item"; id: string; item: string; z: number; lat: number; speed: number; target?: string }
+  | { t: "item"; id: string; item: string; z: number; lat: number; speed: number; target?: string; back?: boolean }
   // Rally Loco: "I got hit by you" (so the thrower gets the credit)
   | { t: "hit"; id: string; by: string }
   | { t: "finish"; id: string; time: number }

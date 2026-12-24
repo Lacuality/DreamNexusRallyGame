@@ -19,6 +19,9 @@ import { CircuitSelect, CircuitThumb } from "./menus/CircuitSelect";
 import { CupSelect } from "./menus/CupSelect";
 import { DriverSelect } from "./menus/DriverSelect";
 import { ProfileForm, Welcome } from "./Welcome";
+import { SaveReminder, emailDue } from "./CloudCard";
+import { useCloud } from "@/lib/cloud";
+import { supabase } from "@/lib/db";
 import { OnlineLobby } from "./menus/OnlineLobby";
 import { StoryDialog } from "./menus/StoryDialog";
 import { CHAPTERS, chapterById } from "@/lib/game/story";
@@ -225,10 +228,12 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
   const story = useProfile((s) => s.story);
   const driver = useProfile((s) => s.driver);
   const avatar = useProfile((s) => s.avatar);
+  const askEmail = useCloud((s) => !!supabase && !s.email);
   const [screen, setScreen] = useState<Screen>("home");
   const [dialog, setDialog] = useState<string | null>(null);
   const [editingName, setEditingName] = useState(false);
   const [welcome, setWelcome] = useState(firstStart);
+  const [due, setDue] = useState(emailDue);
   // the race that starts once you've picked your driver
   const [race, setRace] = useState<{ powers: boolean; go: () => void } | null>(null);
   const [challenge, setChallenge] = useState(challengeFromUrl);
@@ -255,6 +260,7 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
     setRace(null);
     setScreen("online");
   }, [invite, welcome]);
+  const remind = due && !!playerName && screen === "home" && !dialog && !editingName && !challenge && !invite && !race && !welcome;
   const { narrow, short } = useViewport();
   const audio = useAudioSettings();
   const touch = isTouchDevice();
@@ -322,7 +328,8 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (editingName) setEditingName(false);
+        if (remind) setDue(false);
+        else if (editingName) setEditingName(false);
         else if (dialog) setDialog(null);
         else if (challenge) closeChallenge();
         else if (race) setRace(null);
@@ -334,7 +341,7 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
         e.preventDefault();
         return;
       }
-      if (screen !== "home" || dialog || editingName || challenge || race || welcome) return;
+      if (screen !== "home" || dialog || editingName || challenge || race || welcome || remind) return;
       if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") move(1);
       else if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") move(-1);
       else if (e.key === "Enter" || e.key === " ") go(item);
@@ -408,7 +415,7 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
           <span style={{ display: "block", fontFamily: UI.display, fontSize: short ? 14 : 17, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {playerName || tr("Tu nombre", "Your name")} <Pencil size={13} style={{ display: "inline", verticalAlign: "-1px", opacity: 0.7 }} />
           </span>
-          <span style={{ display: "block", fontWeight: 900, fontSize: 13, color: UI.gold }}>🍯 {wallet.toLocaleString()}</span>
+          <span style={{ display: "block", fontWeight: 900, fontSize: 13, color: UI.gold, whiteSpace: "nowrap" }}>🍯 {wallet.toLocaleString()}{askEmail && ` · 📧${narrow ? "" : " " + tr("Guárdalo", "Save it")}`}</span>
         </span>
       </button>
 
@@ -501,6 +508,11 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
       {editingName && (
         <Modal onClose={() => setEditingName(false)}>
           <ProfileForm title={tr("TU PERFIL", "YOUR PROFILE")} button={tr("¡LISTO!", "DONE!")} onDone={() => setEditingName(false)} />
+        </Modal>
+      )}
+      {remind && (
+        <Modal onClose={() => setDue(false)}>
+          <SaveReminder onClose={() => setDue(false)} />
         </Modal>
       )}
 
@@ -601,7 +613,7 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
           <Leaderboard />
         </Modal>
       )}
-      {welcome && <Welcome onDone={() => setWelcome(false)} />}
+      {welcome && <Welcome onDone={() => { setDue(emailDue()); setWelcome(false); }} />}
       {dialog && (
         <StoryDialog
           title={chapterById(dialog).title}

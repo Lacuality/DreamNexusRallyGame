@@ -9,18 +9,26 @@ import { AVATARS, avatarOf } from "@/lib/game/garage";
 import { useProfile } from "@/lib/stores/useProfile";
 import { useRally } from "@/lib/stores/useRally";
 import { isTouchDevice } from "@/lib/input";
-import { CloudCard, EnterCode } from "./CloudCard";
+import { useCloud } from "@/lib/cloud";
+import { supabase } from "@/lib/db";
+import { CloudCard, EmailBox, EnterCode, PlayerCard, Results } from "./CloudCard";
 import { BigButton, Tricolor, UI, inkText, panelStyle } from "./gameUi";
 
 const label: React.CSSProperties = { fontFamily: UI.display, fontSize: 17, color: UI.cyanBright };
 const field: React.CSSProperties = { minHeight: 54, minWidth: 0, fontFamily: UI.body, fontWeight: 800, fontSize: 20, padding: "0 14px", background: "rgba(255,255,255,0.1)", border: `3px solid ${UI.cyanBright}`, borderRadius: 14, color: UI.white, textAlign: "center" };
 
-/** Name and podium phrase. Whatever way you leave it (button, X, Escape), it is saved. */
+const half: React.CSSProperties = { display: "contents" };
+const WRONG = tr("Esa palabra no se puede usar. Prueba otra.", "That word isn't allowed. Try another.");
+
+/** Your card, and what you can change on it. Whatever way you leave it (button, X, Escape), it is saved. */
 export function ProfileForm({ title, button, required = false, onDone }: { title: string; button: string; required?: boolean; onDone: () => void }) {
   const [name, setName] = useState(useRally.getState().playerName);
   const [phrase, setPhrase] = useState(useProfile.getState().phrase);
   const avatar = useProfile((s) => s.avatar);
   const driver = useProfile((s) => s.driver);
+  const unsaved = useCloud((s) => !!supabase && !s.email);
+  const [tab, setTab] = useState<"profile" | "results" | "account">("profile");
+  const [recover, setRecover] = useState(false);
   const [start, setStart] = useState({ name, phrase });
   const save = useRef(() => {});
   save.current = () => {
@@ -31,8 +39,9 @@ export function ProfileForm({ title, button, required = false, onDone }: { title
   };
   const restored = () => {
     const now = { name: useRally.getState().playerName, phrase: useProfile.getState().phrase };
-    setName(now.name);
-    setPhrase(now.phrase);
+    // saving a new account changes nothing here: keep what is being typed
+    if (now.name !== start.name) setName(now.name);
+    if (now.phrase !== start.phrase) setPhrase(now.phrase);
     setStart(now);
   };
   useEffect(() => () => save.current(), []);
@@ -47,43 +56,69 @@ export function ProfileForm({ title, button, required = false, onDone }: { title
         if (ready) onDone();
       }}
       className="dnr-form"
-      style={{ ...panelStyle, padding: 18, display: "flex", flexDirection: "column", gap: 12, color: UI.white }}
+      aria-label={title}
+      style={{ ...panelStyle, padding: 16, display: "flex", flexDirection: "column", gap: 12, color: UI.white }}
     >
-      <div style={{ fontFamily: UI.display, fontSize: 24, color: UI.gold }}>{title}</div>
-      <div className="dnr-half" style={{ display: "contents" }}>
-      <label htmlFor="player-name-input" style={label}>{tr("¿Cómo te llamas?", "What's your name?")}</label>
-      <div style={{ fontWeight: 700, opacity: 0.85, marginTop: -6 }}>{tr("Tu nombre sale en la tabla de puntajes y lo ven tus amigos en línea.", "Your name shows on the leaderboard and to friends online.")}</div>
-      <input id="player-name-input" type="text" autoFocus={!isTouchDevice()} value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("Tu nombre", "Your name")} maxLength={20} autoComplete="off" style={field} />
-      {rudeName && <div role="alert" style={{ fontWeight: 800, color: UI.red, marginTop: -4 }}>{tr("Esa palabra no se puede usar. Prueba otra.", "That word isn't allowed. Try another.")}</div>}
-      <div style={label}>{tr("Tu imagen", "Your picture")}</div>
-      <div role="group" aria-label={tr("Tu imagen", "Your picture")} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(46px, 1fr))", gap: 6, marginTop: -4 }}>
-        {["", ...AVATARS].map((x) => {
-          const on = avatar === x;
-          return (
-            <button key={x} type="button" aria-label={x || tr("La cara de tu piloto", "Your driver's face")} aria-pressed={on} onClick={() => useProfile.getState().setAvatar(x)} style={{ height: 46, padding: 0, fontSize: 26, lineHeight: 1, borderRadius: 12, cursor: "pointer", border: `3px solid ${on ? UI.gold : "transparent"}`, background: on ? "rgba(255,210,63,0.3)" : "rgba(255,255,255,0.1)" }}>
-              {avatarOf(x, driver)}
-            </button>
-          );
-        })}
+      <div className="dnr-half" style={half}>
+        {required && <div style={{ fontFamily: UI.display, fontSize: 22, lineHeight: 1.1, color: UI.gold }}>{title}</div>}
+        <PlayerCard name={name.trim()} phrase={phrase.trim()} />
+        {required ? supabase && (
+          <div style={{ borderRadius: 16, border: `3px solid ${UI.cyanBright}`, padding: recover ? "10px 14px" : 0 }}>
+            {recover ? (
+              <>
+                <div style={label}>{tr("Recupera tu cuenta", "Recover your account")}</div>
+                <EmailBox first open onRestored={restored} />
+                <EnterCode onRestored={restored} />
+              </>
+            ) : (
+              <button type="button" className="dnr-press" onClick={() => setRecover(true)} style={{ all: "unset", boxSizing: "border-box", width: "100%", minHeight: 50, padding: "6px 14px", cursor: "pointer", textAlign: "center", fontWeight: 800, fontSize: 15 }}>
+                {tr("¿Ya tienes cuenta?", "Already have an account?")} <span style={{ color: UI.cyanBright, fontWeight: 900, textDecoration: "underline" }}>{tr("Recupérala", "Recover it")}</span>
+              </button>
+            )}
+          </div>
+        ) : (
+          <div role="group" aria-label={title} style={{ display: "grid", gridTemplateColumns: "1fr 1.25fr 1fr", gap: 4, padding: 4, borderRadius: 16, background: "rgba(10,12,30,0.55)" }}>
+            {([["profile", tr("PERFIL", "PROFILE")], ["results", tr("RESULTADOS", "RESULTS")], ["account", tr("CUENTA", "ACCOUNT")]] as const).map(([id, text]) => (
+              <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} style={{ position: "relative", minHeight: 46, padding: 0, border: 0, borderRadius: 12, cursor: "pointer", fontFamily: UI.display, fontSize: 13, background: tab === id ? UI.gold : "transparent", color: tab === id ? UI.ink : UI.white }}>
+                {text}
+                {id === "account" && unsaved && <span role="img" aria-label={tr("Sin guardar", "Not saved")} style={{ position: "absolute", top: 5, right: 6, width: 10, height: 10, borderRadius: 5, background: UI.red }} />}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-      </div>
-      <div className="dnr-half" style={{ display: "contents" }}>
-      <label htmlFor="podium-phrase" style={label}>{tr("Tu frase en el podio", "Your podium phrase")}</label>
-      <div style={{ fontWeight: 700, opacity: 0.85, marginTop: -6 }}>{tr("La dices cuando quedas entre los 3 primeros. Tus amigos en línea también la ven.", "You say this when you finish in the top 3. Friends online see it too.")}</div>
-      <input id="podium-phrase" type="text" value={phrase} onChange={(e) => setPhrase(e.target.value)} placeholder={tr("Escribe tu frase…", "Type your phrase…")} maxLength={PHRASE_MAX} autoComplete="off" style={{ ...field, fontSize: 18, borderColor: UI.gold }} />
-      {rudePhrase && <div role="alert" style={{ fontWeight: 800, color: UI.red, marginTop: -4 }}>{tr("Esa palabra no se puede usar. Prueba otra.", "That word isn't allowed. Try another.")}</div>}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, justifyContent: "center" }}>
-        {PHRASES.map((x) => (
-          <button key={x} type="button" aria-pressed={phrase === x} onClick={() => setPhrase(x)} style={{ minHeight: 44, padding: "0 12px", borderRadius: 999, border: `2px solid ${phrase === x ? UI.gold : "rgba(255,255,255,0.45)"}`, background: "rgba(255,255,255,0.08)", color: UI.white, fontFamily: UI.body, fontWeight: 800, fontSize: 13, cursor: "pointer" }}>
-            {x}
-          </button>
-        ))}
-      </div>
+      <div className="dnr-half" style={half}>
+        {tab === "results" && <Results />}
+        {tab === "account" && <CloudCard onRestored={restored} />}
+        {tab === "profile" && (
+          <>
+            <label htmlFor="player-name-input" style={label}>{tr("Nombre", "Name")}</label>
+            <input id="player-name-input" type="text" autoFocus={required && !isTouchDevice()} value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("Tu nombre", "Your name")} maxLength={20} autoComplete="off" aria-describedby="name-hint" style={{ ...field, marginTop: -6 }} />
+            {rudeName ? <div role="alert" style={{ fontWeight: 800, color: UI.red, marginTop: -4 }}>{WRONG}</div> : <div id="name-hint" style={{ fontWeight: 700, fontSize: 13, opacity: 0.85, marginTop: -6 }}>{tr("Lo ven tus amigos y sale en la tabla de puntajes.", "Friends see it, and it shows on the leaderboard.")}</div>}
+            <div style={label}>{tr("Imagen", "Picture")}</div>
+            {/* two rows and a half, so you can see there are more below */}
+            <div role="group" aria-label={tr("Imagen", "Picture")} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(46px, 1fr))", gap: 6, marginTop: -6, maxHeight: 128, overflowY: "auto" }}>
+              {["", ...AVATARS].map((x) => {
+                const on = avatar === x;
+                return (
+                  <button key={x} type="button" aria-label={x || tr("La cara de tu piloto", "Your driver's face")} aria-pressed={on} onClick={() => useProfile.getState().setAvatar(x)} style={{ height: 46, padding: 0, fontSize: 26, lineHeight: 1, borderRadius: 12, cursor: "pointer", border: `3px solid ${on ? UI.gold : "transparent"}`, background: on ? "rgba(255,210,63,0.3)" : "rgba(255,255,255,0.1)" }}>
+                    {avatarOf(x, driver)}
+                  </button>
+                );
+              })}
+            </div>
+            <label htmlFor="podium-phrase" style={label}>{tr("Tu frase en el podio", "Your podium phrase")}</label>
+            <div style={{ display: "flex", gap: 8, marginTop: -6 }}>
+              <input id="podium-phrase" type="text" value={phrase} onChange={(e) => setPhrase(e.target.value)} placeholder={tr("Escribe tu frase…", "Type your phrase…")} maxLength={PHRASE_MAX} autoComplete="off" style={{ ...field, flex: 1, fontSize: 17 }} />
+              <button type="button" className="dnr-press" aria-label={tr("Otra frase", "Another phrase")} title={tr("Otra frase", "Another phrase")} onClick={() => setPhrase(PHRASES[(PHRASES.indexOf(phrase) + 1) % PHRASES.length])} style={{ flex: "none", width: 54, minHeight: 54, padding: 0, fontSize: 26, borderRadius: 14, border: `3px solid ${UI.ink}`, background: UI.gold, cursor: "pointer" }}>🎲</button>
+            </div>
+            {rudePhrase && <div role="alert" style={{ fontWeight: 800, color: UI.red, marginTop: -4 }}>{WRONG}</div>}
+          </>
+        )}
       </div>
       <BigButton onClick={onDone} disabled={!ready} color={UI.gold}>
         {button}
       </BigButton>
-      {required ? <EnterCode onRestored={restored} /> : <CloudCard onRestored={restored} />}
     </form>
   );
 }

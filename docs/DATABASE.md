@@ -28,8 +28,26 @@ visitors can only *read* the tables, scores can only be written through `submit_
 
 Progress, results against friends and the avatar are saved in `profiles` under a secret 12-character
 player code. The table can't be read or listed; `save_profile`, `load_profile` and `delete_profile` need
-the code, and only its hash is stored. A lost code can't be recovered. Existing database: run
+the code, and only its hash is stored. A lost code can only be recovered with a connected email (below). Existing database: run
 `supabase/migrations/20261223150000_player_profiles.sql` once in the SQL Editor.
+
+## Getting a profile back by email
+
+Players can connect an email and later sign in with a code sent to it. One-time setup:
+
+1. **SQL Editor**: run `supabase/migrations/20261223230000_profile_emails.sql`.
+2. **An email sender** (Supabase's own one only reaches your team). In https://resend.com add the domain
+   `dreamnexus.digital`, put the DNS records it shows at your domain provider, and create an API key.
+3. **Supabase → Authentication → Emails → SMTP Settings**: turn on custom SMTP. Host `smtp.resend.com`, port `465`,
+   user `resend`, password = the API key, sender `rally@dreamnexus.digital`, name `Dream Nexus Rally`.
+   Never put that key in this project.
+4. **Authentication → Emails → Templates**: in both **Magic link or OTP** and **Confirm sign up**, use
+   subject `Tu código / Your code: {{ .Token }}` and as body the whole of
+   [`email.html`](email.html)
+   (no link in it).
+
+Supabase starts at 30 emails an hour: raise it under **Authentication → Rate Limits** when more people play.
+If someone abuses it, turn on CAPTCHA protection (the game needs a small change for that first).
 
 ## Player reports
 

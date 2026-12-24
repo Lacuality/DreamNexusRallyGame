@@ -34,7 +34,7 @@ Un chigüiro que pone a dormir a los de adelante, un jaguar con el turbo más la
 Hecho para el celular
 El kart acelera solo: tú manejas, frenas y decides cuándo soltar el turbo. Se juega con el celular de lado o vertical, en español o en inglés.
 
-Sin anuncios y sin compras. No pedimos correo ni contraseña.
+Sin anuncios y sin compras. Sin contraseña: el correo es opcional, para recuperar tu cuenta.
 
 El juego en línea necesita internet. Pensado para mayores de 13 años.
 Hecho por Dream Nexus.
@@ -83,7 +83,7 @@ A capybara that puts everyone ahead to sleep, a jaguar with the longest turbo, a
 Made for phones
 The kart accelerates by itself: you steer, brake and choose when to use your turbo. Play with the phone sideways or upright, in Spanish or English.
 
-No ads and no purchases. We don't ask for an email or a password.
+No ads and no purchases. No password: your email is optional, to recover your account.
 
 Online play needs an internet connection. Intended for ages 13 and up.
 Made by Dream Nexus.

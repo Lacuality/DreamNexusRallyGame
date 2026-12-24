@@ -18,6 +18,9 @@ const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 export const supabase: SupabaseClient | null =
   url && key ? createClient(url, key, { auth: { persistSession: false } }) : null;
 
+/** A separate connection for checking an emailed code, so the rest of the game stays signed out. */
+export const emailClient = () => createClient(url!, key!, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "dnr-email" } });
+
 export type DbMode = "supabase" | "server" | "local";
 export const dbMode: DbMode = supabase ? "supabase" : HAS_SERVER ? "server" : "local";
 export const isOnline = dbMode !== "local";

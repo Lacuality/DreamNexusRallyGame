@@ -62,7 +62,9 @@ export function Camera() {
 
     const portrait = size.width < size.height;
     const kart = isCircuit(); // kart racing: low and close, the car big on screen
-    const back = (kart ? 6.6 : 8.2) + sp * 1.4 + (portrait ? 3 : 0);
+    const sideways = !portrait && size.height < 500; // a phone on its side: a short screen, so the car needs to be nearer
+    // the camera trails about speed / 7 metres on top of this, so sideways takes some of that back
+    const back = (kart ? 6.6 : 8.2) + (sideways ? -0.8 - sp * 2.2 : sp * 1.4) + (portrait ? 3 : 0);
     const height = (kart ? 2.5 : 3.4) + sp * 0.35 + (portrait ? 1.6 : 0);
     // behind the car along the road, leaning slightly into the steer / drift
     // swing out to the outside of a slide so you can see the kart's angle

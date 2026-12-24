@@ -1,11 +1,11 @@
 import { tr } from "@/lib/lang";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Zap, ChevronsDown, Eye } from "lucide-react";
+import { ChevronLeft, ChevronRight, Zap, ChevronsDown, ChevronDown, ChevronUp, Eye } from "lucide-react";
 import { input, isTouchDevice, touch } from "@/lib/input";
 import { useRally } from "@/lib/stores/useRally";
 import { audioManager } from "@/lib/audio";
 import { UI } from "./gameUi";
-import { ITEMS } from "../game/Battle";
+import { AIMED, ITEMS } from "../game/Battle";
 import { SuperRing } from "./GameHUD";
 
 type Key = "touchBrake" | "touchNitro" | "touchItem" | "touchSuper" | "touchLook";
@@ -19,6 +19,7 @@ function TouchButton({
   border = UI.cyanBright,
   label,
   glow = false,
+  aim = false,
 }: {
   k: Key;
   size: number;
@@ -27,8 +28,12 @@ function TouchButton({
   border?: string;
   label: string;
   glow?: boolean;
+  /** Goes off when you let go: pull down first to throw it behind you. */
+  aim?: boolean;
 }) {
   const [down, setDown] = useState(false);
+  const [back, setBack] = useState(false);
+  const aiming = useRef<number | null>(null); // where the finger landed
   const set = (v: boolean) => {
     input[k] = v;
     if (v && k === "touchNitro") input.nitroQueued = true;
@@ -49,14 +54,35 @@ function TouchButton({
         (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
         audioManager.unlock();
         touch.active = true;
-        set(true);
+        if (aim) {
+          aiming.current = e.clientY;
+          setBack(false);
+          setDown(true);
+        } else set(true);
         if (navigator.vibrate) navigator.vibrate(8);
       }}
-      onPointerUp={() => set(false)}
-      onPointerCancel={() => set(false)}
-      onLostPointerCapture={() => set(false)}
+      onPointerMove={(e) => {
+        if (aiming.current !== null) setBack(e.clientY - aiming.current > size * 0.3);
+      }}
+      onPointerUp={(e) => {
+        if (aiming.current !== null) {
+          input.itemQueued = true;
+          input.backQueued = e.clientY - aiming.current > size * 0.3;
+        }
+        aiming.current = null;
+        set(false);
+      }}
+      onPointerCancel={() => {
+        aiming.current = null;
+        set(false);
+      }}
+      onLostPointerCapture={() => {
+        aiming.current = null;
+        set(false);
+      }}
       onContextMenu={(e) => e.preventDefault()}
       style={{
+        position: "relative",
         width: size,
         height: size,
         borderRadius: "50%",
@@ -77,6 +103,16 @@ function TouchButton({
       }}
     >
       {children}
+      {aim && down && (
+        <div style={{ position: "absolute", right: 0, bottom: "calc(100% + 10px)", display: "flex", flexDirection: "column", gap: 4, pointerEvents: "none", fontFamily: UI.display, fontSize: 13, whiteSpace: "nowrap" }}>
+          {[false, true].map((b) => (
+            <span key={String(b)} style={{ display: "flex", alignItems: "center", gap: 4, padding: "3px 10px", borderRadius: 999, border: `3px solid ${UI.ink}`, background: b === back ? UI.gold : "rgba(26,33,68,0.9)", color: b === back ? UI.ink : UI.white }}>
+              {b ? <ChevronDown size={16} strokeWidth={4} /> : <ChevronUp size={16} strokeWidth={4} />}
+              {b ? tr("BAJA: ATRÁS", "PULL: BEHIND") : tr("SUELTA: ADELANTE", "LET GO: AHEAD")}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -221,11 +257,13 @@ export function MobileControls() {
             color={item ? "rgba(255,210,63,0.55)" : "rgba(14,27,36,0.5)"}
             border={item ? UI.gold : "rgba(255,255,255,0.4)"}
             glow={!!item}
+            aim={!!item && AIMED.includes(item)}
           >
             {item ? (
               <span style={{ fontSize: big * 0.4, lineHeight: 1 }}>
                 {ITEMS[item as keyof typeof ITEMS]?.emoji ?? "❔"}
-                {itemCount > 1 && <span style={{ fontFamily: UI.display, fontSize: big * 0.16, color: UI.white }}>×{itemCount}</span>}
+                {AIMED.includes(item) && <ChevronDown aria-hidden size={big * 0.16} strokeWidth={5} style={{ position: "absolute", left: "50%", bottom: 1, marginLeft: -big * 0.08 }} />}
+                {itemCount > 1 && <span style={{ position: "absolute", top: 0, right: 2, fontFamily: UI.display, fontSize: big * 0.16, color: UI.white, textShadow: `0 2px 0 ${UI.ink}` }}>×{itemCount}</span>}
               </span>
             ) : (
               <span style={{ fontFamily: UI.display, fontSize: big * 0.15, opacity: 0.7 }}>{tr("PODER", "ITEM")}</span>

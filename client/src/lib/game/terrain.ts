@@ -56,7 +56,7 @@ const sstep = (a: number, b: number, x: number) => {
 
 /* ---------- the field ---------- */
 export interface Landmark {
-  kind: "penol" | "popa" | "cristo";
+  kind: "penol" | "popa" | "cristo" | "torre";
   x: number;
   z: number;
 }
@@ -253,6 +253,7 @@ function build(def: Circuit, loop: LoopData): TerrainField {
       // the Cauca valley floor (sugar cane) with the Farallones walling it to the west
       const crX = loop.minX - 330, crZ = cz + 40;
       landmarks.push({ kind: "cristo", x: crX, z: crZ });
+      landmarks.push({ kind: "torre", x: loop.maxX + 40, z: loop.maxZ + 230 }); // downtown, ahead of the start straight
       natural = (x, z) => {
         const west = sstep(loop.minX - 40, loop.minX - 700, x);
         let h = base + 1.5 * fbm(x / 60, z / 60, 41) + 6 * fbm(x / 200, z / 200, 42) * (1 - west);

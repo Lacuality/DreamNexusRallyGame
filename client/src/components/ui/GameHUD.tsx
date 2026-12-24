@@ -12,7 +12,7 @@ import { isTouchDevice } from "@/lib/input";
 import { IconButton, UI, panelStyle, useAudioSettings, inkText } from "./gameUi";
 import { formatTime, ordinal, race } from "@/lib/game/race";
 import { getTrack, outlinePoint, lapLength, type CircuitShape } from "@/lib/track";
-import { ITEMS } from "../game/Battle";
+import { AIMED, ITEMS } from "../game/Battle";
 import { useProfile } from "@/lib/stores/useProfile";
 import { driverById } from "@/lib/game/garage";
 
@@ -561,6 +561,7 @@ export function GameHUD({ isFullscreen = false, onToggleFullscreen }: GameHUDPro
                   <>
                     {ITEMS[hud.item as keyof typeof ITEMS].hint} ·{" "}
                     <span style={{ background: UI.white, color: UI.ink, borderRadius: 6, padding: "0 6px", textShadow: "none", border: `2px solid ${UI.ink}` }}>E</span>
+                    {AIMED.includes(hud.item) && <> · {tr("atrás", "behind")} <span style={{ background: UI.white, color: UI.ink, borderRadius: 6, padding: "0 6px", textShadow: "none", border: `2px solid ${UI.ink}` }}>Q</span></>}
                   </>
                 ) : tr("para ganar un poder", "to get an item")}
               </div>

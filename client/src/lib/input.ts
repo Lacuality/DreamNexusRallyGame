@@ -12,6 +12,8 @@ export const input = {
   item: false,
   itemQueued: false,
   touchItem: false,
+  itemBack: false, // throw it behind you
+  backQueued: false,
   super: false,
   superQueued: false,
   touchSuper: false,
@@ -36,7 +38,7 @@ const KEYMAP: Record<string, keyof typeof input> = {
   KeyS: "down",
   Space: "nitro",
   KeyE: "item",
-  KeyQ: "item",
+  KeyQ: "itemBack",
   KeyF: "super",
   KeyR: "super",
   KeyB: "lookBack",
@@ -55,6 +57,7 @@ export function installKeyboard() {
       (input as any)[k] = true;
       if (k === "nitro") input.nitroQueued = true;
       if (k === "item") input.itemQueued = true;
+      if (k === "itemBack") input.itemQueued = input.backQueued = true;
       if (k === "super") input.superQueued = true;
       // stop arrows/space from scrolling or pressing focused buttons
       if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
@@ -70,9 +73,9 @@ export function installKeyboard() {
   });
 }
 
-/** Gamepad, standard layout: A / RT go, B / LT brake, X nitro, LB / RB item, Y super, right stick click looks back. */
-const PAD: [number, "up" | "down" | "nitro" | "item" | "super" | "lookBack" | "left" | "right"][] = [
-  [0, "up"], [7, "up"], [1, "down"], [6, "down"], [2, "nitro"], [4, "item"], [5, "item"], [3, "super"], [11, "lookBack"], [14, "left"], [15, "right"],
+/** Gamepad, standard layout: A / RT go, B / LT brake, X nitro, RB item, LB item backwards, Y super, right stick click looks back. */
+const PAD: [number, "up" | "down" | "nitro" | "item" | "itemBack" | "super" | "lookBack" | "left" | "right"][] = [
+  [0, "up"], [7, "up"], [1, "down"], [6, "down"], [2, "nitro"], [4, "itemBack"], [5, "item"], [3, "super"], [11, "lookBack"], [14, "left"], [15, "right"],
 ];
 const padHeld: Record<string, boolean> = {};
 let padSteer = 0;
@@ -91,6 +94,7 @@ export function pollGamepad() {
     input[k as keyof typeof input] = now[k];
     if (!now[k]) continue;
     touch.active = false;
+    if (k === "itemBack") input.itemQueued = input.backQueued = true;
     if (k === "nitro" || k === "item" || k === "super") input[`${k}Queued`] = true;
   }
   return start;

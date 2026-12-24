@@ -279,7 +279,7 @@ export function GameStyles() {
         85% { transform: translate(-50%, 0); opacity: 1; }
         100% { transform: translate(-50%, -20px); opacity: 0; }
       }
-      @keyframes dnrPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+      @keyframes dnrPulse { 0%,100% { scale: 1; } 50% { scale: 1.06; } }
       @keyframes dnrGlow { 0%,100% { box-shadow: 0 0 12px rgba(255,159,67,0.6); } 50% { box-shadow: 0 0 34px rgba(255,159,67,1); } }
       @keyframes dnrHeart { 0% { transform: scale(1); } 30% { transform: scale(1.35); } 100% { transform: scale(1); } }
       @keyframes dnrFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }

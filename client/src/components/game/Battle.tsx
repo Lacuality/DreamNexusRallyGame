@@ -47,15 +47,18 @@ export const ITEMS: Record<ItemId, { emoji: string; name: string; hint: string }
   apagon: { emoji: "⚡", name: tr("Apagón", "Blackout"), hint: tr("Un rayo encoge a todos los rivales", "Lightning shrinks every rival") },
   panela: { emoji: "🌟", name: "Panela Power", hint: tr("Invencible y a fondo por 6 s", "Invincible and flat out for 6 s") },
   chiva: { emoji: "🚌", name: "Chiva Express", hint: tr("Te vuelves chiva y remontas solo", "Turn into a party bus and fly up the field") },
-  aguacate: { emoji: "🥑", name: tr("Aguacate", "Avocado"), hint: tr("Dispáralo (mira atrás para tirarlo atrás)", "Fire it (look back to throw it behind)") },
+  aguacate: { emoji: "🥑", name: tr("Aguacate", "Avocado"), hint: tr("Dispáralo adelante o hacia atrás", "Fire it ahead or behind you") },
   platano: { emoji: "🍌", name: tr("Cáscara de plátano", "Banana Peel"), hint: tr("Déjala atrás tuyo", "Drop it behind you") },
-  mecha: { emoji: "🧨", name: tr("Mecha de tejo", "Tejo Firecracker"), hint: tr("Lánzala adelante: explota si alguien se acerca", "Throw it ahead: it blows up when someone gets close") },
+  mecha: { emoji: "🧨", name: tr("Mecha de tejo", "Tejo Firecracker"), hint: tr("Lánzala adelante o atrás: explota si alguien se acerca", "Throw it ahead or behind: it blows up when someone gets close") },
   tinto: { emoji: "☕", name: "Tinto Turbo", hint: tr("¡Turbo de café!", "Coffee boost!") },
   volador: { emoji: "🎆", name: tr("Volador", "Firework Rocket"), hint: tr("Cohete que persigue al primero", "Chases whoever is in first") },
   sombrero: { emoji: "👒", name: tr("Sombrero Vueltiao", "Vueltiao Hat"), hint: tr("Bloquea el próximo golpe", "Blocks the next hit") },
   arepa: { emoji: "🫓", name: tr("Arepa con queso", "Cheese Arepa"), hint: tr("Queso en la cara a los de adelante", "Cheese in the face of everyone ahead") },
   aguacero: { emoji: "🌧️", name: tr("Aguacero", "Downpour"), hint: tr("Lluvia que frena a los de adelante", "Rain that slows everyone ahead") },
 };
+
+/** The ones you can throw ahead or behind. */
+export const AIMED = ["aguacate", "mecha"];
 
 const COLORS = { gold: "#ffd23f", orange: "#ff9f43", red: "#ff5a5f", green: "#7bd389", cyan: "#5fd8ff" };
 const PAL = {
@@ -436,7 +439,7 @@ export function Battle() {
       if (msg.item === "super") return superMove(msg.id, { z: msg.z, lat: msg.lat });
       if (!(msg.item in ITEMS)) return;
       const target = msg.target === myId ? "me" : msg.target;
-      use(msg.id, msg.item as ItemId, { z: msg.z, lat: msg.lat, speed: msg.speed }, target);
+      use(msg.id, msg.item as ItemId, { z: msg.z, lat: msg.lat, speed: msg.speed, back: !!msg.back }, target);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [online]);
@@ -542,7 +545,7 @@ export function Battle() {
     }
   };
 
-  const use = (ownerId: string, item: ItemId, from?: { z: number; lat: number; speed: number }, forcedTarget?: string) => {
+  const use = (ownerId: string, item: ItemId, from?: { z: number; lat: number; speed: number; back: boolean }, forcedTarget?: string) => {
     const cars = carsNow();
     const me = from ? { id: ownerId, ...from, name: racerById(ownerId)?.name ?? tr("Amigo", "Friend") } : cars.find((c) => c.id === ownerId);
     if (!me) return;
@@ -550,7 +553,7 @@ export function Battle() {
     const mine = ownerId === "me";
     const owner = mine ? null : racerById(ownerId);
     const near = Math.abs(me.z - run.z) < 70;
-    const back = mine && (input.lookBack || input.touchLook); // looking behind: fire behind
+    const back = mine ? input.itemBack || input.backQueued || input.lookBack || input.touchLook : !!from?.back;
     let sentTarget: string | undefined;
     // the driver's arm swings as they use it
     if (mine) run.throwT = THROW_TIME;
@@ -738,7 +741,7 @@ export function Battle() {
         break;
       }
     }
-    if (mine && online) room.send({ t: "item", id: myId, item, z: run.z, lat: run.lat, speed: run.speed, target: sentTarget });
+    if (mine && online) room.send({ t: "item", id: myId, item, z: run.z, lat: run.lat, speed: run.speed, target: sentTarget, back });
   };
 
   /** The super move: one per driver, yours, the rivals' and your friends'. */
@@ -1041,18 +1044,20 @@ export function Battle() {
     }
 
     // --- player uses their item ---
-    const want = input.item || input.touchItem || input.itemQueued;
-    // keep a tap that landed during the short re-fire delay; drop it otherwise
-    if (!(run.item && useCd.current > 0)) input.itemQueued = false;
+    const want = input.item || input.itemBack || input.touchItem || input.itemQueued;
+    // keep a tap that landed during a spin or the short re-fire delay; drop it otherwise
+    if (!(run.item && (useCd.current > 0 || run.spin > 0))) input.itemQueued = false;
     useCd.current -= dt;
     if (run.item && run.itemCount <= 0) run.item = null;
     if (want && run.item && run.spin <= 0 && run.bullet <= 0 && useCd.current <= 0) {
       const it = run.item as ItemId;
       run.itemCount--;
       if (run.itemCount <= 0) run.item = null;
+      input.itemQueued = false; // one tap, one throw
       useCd.current = 0.35; // so a held key doesn't fire all three avocados at once
       use("me", it);
     }
+    if (!input.itemQueued) input.backQueued = false;
 
     // --- supers: yours, and the rivals' about once a race each ---
     const wantSuper = input.super || input.touchSuper || input.superQueued;
