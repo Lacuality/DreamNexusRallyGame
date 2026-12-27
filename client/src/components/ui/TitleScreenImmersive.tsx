@@ -82,7 +82,7 @@ function MenuRow({ item, active, picked, i, compact, fill, onHover, onGo }: { it
         alignItems: "center",
         gap: compact ? 8 : 12,
         width: "100%",
-        padding: fill ? "0 14px" : compact ? "6px 14px" : "9px 22px",
+        padding: fill ? "0 14px" : compact ? "clamp(6px, 1.3vh, 11px) 14px" : "9px 22px",
         ...(fill && { flex: "1 0 26px", maxHeight: 40 }), // all the modes share the height
         border: "none",
         cursor: "pointer",
@@ -136,11 +136,6 @@ function TurnHint() {
 }
 
 /** Who made the things you see and hear. */
-const STREET_VOICES = [
-  ["Vendor of hormigas culonas, Bogotá Colombia", "DoeRoo", 659210],
-  ["Avocado Seller (voceador de aguacate)", "_VvVA", 515118],
-  ["knife sharpener", "noisradio", 379351],
-] as const;
 function Credits() {
   const h: React.CSSProperties = { fontFamily: UI.display, fontSize: 15, color: UI.gold, margin: "12px 0 4px" };
   const a: React.CSSProperties = { color: UI.cyanBright, fontWeight: 800 };
@@ -177,27 +172,8 @@ function Credits() {
         <a href="https://kenney.nl" target="_blank" rel="noreferrer" style={a}>
           Kenney
         </a>{" "}
-        {tr("(CC0), con efectos sintetizados propios.", "(CC0), plus our own synthesised effects.")}
+        {tr("(CC0), con efectos sintetizados propios. Olas, noche y bosque grabados en Colombia por fran_marenco; público de SoundsExciting y SoundBiterSFX (freesound.org, CC0).", "(CC0), plus our own synthesised effects. Waves, night and forest recorded in Colombia by fran_marenco; crowds by SoundsExciting and SoundBiterSFX (freesound.org, CC0).")}
       </div>
-      <div style={h}>{tr("VOCES DE LA CALLE", "STREET VOICES")}</div>
-      <div>
-        {tr("Grabaciones reales de Colombia en freesound.org, recortadas y limpiadas. Con licencia", "Real recordings from Colombia on freesound.org, trimmed and cleaned up. Licensed under")}{" "}
-        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" style={a}>
-          Creative Commons: By Attribution 4.0
-        </a>
-        :
-      </div>
-      <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
-        {STREET_VOICES.map(([title, by, id]) => (
-          <li key={id}>
-            <a href={`https://freesound.org/people/${by}/sounds/${id}/`} target="_blank" rel="noreferrer" style={a}>
-              “{title}”
-            </a>{" "}
-            {tr("de", "by")} {by}
-          </li>
-        ))}
-      </ul>
-      <div>{tr("Y con licencia CC0: nicotep, Terrorplayero, paolacruz84 y guanescape.", "And under CC0: nicotep, Terrorplayero, paolacruz84 and guanescape.")}</div>
       <div style={h}>{tr("MODELOS 3D", "3D MODELS")}</div>
       <div>
         <a href="https://kenney.nl" target="_blank" rel="noreferrer" style={a}>
@@ -432,14 +408,14 @@ export function TitleScreenImmersive({ isFullscreen, onToggleFullscreen, isFulls
           maxWidth: narrow ? "calc(100vw - 202px)" : "min(46vw, 320px)", // phones: two rows of buttons sit next to it
           animationDelay: "0.05s",
         }}
-        aria-label={tr("Tu perfil: nombre, imagen, frase del podio y resultados", "Your profile: name, picture, podium phrase and results")}
+        aria-label={`${playerName} 🍯 ${wallet.toLocaleString()}. ${tr("Tu perfil: nombre, imagen, frase del podio y resultados", "Your profile: name, picture, podium phrase and results")}`}
       >
-        <span style={{ fontSize: short ? 26 : 34, lineHeight: 1, background: UI.gold, border: `2px solid ${UI.ink}`, borderRadius: 12, padding: 4 }}>{avatarOf(avatar, driver)}</span>
+        <span style={{ fontSize: short || narrow ? 26 : 34, lineHeight: 1, background: UI.gold, border: `2px solid ${UI.ink}`, borderRadius: 12, padding: 4 }}>{avatarOf(avatar, driver)}</span>
         <span style={{ minWidth: 0, textAlign: "left" }}>
           <span style={{ display: "block", fontFamily: UI.display, fontSize: short ? 14 : 17, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {playerName || tr("Tu nombre", "Your name")} <Pencil size={13} style={{ display: "inline", verticalAlign: "-1px", opacity: 0.7 }} />
           </span>
-          <span style={{ display: "block", fontWeight: 900, fontSize: 13, color: UI.gold, whiteSpace: "nowrap" }}>🍯 {wallet.toLocaleString()}{askEmail && ` · 📧${narrow ? "" : " " + tr("Guárdalo", "Save it")}`}</span>
+          <span style={{ display: "block", fontWeight: 900, fontSize: 13, color: UI.gold, whiteSpace: "nowrap" }}>🍯 {wallet.toLocaleString()}{askEmail && (narrow ? " 📧" : ` · 📧 ${tr("Guárdalo", "Save it")}`)}</span>
         </span>
       </button>
 

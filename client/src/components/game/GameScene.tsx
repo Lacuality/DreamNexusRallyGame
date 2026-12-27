@@ -1,10 +1,12 @@
 import { tr } from "@/lib/lang";
 import { Canvas } from "@react-three/fiber";
+import { PerformanceMonitor } from "@react-three/drei";
+import { FreeScreen } from "@/components/game/FreeScreen";
 import { frameAt } from "@/lib/track";
 import { Terrain } from "./Terrain";
 import { Grass } from "./Grass";
 import { SkidMarks } from "./SkidMarks";
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { World } from "./World";
 import { Car } from "./Car";
@@ -44,6 +46,9 @@ function NitroFx({ carPositionRef }: { carPositionRef: React.MutableRefObject<TH
   return <NitroParticles active={nitroActive} carPositionRef={carPositionRef} />;
 }
 
+/** Pixels drawn per screen pixel, at most. A phone that stays under 40 fps gets a little less each time, and keeps it for the next race. */
+let sharpest = isTouchDevice() ? 1.5 : 2;
+
 export function GameScene({ isFullscreen = false, onToggleFullscreen }: GameSceneProps = {}) {
   const carPositionRef = useRef(new THREE.Vector3(0, 0, 0));
   const carSpeedRef = useRef(0);
@@ -82,19 +87,22 @@ export function GameScene({ isFullscreen = false, onToggleFullscreen }: GameScen
     return () => document.removeEventListener("visibilitychange", onHide);
   }, []);
 
+  const [sharp, setSharp] = useState(sharpest);
   const inRace = phase === "playing" || phase === "countdown";
 
   return (
     <>
       <Canvas
         camera={{ position: [0, 4, -9], fov: 62, near: 0.1, far: 900 }}
-        dpr={touch ? [1, 1.5] : [1, 2]}
+        dpr={[Math.min(1, sharp), sharp]}
         gl={{ antialias: !touch, powerPreference: "high-performance", toneMapping: THREE.NoToneMapping }}
         frameloop={phase === "gameover" ? "never" : "always"} // the podium has its own scene; phones can't draw both
         shadows={{ type: THREE.PCFSoftShadowMap }}
         style={{ position: "fixed", inset: 0 }}
         onCreated={({ gl }) => ((window as any).__gl = gl)}
       >
+        <FreeScreen />
+        <PerformanceMonitor bounds={() => [40, 60]} onDecline={() => setSharp((sharpest = Math.max(0.75, Math.min(sharp, window.devicePixelRatio) * 0.85)))} />
         <Suspense fallback={null}>
           <group key={runId}>
             <World />

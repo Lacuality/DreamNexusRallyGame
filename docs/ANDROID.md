@@ -41,7 +41,7 @@ The version comes from `package.json`: raise it before every upload to Google.
 - [x] Word filter, report and block for names and phrases (v2.5.0)
 - [ ] Look at the reports now and then: `docs/DATABASE.md`, "Player reports"
 - [ ] Age group: choose 13+ unless you want the stricter rules for children (check)
-- [ ] Data safety form and content rating questionnaire
+- [ ] Data safety form and content rating questionnaire: draft answers in `docs/store/answers.md`
 
 ## 4. Google account and testing
 - [ ] Open a Play Console account: one-time fee, about $25, and an identity check (check)

@@ -11,7 +11,8 @@ import { input, steerInput, touch, pollGamepad } from "@/lib/input";
 import { toWorld, headingAt, frameAt, bendAhead, roadCurvature, roadHalf, lanes, hash, biomeAt, lapLength, isCircuit, roadY, roadVerticalCurve, roadPitch, type BiomeType } from "@/lib/track";
 
 const tmpV = { x: 0, y: 0, z: 0 };
-import { bubbleTex, feat, sells, SIGHTS, STREET, type Doings } from "@/lib/game/street";
+import { batchStill } from "@/lib/game/batch";
+import { bubbleTex, feat, SIGHTS, STREET, type Doings } from "@/lib/game/street";
 import { ModelPool, animalFor, worldTime, crowdHype, OBSTACLE_SIZE, type ObstacleKind, type PickupKind, makeArch, makeFinishLine } from "@/lib/game/models";
 import { useRally, goalProgress } from "@/lib/stores/useRally";
 import { car, session, classSpeed, sessionCircuit, isBattle, spinOut } from "@/lib/game/session";
@@ -1408,7 +1409,7 @@ export function Scenery() {
   const group = useRef<THREE.Group>(null);
   const pool = useMemo(() => new ModelPool(), []);
   const placed = useRef<{ z: number; obj: THREE.Object3D; rotY: number; sway: number; seed: number }[]>([]);
-  const people = useRef<{ z: number; side: number; biome: BiomeType; seller: boolean; bubble: THREE.Sprite; arm: THREE.Object3D; since: number }[]>([]);
+  const people = useRef<{ z: number; side: number; biome: BiomeType; bubble: THREE.Sprite; arm: THREE.Object3D; since: number }[]>([]);
   const doings = useRef<Doings>({ spin: 0, nitroUses: 0, hitsLanded: 0, lastPos: 0 });
   const quietUntil = useRef(0);
   const nextZ = useRef(isCircuit() ? 0 : -30);
@@ -1416,7 +1417,14 @@ export function Scenery() {
   const { scene } = useThree();
   const idx = useRef(0);
 
-  useEffect(() => () => placed.current.forEach((p) => pool.release(p.obj)), [pool]);
+  const batches = useRef<THREE.InstancedMesh[] | null>(null);
+  useEffect(
+    () => () => {
+      placed.current.forEach((p) => pool.release(p.obj));
+      batches.current?.forEach((b) => b.dispose());
+    },
+    [pool],
+  );
 
   const place = (kind: string, z: number, lat: number, scale = 1, rotY = 0) => {
     const o = pool.acquire(kind);
@@ -1456,20 +1464,18 @@ export function Scenery() {
     // people by the road wave as you pass; do something worth it near one and they say something
     const L = lapLength(), ahead = (z: number) => (((z - run.z) % L) + L) % L;
     if (useRally.getState().phase === "playing") {
-      audioManager.playAmbience(biomeAt(run.z));
+      audioManager.setPlace(biomeAt(run.z));
       const now = { spin: run.spin, nitroUses: run.nitroUses, hitsLanded: run.hitsLanded, lastPos: run.lastPos };
       const did = run.time > 4 ? feat(doings.current, now) : null;
       doings.current = now;
       if (did && t > quietUntil.current) {
-        const p = people.current.filter((q) => ahead(q.z) > 12 && ahead(q.z) < 110).sort((x, y) => Number(y.seller) - Number(x.seller) || ahead(x.z) - ahead(y.z))[0]; // a seller first: they have a real voice
+        const p = people.current.filter((q) => ahead(q.z) > 12 && ahead(q.z) < 110).sort((x, y) => ahead(x.z) - ahead(y.z))[0];
         if (p) {
           quietUntil.current = t + 14;
-          const any = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)], s = STREET[p.biome]!, [clip, says] = any(s.calls);
-          const called = p.seller && audioManager.call(clip, -p.side * 0.6);
-          p.bubble.material.map = bubbleTex(called ? says : any(s[did]));
+          const says = STREET[p.biome]![did];
+          p.bubble.material.map = bubbleTex(says[Math.floor(Math.random() * says.length)]);
           p.bubble.material.needsUpdate = true;
           p.since = t;
-          if (!called) audioManager.react(did, -p.side * 0.6);
         }
       }
     }
@@ -1531,7 +1537,7 @@ export function Scenery() {
             place(`gente_${biome}_${n}`, z, side * (roadHalf() + 2.7), 1, away);
             const obj = placed.current[placed.current.length - 1].obj, bubble = obj.getObjectByName("bubble") as THREE.Sprite;
             bubble.material = bubble.material.clone(); // each says their own thing
-            people.current.push({ z, side, biome, seller: sells(crowd.looks[n]), bubble, arm: obj.getObjectByName("arm")!, since: -99 });
+            people.current.push({ z, side, biome, bubble, arm: obj.getObjectByName("arm")!, since: -99 });
             continue;
           }
         }
@@ -1612,6 +1618,14 @@ export function Scenery() {
       nextZ.current += circuitAll ? 12 : biome === "pueblo" ? 13 : 9;
     }
     if (circuitAll) {
+      if (!batches.current) {
+        const still = placed.current.filter((p) => !p.sway);
+        const { batches: made, rest } = batchStill(still.map((p) => p.obj)), kept = new Set(rest);
+        for (const p of still) if (!kept.has(p.obj)) pool.release(p.obj);
+        placed.current = placed.current.filter((p) => p.sway || kept.has(p.obj));
+        batches.current = made;
+        group.current?.add(...made);
+      }
       // the whole circuit stays dressed for every lap; only what's within sight (inside the fog) is drawn
       if (cullTick.current++ % 6 === 0) {
         const far = ((scene.fog as THREE.Fog | null)?.far ?? 300) + 30;
@@ -1620,6 +1634,7 @@ export function Scenery() {
           const dx = p.obj.position.x - run.wx, dz = p.obj.position.z - run.wz;
           p.obj.visible = dx * dx + dz * dz < far2;
         }
+        for (const b of batches.current) b.visible = Math.hypot(b.position.x - run.wx, b.position.z - run.wz) < far + b.userData.reach;
       }
       return;
     }

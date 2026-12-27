@@ -1,6 +1,7 @@
 import { tr } from "@/lib/lang";
 import { ordinal } from "@/lib/game/race";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { FreeScreen } from "@/components/game/FreeScreen";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { audioManager } from "@/lib/audio";
@@ -141,6 +142,7 @@ export function PodiumCeremony({ title, rows, online, onDone }: { title: string;
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 1001, background: "linear-gradient(180deg, #1a1036 0%, #53205f 55%, #c4563f 100%)", fontFamily: UI.body, color: UI.white }}>
       <Canvas dpr={touch ? [1, 1.5] : [1, 2]} camera={{ position: [0, 5, 16], fov: 42 }} shadows={!touch} style={{ position: "absolute", inset: 0 }}>
+        <FreeScreen />
         <hemisphereLight intensity={1.6} color="#fff1dc" groundColor="#7a5a8a" />
         <directionalLight position={[3, 7, 12]} intensity={2.2} color="#fff3dc" />
         <spotLight position={[3, 13, 9]} angle={0.5} penumbra={0.7} intensity={420} castShadow={!touch} color="#fff3dc" />

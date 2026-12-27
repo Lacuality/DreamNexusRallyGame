@@ -49,6 +49,11 @@ Players can connect an email and later sign in with a code sent to it. One-time 
 Supabase starts at 30 emails an hour: raise it under **Authentication → Rate Limits** when more people play.
 If someone abuses it, turn on CAPTCHA protection (the game needs a small change for that first).
 
+## Parce Kart (the Unity game)
+
+Its progress is in `parce_players`, found by a hash of the email. It uses the same email codes as above.
+Existing database: run `supabase/migrations/20261225170000_parce_players.sql` once in the SQL Editor (done on 25 December 2026).
+
 ## Player reports
 
 The flag next to a player saves a report in `reports`. The game can't read that table: look at it in Supabase

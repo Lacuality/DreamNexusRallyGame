@@ -1,5 +1,3 @@
-import { playPlace, react } from "./ambience";
-import { STREET, type Feat } from "./game/street";
 import { asset } from "./env";
 import type { BiomeType } from "./track";
 /**
@@ -54,7 +52,13 @@ const MASTERING: Record<string, { gain: number; end: number }> = {
 
 /** Sound-effect samples (Kenney, CC0) layered with the synthesized effects. */
 const SAMPLES = ["coin", "gem", "hit", "hurt", "impact", "kill", "big_kill", "land", "dash", "shoot", "level_up", "revive", "downed", "boss", "ui", "confirm", "step"] as const;
-type SampleName = (typeof SAMPLES)[number];
+/** The background of each place: one steady loop, never a sudden noise with nothing to explain it. */
+const PLACES: Record<BiomeType, string> = {
+  andes_highland: "viento", tatacoa: "viento", cartagena: "olas", comuna_13: "noche",
+  pueblo: "bosque", cali: "bosque", coffee_hills: "bosque", ciudad_perdida: "bosque",
+};
+const RECORDED = ["olas", "noche", "bosque", "viento", "publico", "aplausos"] as const;
+type SampleName = (typeof SAMPLES)[number] | (typeof RECORDED)[number];
 
 export class AudioManager {
   private ctx: AudioContext | null = null;
@@ -302,8 +306,7 @@ export class AudioManager {
     if (this.samplesLoading || !this.ctx) return;
     this.samplesLoading = true;
     const ctx = this.ctx;
-    const street = ["bichofue", ...Object.values(STREET).flatMap((s) => s!.calls.map(([clip]) => clip))];
-    for (const [dir, name] of [...SAMPLES.map((n) => ["sfx", n]), ...Array.from(new Set(street), (n) => ["calle", n])]) {
+    for (const [dir, name] of [...SAMPLES.map((n) => ["sfx", n]), ...RECORDED.map((n) => ["lugar", n])]) {
       fetch(asset(`/sounds/${dir}/${name}.mp3`))
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
         .then((buf) => new Promise<AudioBuffer>((res, rej) => ctx.decodeAudioData(buf, res, rej)))
@@ -678,40 +681,27 @@ export class AudioManager {
   }
 
   /* ---------------- the place ---------------- */
-  private nextPlace = 0;
+  private place: { name: string; src: AudioBufferSourceNode; gain: GainNode } | null = null;
 
-  /** Birds, frogs, waves, bells... call it every frame while racing: it decides when the next one sounds. */
-  private placeGain: GainNode | null = null;
-  playAmbience(biome: BiomeType) {
-    if (!this.ctx || !this.sfxGain || !this.noiseBuffer || this.ctx.currentTime < this.nextPlace) return;
-    if (!this.placeGain) {
-      this.placeGain = this.ctx.createGain();
-      this.placeGain.gain.value = 2; // loud enough to be heard over the engine
-      this.placeGain.connect(this.sfxGain);
+  /** Fade in the background of `biome`; null fades it out. Cheap to call every frame. */
+  setPlace(biome: BiomeType | null) {
+    const name = biome && PLACES[biome];
+    if (!this.ctx || !this.sfxGain || (this.place?.name ?? null) === name) return;
+    const t = this.ctx.currentTime, buffer = name ? this.samples.get(name) : undefined;
+    if (name && !buffer) return; // still loading: try again next frame
+    if (this.place) {
+      this.place.gain.gain.setTargetAtTime(0, t, 0.4);
+      this.place.src.stop(t + 2.5);
+      this.place = null;
     }
-    this.nextPlace = this.ctx.currentTime + playPlace({ ctx: this.ctx, out: this.placeGain, noise: this.noiseBuffer, clip: this.clip }, biome);
-  }
-
-  /** Play a real street recording into `to`. False when it hasn't loaded. */
-  private clip = (name: string, to: AudioNode, vol: number) => {
-    const buffer = this.samples.get(name);
-    if (!buffer || !this.ctx) return false;
-    const src = new AudioBufferSourceNode(this.ctx, { buffer });
-    src.connect(new GainNode(this.ctx, { gain: vol })).connect(to);
+    if (!name || !buffer) return;
+    // the files hold a quarter second to spare at both ends
+    const src = new AudioBufferSourceNode(this.ctx, { buffer, loop: true, loopStart: 0.25, loopEnd: buffer.duration - 0.25 });
+    const gain = new GainNode(this.ctx, { gain: 0 });
+    gain.gain.setTargetAtTime(0.4, t, 0.8);
+    src.connect(gain).connect(this.sfxGain);
     src.start();
-    return true;
-  };
-  /** A seller by the road calls out. False when the recording hasn't loaded. */
-  call(name: string, side: number) {
-    if (!this.ctx || !this.sfxGain) return false;
-    const pan = new StereoPannerNode(this.ctx, { pan: side });
-    pan.connect(this.sfxGain);
-    return this.clip(name, pan, 0.55);
-  }
-
-  /** Someone by the road whistles or claps; `side` -1 is the left ear, 1 the right. */
-  react(what: Feat, side: number) {
-    if (this.ctx && this.sfxGain && this.noiseBuffer) react({ ctx: this.ctx, out: this.sfxGain, noise: this.noiseBuffer }, what, side);
+    this.place = { name, src, gain };
   }
 
   private siren: { osc: OscillatorNode; lfo: OscillatorNode; gain: GainNode } | null = null;
@@ -795,63 +785,23 @@ export class AudioManager {
     }
   }
 
-  private crowd: { src: AudioBufferSourceNode; gain: GainNode; lfo: OscillatorNode } | null = null;
+  private crowd: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
 
-  /** Crowd noise: "build" swells during the countdown, "roar" cheers and fades, "stop" ends it. */
+  /** Real people: "build" murmurs during the countdown, "roar" cheers, "stop" fades them out. */
   playCrowd(mode: "build" | "roar" | "stop") {
-    if (!this.ctx || !this.sfxGain || !this.noiseBuffer) return;
-    const ctx = this.ctx;
-    const t = ctx.currentTime;
-    if (!this.crowd && mode !== "stop") {
-      const src = ctx.createBufferSource();
-      src.buffer = this.noiseBuffer;
-      src.loop = true;
-      const bp = ctx.createBiquadFilter();
-      bp.type = "bandpass";
-      bp.frequency.value = 700;
-      bp.Q.value = 0.6;
-      const lp = ctx.createBiquadFilter();
-      lp.type = "lowpass";
-      lp.frequency.value = 2200;
-      const gain = ctx.createGain();
-      gain.gain.value = 0;
-      // slow wobble so it sounds like many voices, not a hiss
-      const lfo = ctx.createOscillator();
-      lfo.type = "sine";
-      lfo.frequency.value = 3.1;
-      const depth = ctx.createGain();
-      depth.gain.value = 250;
-      lfo.connect(depth).connect(bp.frequency);
-      src.connect(bp).connect(lp).connect(gain).connect(this.sfxGain);
-      src.start();
-      lfo.start();
-      this.crowd = { src, gain, lfo };
-    }
-    if (!this.crowd) return;
-    const g = this.crowd.gain.gain;
-    g.cancelScheduledValues(t);
-    if (mode === "build") {
-      g.setValueAtTime(g.value, t);
-      g.linearRampToValueAtTime(0.12, t + 2.4);
-    } else if (mode === "roar") {
-      g.setValueAtTime(Math.max(g.value, 0.1), t);
-      g.linearRampToValueAtTime(0.32, t + 0.25);
-      g.setTargetAtTime(0.0, t + 1.2, 1.4);
-      // a few whistles and air horns in the crowd
-      for (let i = 0; i < 4; i++) this.tone(1800 + Math.random() * 900, 0.25, { type: "sine", vol: 0.05, delay: 0.2 + Math.random() * 1.5, slideTo: 1400 });
-      this.tone(220, 0.9, { type: "sawtooth", vol: 0.05, delay: 0.3 });
-      this.tone(330, 0.9, { type: "sawtooth", vol: 0.04, delay: 0.35 });
-    } else {
-      g.setTargetAtTime(0, t, 0.3);
-      const c = this.crowd;
+    if (!this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    if (this.crowd) {
+      this.crowd.gain.gain.setTargetAtTime(0, t, 0.25);
+      this.crowd.src.stop(t + 1.5);
       this.crowd = null;
-      setTimeout(() => {
-        try {
-          c.src.stop();
-          c.lfo.stop();
-        } catch {}
-      }, 1500);
     }
+    const buffer = mode === "stop" ? undefined : this.samples.get(mode === "build" ? "publico" : "aplausos");
+    if (!buffer) return;
+    const src = new AudioBufferSourceNode(this.ctx, { buffer }), gain = new GainNode(this.ctx, { gain: mode === "build" ? 0.45 : 0.6 });
+    src.connect(gain).connect(this.sfxGain);
+    src.start();
+    this.crowd = { src, gain };
   }
 
   playWhistle() {
@@ -862,6 +812,7 @@ export class AudioManager {
   stopEngineSound() {
     this.setSiren(false);
     this.playCrowd("stop");
+    this.setPlace(null);
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     if (this.engine) {

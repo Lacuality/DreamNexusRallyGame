@@ -1,6 +1,7 @@
 import { tr } from "@/lib/lang";
 import { useEffect, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
+import { FreeScreen } from "@/components/game/FreeScreen";
 import * as THREE from "three";
 import { Lock, Check } from "lucide-react";
 import { ShowcaseCar } from "../../game/Car";
@@ -24,6 +25,7 @@ export function Preview({ car, paint, driver, style }: { car: CarId; paint: Pain
   return (
     <div className="dnr-preview" style={{ height: touch ? 200 : 260, borderRadius: 18, overflow: "hidden", background: "linear-gradient(#3d9be0,#bfe6f5)", marginBottom: 12, ...style }}>
       <Canvas dpr={[1, 1.5]} camera={{ position: [5.5, 3.2, 6.5], fov: 40 }} onCreated={({ camera }) => camera.lookAt(0, 1, 0)}>
+        <FreeScreen />
         <hemisphereLight intensity={0.9} color="#ffffff" groundColor="#4f9a3c" />
         <directionalLight position={[5, 8, 5]} intensity={1.6} />
         <mesh rotation={[-Math.PI / 2, 0, 0]}>

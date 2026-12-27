@@ -1,4 +1,5 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { FreeScreen } from "@/components/game/FreeScreen";
 import { MeshReflectorMaterial } from "@react-three/drei";
 import { useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
@@ -200,6 +201,7 @@ export function TitleScene3D() {
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: 1 }}>
       <Canvas shadows dpr={touch ? [1, 1.5] : [1, 2]} camera={{ position: [0, 2.6, 10], fov: 42 }} gl={{ toneMapping: THREE.ACESFilmicToneMapping }}>
+       <FreeScreen />
        <Showroom>
         <CameraRig />
         <Podium />

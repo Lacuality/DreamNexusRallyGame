@@ -10,52 +10,45 @@ type Look = "ruana" | "paisa" | "gorra" | "vueltiao" | "palenquera" | "flor" | "
 /** What you did that makes someone by the road react. */
 export type Feat = "hit" | "boost" | "pass";
 
-/** Who stands by the road in each place, what they say, and what its sellers really call out (recordings in sounds/calle, see Credits). Sayings stay in Spanish in both languages: that is how you hear them there. */
-export const STREET: Partial<Record<BiomeType, { looks: Look[]; calls: [clip: string, says: string][] } & Record<Feat, string[]>>> = {
+/** Who stands by the road in each place, and what they say in a bubble (no sound: it drew complaints). Sayings stay in Spanish in both languages: that is how you hear them there. */
+export const STREET: Partial<Record<BiomeType, { looks: Look[]; } & Record<Feat, string[]>>> = {
   andes_highland: {
     looks: ["ruana", "vendedor", "flor", "vendedor", "gorra", "vendedor"],
-    calls: [["mango1", "¡Mangos, mangos!"], ["mango2", "¡Mangos, mangos!"], ["hormigas", "¡Hormigas culonas!"], ["aguacate1", "¡Aguacate!"]],
     hit: ["¡Juemadre!", "¡Uy, qué pena!"],
     boost: ["¡Hágale, sumercé!", "¡Dele, chino, dele!"],
     pass: ["¡Quiubo, mano!", "¡Uy, qué chévere!"],
   },
   pueblo: {
     looks: ["paisa", "vendedor", "flor", "vendedor", "gorra", "vendedor"],
-    calls: [["aguacate2", "¡Aguacates!"], ["melcochas1", "¡Melcochas!"], ["melcochas2", "¡Melcochas!"]],
     hit: ["¡Eh, Ave María!", "¡Ay, mijo!"],
     boost: ["¡Hágale, pues!", "¡Dele, mijo, dele!"],
     pass: ["¡Qué chimba, parce!", "¡Qué belleza!"],
   },
   comuna_13: {
     looks: ["gorra", "vendedor", "flor", "vendedor", "gorra", "vendedor"],
-    calls: [["aguacate2", "¡Aguacates!"]],
     hit: ["¡Uy, parce!", "¡Qué visaje!"],
     boost: ["¡Dele gas, dele gas!", "¡Hágale, parcero!"],
     pass: ["¡Qué chimba, parce!", "¡Breve, mi rey!"],
   },
   cali: {
     looks: ["gorra", "vendedor", "flor", "vendedor", "gorra", "vendedor"],
-    calls: [["afilador1", "¡El afilador!"], ["afilador2", "¡El afilador!"]],
     hit: ["¡Ve, mirá ve!", "¡Uy, qué golpe, vé!"],
     boost: ["¡Oiga, mire, vea!", "¡Dele, dele, vé!"],
     pass: ["¡Qué chévere, vé!", "¡Eso, mijo, eso!"],
   },
   cartagena: {
     looks: ["vueltiao", "palenquera", "gorra", "palenquera", "vueltiao", "palenquera"],
-    calls: [["cocadas", "¡Cocadas!"]],
     hit: ["¡Ajá, ¿y entonces?!", "¡Cógela suave!"],
     boost: ["¡Ay, hombe, qué rápido!", "¡Dale, mi vale!"],
     pass: ["¡Eche, qué nota!", "¡Eso es, primo!"],
   },
   tatacoa: {
     looks: ["vueltiao", "vendedor", "flor", "vendedor", "ruana", "vendedor"],
-    calls: [["rellenas1", "¡Rellenas!"], ["rellenas2", "¡Rellenas!"]],
     hit: ["¡Uy, casi me pisa!", "¡Ay, juemadre!"],
     boost: ["¡Hágale, vecino!", "¡Métale, métale!"],
     pass: ["¡Eso es, mijo!", "¡Quiubo, mano!"],
   },
 };
-export const sells = (look: Look) => look === "vendedor" || look === "palenquera";
 const ALL = Object.entries(STREET).flatMap(([b, s]) => s!.looks.map((look, i) => [`gente_${b}_${i}`, look] as const));
 
 export interface Doings { spin: number; nitroUses: number; hitsLanded: number; lastPos: number }

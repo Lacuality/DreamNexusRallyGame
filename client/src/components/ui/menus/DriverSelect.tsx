@@ -1,6 +1,7 @@
 import { tr } from "@/lib/lang";
 import { useEffect, useState } from "react";
 import { Canvas } from "@react-three/fiber";
+import { FreeScreen } from "@/components/game/FreeScreen";
 import { Lock, Play } from "lucide-react";
 import { ShowcaseCar } from "../../game/Car";
 import { DRIVERS, driverById, isUnlocked, type DriverId } from "@/lib/game/garage";
@@ -55,6 +56,7 @@ export function DriverSelect({ onClose, onGo, go = tr("¡A CORRER!", "LET'S RACE
       <div className="dnr-look" style={{ ...panelStyle, padding: 0, overflow: "hidden", display: "flex", flexWrap: "wrap", marginBottom: 12 }}>
         <div style={{ flex: "1 1 280px", height: "clamp(150px, 27vh, 320px)", background: "radial-gradient(circle at 50% 70%, #ffd98a 0%, #ff8f5a 45%, #7a2f7a 100%)" }}>
           <Canvas dpr={touch ? [1, 1.5] : [1, 2]} camera={{ position: [0.9, 1.35, 3.9], fov: 36 }} onCreated={({ camera }) => camera.lookAt(0, 0.8, 0)}>
+            <FreeScreen />
             <hemisphereLight intensity={1.3} color="#ffffff" groundColor="#a8607a" />
             <directionalLight position={[3, 6, 6]} intensity={1.9} />
             <mesh position={[0, -0.3, 0]}>

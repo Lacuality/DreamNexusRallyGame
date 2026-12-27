@@ -1,5 +1,6 @@
 import { Html } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { FreeScreen } from "@/components/game/FreeScreen";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { ShowcaseCar } from "../game/Car";
@@ -92,6 +93,7 @@ export function RoomStage({ peers, leader }: { peers: Peer[]; leader: (p: Peer) 
   return (
     <>
       <Canvas shadows={!touch} dpr={touch ? [1, 1.5] : [1, 2]} camera={{ position: [0, 3.4, 9], fov: 42 }} gl={{ toneMapping: THREE.ACESFilmicToneMapping }}>
+        <FreeScreen />
         <Showroom>
           <directionalLight position={[3, 8, 9]} intensity={1.6} color="#fff3dc" />
           <Cars peers={peers} leader={leader} />
