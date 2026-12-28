@@ -20,10 +20,10 @@ createUnityInstance(document.getElementById("game"), {
   dataUrl: "Build/Web.data.unityweb",
   frameworkUrl: "Build/Web.framework.js.unityweb",
   codeUrl: "Build/Web.wasm.unityweb",
-  streamingAssetsUrl: "StreamingAssets",
+  streamingAssetsUrl: "StreamingAssets", autoSyncPersistentDataPath: true,
   companyName: "Dream Nexus",
   productName: "Parce Kart Test",
-  productVersion: "0.16.1",
+  productVersion: "0.17.0",
 }, p => { document.getElementById("bar").value = p; })
 .then(() => document.getElementById("wait").remove())
 .catch(e => { document.getElementById("say").textContent = "No se pudo abrir el juego: " + e; });
