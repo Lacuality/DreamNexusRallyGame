@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Parce Kart</title>
+<style>
+html, body { margin: 0; height: 100%; background: #0e1a33; overflow: hidden; }
+#game { width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+#wait { position: fixed; inset: 0; display: grid; place-content: center; gap: 18px; background: #0e1a33; color: #ffd23f; font: 700 28px system-ui, sans-serif; text-align: center; }
+progress { width: min(420px, 70vw); height: 14px; accent-color: #ffd23f; }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="-1"></canvas>
+<div id="wait"><span id="say">PARCE KART</span><progress id="bar" max="1" value="0" aria-label="Cargando"></progress></div>
+<script src="Build/Web.loader.js"></script>
+<script>
+createUnityInstance(document.getElementById("game"), {
+  dataUrl: "Build/Web.data.unityweb",
+  frameworkUrl: "Build/Web.framework.js.unityweb",
+  codeUrl: "Build/Web.wasm.unityweb",
+  streamingAssetsUrl: "StreamingAssets",
+  companyName: "Dream Nexus",
+  productName: "Parce Kart Test",
+  productVersion: "0.16.1",
+}, p => { document.getElementById("bar").value = p; })
+.then(() => document.getElementById("wait").remove())
+.catch(e => { document.getElementById("say").textContent = "No se pudo abrir el juego: " + e; });
+</script>
+</body>
+</html>
