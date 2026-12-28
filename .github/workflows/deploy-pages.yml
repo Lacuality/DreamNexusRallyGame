@@ -37,6 +37,15 @@ jobs:
         run: |
           cp dist/public/index.html dist/public/404.html
           touch dist/public/.nojekyll
+      # Parce Kart, the Unity game: its finished web build lives on a branch of its own
+      - uses: actions/checkout@v4
+        with:
+          ref: parce-kart-web
+          path: parce-kart-web
+      - name: Put Parce Kart at /parce-kart/
+        run: |
+          rm -rf parce-kart-web/.git
+          mv parce-kart-web dist/public/parce-kart
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
