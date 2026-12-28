@@ -14,6 +14,10 @@ progress { width: min(420px, 70vw); height: 14px; accent-color: #ffd23f; }
 <body>
 <canvas id="game" tabindex="-1"></canvas>
 <div id="wait"><span id="say">PARCE KART</span><progress id="bar" max="1" value="0" aria-label="Cargando"></progress></div>
+<script>
+// Unity's touch handling breaks on the suspending of new Chromes ("SuspendError" at the first tap): without it Unity takes the way it has for Safari
+delete WebAssembly.promising; delete WebAssembly.Suspending;
+</script>
 <script src="Build/Web.loader.js"></script>
 <script>
 createUnityInstance(document.getElementById("game"), {
